@@ -474,75 +474,178 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
         
         # Create PDF in memory
         buffer = io.BytesIO()
-        doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=20*mm, leftMargin=20*mm, 
-                               topMargin=20*mm, bottomMargin=20*mm)
+        doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=15*mm, leftMargin=15*mm, 
+                               topMargin=15*mm, bottomMargin=15*mm)
         
         # Styles
         styles = getSampleStyleSheet()
         title_style = ParagraphStyle(
             'CustomTitle',
             parent=styles['Heading1'],
-            fontSize=24,
+            fontSize=18,
             textColor=colors.HexColor('#0c4a6e'),
-            spaceAfter=30,
-        )
-        heading_style = ParagraphStyle(
-            'CustomHeading',
-            parent=styles['Heading2'],
-            fontSize=14,
-            textColor=colors.HexColor('#475569'),
             spaceAfter=12,
+            alignment=1,  # Center
         )
-        normal_style = styles['Normal']
+        section_style = ParagraphStyle(
+            'SectionHeading',
+            parent=styles['Heading2'],
+            fontSize=12,
+            textColor=colors.HexColor('#475569'),
+            spaceAfter=6,
+            spaceBefore=8,
+        )
         
         # Build PDF content
         content = []
         
         # Title
         content.append(Paragraph("Auftragsdetails", title_style))
-        content.append(Spacer(1, 10*mm))
+        content.append(Spacer(1, 3*mm))
         
-        # Order information table
-        data = [
-            ['Interne Referenz:', order.get('internal_reference', 'N/A')],
-            ['Empfangsdatum:', order.get('date_received', datetime.now()).strftime('%d.%m.%Y')],
-            ['Externe Auftragsnummer:', order.get('order_number', 'N/A') or 'N/A'],
-            ['', ''],
-            ['Immobilie:', order.get('property_name', 'N/A') or 'N/A'],
-            ['Ort:', order.get('location', 'N/A') or 'N/A'],
-            ['Objekt:', order.get('object_info', 'N/A') or 'N/A'],
-            ['', ''],
-            ['Kontaktperson:', order.get('contact_person', 'N/A') or 'N/A'],
-            ['', ''],
-            ['Auftragsbeschreibung:', order.get('job_description', 'N/A') or 'N/A'],
-            ['', ''],
-            ['Rechnungsadresse:', order.get('billing_address', 'N/A') or 'N/A'],
-            ['', ''],
-            ['Gesamtbetrag:', order.get('total_amount', 'N/A') or 'N/A'],
+        # Order information table - more compact
+        order_data = [
+            ['Interne Ref.:', order.get('internal_reference', 'N/A'), 
+             'Empfangsdatum:', order.get('date_received', datetime.now()).strftime('%d.%m.%Y')],
+            ['Externe Auftrags-Nr.:', order.get('order_number', 'N/A') or 'N/A',
+             'Gesamtbetrag:', order.get('total_amount', 'N/A') or 'N/A'],
+            ['Immobilie:', order.get('property_name', 'N/A') or 'N/A',
+             'Ort:', order.get('location', 'N/A') or 'N/A'],
+            ['Objekt:', order.get('object_info', 'N/A') or 'N/A',
+             'Kontakt:', order.get('contact_person', 'N/A') or 'N/A'],
         ]
         
-        table = Table(data, colWidths=[50*mm, 120*mm])
-        table.setStyle(TableStyle([
+        order_table = Table(order_data, colWidths=[35*mm, 55*mm, 35*mm, 55*mm])
+        order_table.setStyle(TableStyle([
             ('FONTNAME', (0, 0), (0, -1), 'Helvetica-Bold'),
+            ('FONTNAME', (2, 0), (2, -1), 'Helvetica-Bold'),
             ('FONTNAME', (1, 0), (1, -1), 'Helvetica'),
-            ('FONTSIZE', (0, 0), (-1, -1), 11),
+            ('FONTNAME', (3, 0), (3, -1), 'Helvetica'),
+            ('FONTSIZE', (0, 0), (-1, -1), 9),
             ('TEXTCOLOR', (0, 0), (0, -1), colors.HexColor('#475569')),
-            ('TEXTCOLOR', (1, 0), (1, -1), colors.HexColor('#334155')),
+            ('TEXTCOLOR', (2, 0), (2, -1), colors.HexColor('#475569')),
             ('VALIGN', (0, 0), (-1, -1), 'TOP'),
-            ('LEFTPADDING', (0, 0), (-1, -1), 0),
-            ('RIGHTPADDING', (0, 0), (-1, -1), 10),
-            ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
+            ('LEFTPADDING', (0, 0), (-1, -1), 3),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 3),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
+            ('TOPPADDING', (0, 0), (-1, -1), 4),
+            ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#e2e8f0')),
+            ('BACKGROUND', (0, 0), (0, -1), colors.HexColor('#f8fafc')),
+            ('BACKGROUND', (2, 0), (2, -1), colors.HexColor('#f8fafc')),
         ]))
         
-        content.append(table)
-        content.append(Spacer(1, 10*mm))
+        content.append(order_table)
+        content.append(Spacer(1, 2*mm))
+        
+        # Job description - compact
+        job_desc_data = [
+            ['Auftragsbeschreibung:', order.get('job_description', 'N/A') or 'N/A'],
+            ['Rechnungsadresse:', order.get('billing_address', 'N/A') or 'N/A'],
+        ]
+        
+        job_table = Table(job_desc_data, colWidths=[35*mm, 145*mm])
+        job_table.setStyle(TableStyle([
+            ('FONTNAME', (0, 0), (0, -1), 'Helvetica-Bold'),
+            ('FONTNAME', (1, 0), (1, -1), 'Helvetica'),
+            ('FONTSIZE', (0, 0), (-1, -1), 9),
+            ('TEXTCOLOR', (0, 0), (0, -1), colors.HexColor('#475569')),
+            ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+            ('LEFTPADDING', (0, 0), (-1, -1), 3),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 3),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
+            ('TOPPADDING', (0, 0), (-1, -1), 4),
+            ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#e2e8f0')),
+            ('BACKGROUND', (0, 0), (0, -1), colors.HexColor('#f8fafc')),
+        ]))
+        
+        content.append(job_table)
+        content.append(Spacer(1, 6*mm))
+        
+        # Rapportierung section
+        content.append(Paragraph("Rapportierung", section_style))
+        content.append(Spacer(1, 2*mm))
+        
+        # Ausgeführte Arbeiten
+        work_data = [
+            ['Ausgeführte Arbeiten:', ''],
+            ['', ''],
+            ['', ''],
+        ]
+        
+        work_table = Table(work_data, colWidths=[35*mm, 145*mm])
+        work_table.setStyle(TableStyle([
+            ('FONTNAME', (0, 0), (0, 0), 'Helvetica-Bold'),
+            ('FONTSIZE', (0, 0), (-1, -1), 9),
+            ('TEXTCOLOR', (0, 0), (0, 0), colors.HexColor('#475569')),
+            ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+            ('LEFTPADDING', (0, 0), (-1, -1), 3),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 3),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
+            ('TOPPADDING', (0, 0), (-1, -1), 4),
+            ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#e2e8f0')),
+            ('BACKGROUND', (0, 0), (0, 0), colors.HexColor('#f8fafc')),
+        ]))
+        
+        content.append(work_table)
+        content.append(Spacer(1, 3*mm))
+        
+        # Arbeitsaufwand table
+        labor_header = [['Datum', 'Arbeitsaufwand', 'Mengeneinheit', 'Stundenaufwand']]
+        labor_rows = [['', '', 'Stunden', ''],
+                      ['', '', 'Stunden', ''],
+                      ['', '', 'Stunden', '']]
+        
+        labor_table = Table(labor_header + labor_rows, colWidths=[35*mm, 75*mm, 35*mm, 35*mm])
+        labor_table.setStyle(TableStyle([
+            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+            ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
+            ('FONTSIZE', (0, 0), (-1, -1), 9),
+            ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#475569')),
+            ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
+            ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+            ('LEFTPADDING', (0, 0), (-1, -1), 3),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 3),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
+            ('TOPPADDING', (0, 0), (-1, -1), 6),
+            ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#cbd5e1')),
+        ]))
+        
+        content.append(labor_table)
+        content.append(Spacer(1, 4*mm))
+        
+        # Material table
+        material_header = [['Material', 'Menge', 'Mengeneinheit']]
+        material_rows = [['', '', ''],
+                        ['', '', ''],
+                        ['', '', ''],
+                        ['', '', '']]
+        
+        material_table = Table(material_header + material_rows, colWidths=[90*mm, 45*mm, 45*mm])
+        material_table.setStyle(TableStyle([
+            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+            ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
+            ('FONTSIZE', (0, 0), (-1, -1), 9),
+            ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#475569')),
+            ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
+            ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+            ('LEFTPADDING', (0, 0), (-1, -1), 3),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 3),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
+            ('TOPPADDING', (0, 0), (-1, -1), 6),
+            ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#cbd5e1')),
+        ]))
+        
+        content.append(material_table)
+        content.append(Spacer(1, 4*mm))
         
         # Footer
         footer_text = f"Erstellt am: {datetime.now(timezone.utc).strftime('%d.%m.%Y %H:%M')} | Quelldatei: {order.get('filename', 'N/A')}"
         footer_style = ParagraphStyle(
             'Footer',
             parent=styles['Normal'],
-            fontSize=8,
+            fontSize=7,
             textColor=colors.grey,
         )
         content.append(Paragraph(footer_text, footer_style))
