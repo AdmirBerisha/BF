@@ -495,6 +495,20 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
             spaceAfter=6,
             spaceBefore=8,
         )
+        cell_style = ParagraphStyle(
+            'CellText',
+            parent=styles['Normal'],
+            fontSize=9,
+            leading=11,
+        )
+        label_style = ParagraphStyle(
+            'LabelText',
+            parent=styles['Normal'],
+            fontSize=9,
+            fontName='Helvetica-Bold',
+            textColor=colors.HexColor('#475569'),
+            leading=11,
+        )
         
         # Build PDF content
         content = []
