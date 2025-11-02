@@ -751,7 +751,7 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                               <span className="detail-value" data-testid="contact-person">{order.contact_person || 'N/A'}</span>
                             </div>
                             <div className="detail-item">
-                              <span className="detail-label">Gesamtbetrag</span>
+                              <span className="detail-label">Kostendach</span>
                               <span className="detail-value detail-amount" data-testid="total-amount">{order.total_amount || 'N/A'}</span>
                             </div>
                             <div className="detail-item detail-clickable" onClick={() => viewOriginalFile(order)}>
