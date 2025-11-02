@@ -387,6 +387,42 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
     }
   };
 
+  const openRapportDialog = (order) => {
+    setSelectedOrder(order);
+    setRapportDialogOpen(true);
+  };
+
+  const handleRapportUpdate = () => {
+    fetchOrders();
+  };
+
+  const updateOrderStatus = async (orderId, newStatus) => {
+    try {
+      const token = localStorage.getItem('token');
+      await axios.put(`${API}/orders/${orderId}/status?status=${newStatus}`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      toast.success('Status aktualisiert!');
+      await fetchOrders();
+    } catch (error) {
+      console.error('Error updating status:', error);
+      if (error.response?.status === 401) {
+        handleLogout();
+      }
+      toast.error('Fehler beim Aktualisieren des Status');
+    }
+  };
+
+  const getStatusInfo = (status) => {
+    const statusMap = {
+      'offen': { label: 'Offen', color: 'status-offen', icon: '🔴' },
+      'terminiert': { label: 'Terminiert', color: 'status-terminiert', icon: '🟠' },
+      'in_bearbeitung': { label: 'In Bearbeitung', color: 'status-in-bearbeitung', icon: '🟡' },
+      'erledigt': { label: 'Erledigt', color: 'status-erledigt', icon: '🟢' }
+    };
+    return statusMap[status] || statusMap['offen'];
+  };
+
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString('de-CH', {
       year: 'numeric',
