@@ -561,6 +561,7 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
         job_desc_data = [
             [Paragraph('Auftragsbeschreibung:', label_style), Paragraph(str(order.get('job_description', 'N/A') or 'N/A'), cell_style)],
             [Paragraph('Rechnungsadresse:', label_style), Paragraph(str(order.get('billing_address', 'N/A') or 'N/A'), cell_style)],
+            [Paragraph('Bemerkungen:', label_style), Paragraph(str(order.get('remarks', 'N/A') or 'N/A'), cell_style)],
         ]
         
         job_table = Table(job_desc_data, colWidths=[35*mm, 145*mm])
