@@ -432,18 +432,18 @@ Auftragsnummer: ${order.order_number || 'N/A'}`;
                   <table className="orders-table" data-testid="orders-table">
                     <thead>
                       <tr>
-                        <th>Ref #</th>
-                        <th>Date Received</th>
-                        <th>Order #</th>
-                        <th>Property</th>
-                        <th>Location</th>
-                        <th>Object</th>
-                        <th>Contact</th>
-                        <th>Job Description</th>
-                        <th>Billing Address</th>
-                        <th>Total Amount</th>
-                        <th>File</th>
-                        <th>Actions</th>
+                        <th>Ref. Nr.</th>
+                        <th>Empfangsdatum</th>
+                        <th>Auftrags-Nr.</th>
+                        <th>Immobilie</th>
+                        <th>Ort</th>
+                        <th>Objekt</th>
+                        <th>Kontakt</th>
+                        <th>Auftragsbeschreibung</th>
+                        <th>Rechnungsadresse</th>
+                        <th>Gesamtbetrag</th>
+                        <th>Datei</th>
+                        <th>Aktionen</th>
                       </tr>
                     </thead>
                     <tbody>
