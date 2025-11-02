@@ -259,7 +259,7 @@ Auftragsnummer: ${order.order_number || 'N/A'}`;
           <CardContent>
             <form onSubmit={handleAuth} className="login-form">
               <div className="form-group">
-                <Label htmlFor="username">Username</Label>
+                <Label htmlFor="username">Benutzername</Label>
                 <Input
                   id="username"
                   data-testid="username-input"
@@ -267,11 +267,11 @@ Auftragsnummer: ${order.order_number || 'N/A'}`;
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   required
-                  placeholder="Enter your username"
+                  placeholder="Geben Sie Ihren Benutzernamen ein"
                 />
               </div>
               <div className="form-group">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password">Passwort</Label>
                 <Input
                   id="password"
                   data-testid="password-input"
@@ -279,7 +279,7 @@ Auftragsnummer: ${order.order_number || 'N/A'}`;
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  placeholder="Enter your password"
+                  placeholder="Geben Sie Ihr Passwort ein"
                 />
               </div>
               <Button
@@ -287,7 +287,7 @@ Auftragsnummer: ${order.order_number || 'N/A'}`;
                 type="submit"
                 className="auth-button"
               >
-                {isRegistering ? 'Create Account' : 'Sign In'}
+                {isRegistering ? 'Konto erstellen' : 'Anmelden'}
               </Button>
               <Button
                 data-testid="toggle-auth-mode"
@@ -296,7 +296,7 @@ Auftragsnummer: ${order.order_number || 'N/A'}`;
                 onClick={() => setIsRegistering(!isRegistering)}
                 className="toggle-button"
               >
-                {isRegistering ? 'Already have an account? Sign in' : 'Need an account? Register'}
+                {isRegistering ? 'Haben Sie bereits ein Konto? Anmelden' : 'Benötigen Sie ein Konto? Registrieren'}
               </Button>
             </form>
           </CardContent>
