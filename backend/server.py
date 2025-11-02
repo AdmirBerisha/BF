@@ -452,16 +452,20 @@ Email Body:
         raise HTTPException(status_code=500, detail=f"Error extracting order: {str(e)}")
 
 @api_router.get("/orders", response_model=List[Order])
-async def get_orders(current_user: User = Depends(get_current_user)):
-    """Get all extracted orders"""
+async def get_orders(current_user: User = Depends(get_current_user), archived: bool = False):
+    """Get all extracted orders (active or archived)"""
     try:
-        orders = await db.orders.find({}, {"_id": 0}).sort("date_received", -1).to_list(1000)
+        # Filter based on archived status
+        query = {"archived": archived}
+        orders = await db.orders.find(query, {"_id": 0}).sort("date_received", -1).to_list(1000)
         
         for order in orders:
             if isinstance(order.get('created_at'), str):
                 order['created_at'] = datetime.fromisoformat(order['created_at'])
             if isinstance(order.get('date_received'), str):
                 order['date_received'] = datetime.fromisoformat(order['date_received'])
+            if isinstance(order.get('archived_at'), str):
+                order['archived_at'] = datetime.fromisoformat(order['archived_at'])
         
         return orders
     except Exception as e:
