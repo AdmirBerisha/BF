@@ -515,10 +515,15 @@ Customer
             return False
 
     def test_delete_nonexistent_order(self):
-        """Test deleting a non-existent order"""
+        """Test deleting a non-existent order (with auth)"""
         try:
+            if not self.auth_token:
+                self.log_test("Delete Non-existent Order", False, "No auth token available")
+                return False
+                
             fake_id = "nonexistent-order-id"
-            response = requests.delete(f"{self.api_url}/orders/{fake_id}", timeout=10)
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            response = requests.delete(f"{self.api_url}/orders/{fake_id}", headers=headers, timeout=10)
             success = response.status_code == 404
             details = f"Status: {response.status_code}"
             
