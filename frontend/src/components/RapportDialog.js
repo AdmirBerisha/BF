@@ -1,0 +1,252 @@
+import React, { useState, useEffect } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Plus, Trash2, Save } from 'lucide-react';
+import { toast } from 'sonner';
+import axios from 'axios';
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
+
+export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
+  const [reports, setReports] = useState([]);
+  const [materials, setMaterials] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (order) {
+      setReports(order.reports || []);
+      setMaterials(order.materials || []);
+    }
+  }, [order]);
+
+  const addReport = () => {
+    const newReport = {
+      id: `temp-${Date.now()}`,
+      date: '',
+      time: '',
+      work_performed: '',
+      hours_spent: '',
+      created_at: new Date().toISOString(),
+    };
+    setReports([...reports, newReport]);
+  };
+
+  const updateReport = (index, field, value) => {
+    const updated = [...reports];
+    updated[index][field] = value;
+    setReports(updated);
+  };
+
+  const removeReport = (index) => {
+    const updated = reports.filter((_, i) => i !== index);
+    setReports(updated);
+  };
+
+  const addMaterial = () => {
+    const newMaterial = {
+      id: `temp-${Date.now()}`,
+      material: '',
+      quantity: '',
+      unit: '',
+    };
+    setMaterials([...materials, newMaterial]);
+  };
+
+  const updateMaterial = (index, field, value) => {
+    const updated = [...materials];
+    updated[index][field] = value;
+    setMaterials(updated);
+  };
+
+  const removeMaterial = (index) => {
+    const updated = materials.filter((_, i) => i !== index);
+    setMaterials(updated);
+  };
+
+  const handleSave = async () => {
+    setLoading(true);
+    try {
+      const token = localStorage.getItem('token');
+      
+      // Save all reports
+      for (const report of reports) {
+        const reportData = {
+          ...report,
+          hours_spent: report.hours_spent ? parseFloat(report.hours_spent) : null,
+        };
+        
+        if (report.id.startsWith('temp-')) {
+          await axios.post(`${API}/orders/${order.id}/reports`, reportData, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+        } else {
+          await axios.put(`${API}/orders/${order.id}/reports/${report.id}`, reportData, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+        }
+      }
+      
+      // Save all materials
+      for (const material of materials) {
+        const materialData = {
+          ...material,
+          quantity: material.quantity ? parseFloat(material.quantity) : null,
+        };
+        
+        if (material.id.startsWith('temp-')) {
+          await axios.post(`${API}/orders/${order.id}/materials`, materialData, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+        } else {
+          await axios.put(`${API}/orders/${order.id}/materials/${material.id}`, materialData, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+        }
+      }
+      
+      toast.success('Rapport gespeichert!');
+      onUpdate();
+      onOpenChange(false);
+    } catch (error) {
+      console.error('Error saving rapport:', error);
+      toast.error('Fehler beim Speichern');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (!order) return null;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="rapport-dialog" data-testid="rapport-dialog">
+        <DialogHeader>
+          <DialogTitle>Rapport bearbeiten - Ref. {order.internal_reference}</DialogTitle>
+        </DialogHeader>
+        
+        <div className="rapport-content">
+          {/* Order Context */}
+          <div className="order-context">
+            <h3>Auftragskontext</h3>
+            <div className="context-grid">
+              <div><strong>Liegenschaft:</strong> {order.property_name || 'N/A'}</div>
+              <div><strong>Objekt:</strong> {order.object_info || 'N/A'}</div>
+              <div><strong>Kontakt:</strong> {order.contact_person || 'N/A'}</div>
+              <div className="full-width"><strong>Beschreibung:</strong> {order.job_description || 'N/A'}</div>
+            </div>
+          </div>
+
+          {/* Reports Section */}
+          <div className="rapport-section">
+            <div className="section-header">
+              <h3>Ausführungen</h3>
+              <Button size="sm" onClick={addReport} data-testid="add-report-button">
+                <Plus size={16} /> Termin hinzufügen
+              </Button>
+            </div>
+            
+            {reports.map((report, index) => (
+              <div key={report.id} className="report-entry">
+                <div className="report-header">
+                  <span>Termin {index + 1}</span>
+                  <Button variant="ghost" size="sm" onClick={() => removeReport(index)}>
+                    <Trash2 size={14} />
+                  </Button>
+                </div>
+                <div className="report-fields">
+                  <div className="field-group">
+                    <Label>Datum</Label>
+                    <Input
+                      type="date"
+                      value={report.date || ''}
+                      onChange={(e) => updateReport(index, 'date', e.target.value)}
+                    />
+                  </div>
+                  <div className="field-group">
+                    <Label>Uhrzeit</Label>
+                    <Input
+                      type="time"
+                      value={report.time || ''}
+                      onChange={(e) => updateReport(index, 'time', e.target.value)}
+                    />
+                  </div>
+                  <div className="field-group full-width">
+                    <Label>Ausgeführte Arbeiten</Label>
+                    <Textarea
+                      value={report.work_performed || ''}
+                      onChange={(e) => updateReport(index, 'work_performed', e.target.value)}
+                      rows={3}
+                    />
+                  </div>
+                  <div className="field-group">
+                    <Label>Stundenaufwand</Label>
+                    <Input
+                      type="number"
+                      step="0.5"
+                      value={report.hours_spent || ''}
+                      onChange={(e) => updateReport(index, 'hours_spent', e.target.value)}
+                      placeholder="z.B. 2.5"
+                    />
+                  </div>
+                </div>
+              </div>
+            ))}
+            
+            {reports.length === 0 && (
+              <div className="empty-message">Noch keine Termine erfasst</div>
+            )}
+          </div>
+
+          {/* Materials Section */}
+          <div className="rapport-section">
+            <div className="section-header">
+              <h3>Material</h3>
+              <Button size="sm" onClick={addMaterial} data-testid="add-material-button">
+                <Plus size={16} /> Material hinzufügen
+              </Button>
+            </div>
+            
+            {materials.map((material, index) => (
+              <div key={material.id} className="material-entry">
+                <Input
+                  placeholder="Material"
+                  value={material.material || ''}
+                  onChange={(e) => updateMaterial(index, 'material', e.target.value)}
+                />
+                <Input
+                  type="number"
+                  placeholder="Menge"
+                  value={material.quantity || ''}
+                  onChange={(e) => updateMaterial(index, 'quantity', e.target.value)}
+                />
+                <Input
+                  placeholder="Einheit"
+                  value={material.unit || ''}
+                  onChange={(e) => updateMaterial(index, 'unit', e.target.value)}
+                />
+                <Button variant="ghost" size="sm" onClick={() => removeMaterial(index)}>
+                  <Trash2 size={14} />
+                </Button>
+              </div>
+            ))}
+            
+            {materials.length === 0 && (
+              <div className="empty-message">Kein Material erfasst</div>
+            )}
+          </div>
+
+          {/* Save Button */}
+          <div className="dialog-actions">
+            <Button onClick={handleSave} disabled={loading} data-testid="save-rapport-button">
+              <Save size={16} /> {loading ? 'Speichert...' : 'Speichern'}
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
