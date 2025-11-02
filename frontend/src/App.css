@@ -336,6 +336,16 @@ body {
   color: #0ea5e9;
 }
 
+.pdf-button:hover {
+  background: #dbeafe;
+  color: #2563eb;
+}
+
+.email-button:hover {
+  background: #e0e7ff;
+  color: #6366f1;
+}
+
 .delete-button:hover {
   background: #fee2e2;
   color: #dc2626;
