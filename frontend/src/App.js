@@ -515,7 +515,6 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                     <div key={order.id} className="order-item" data-testid={`order-item-${order.id}`}>
                       <div 
                         className="order-summary"
-                        onClick={() => setExpandedOrderId(expandedOrderId === order.id ? null : order.id)}
                         data-testid={`order-summary-${order.id}`}
                       >
                         <div className="order-summary-content">
@@ -535,7 +534,84 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                             <span className="field-label">Auftraggeber:</span>
                             <span data-testid="client">{order.client || 'N/A'}</span>
                           </div>
-                          <div className="order-summary-actions">
+                          <div className="order-summary-field">
+                            <span className="field-label">Aktionen:</span>
+                          </div>
+                          <div className="order-summary-buttons">
+                            <Button
+                              data-testid={`copy-button-${order.id}`}
+                              variant="ghost"
+                              size="sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                copyOrderDetails(order);
+                              }}
+                              className="action-button-compact"
+                              title="In Zwischenablage kopieren"
+                            >
+                              {copiedId === order.id ? (
+                                <CheckCircle size={16} className="text-green-500" />
+                              ) : (
+                                <Copy size={16} />
+                              )}
+                            </Button>
+                            <Button
+                              data-testid={`view-button-${order.id}`}
+                              variant="ghost"
+                              size="sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                viewOrderPDF(order);
+                              }}
+                              className="action-button-compact"
+                              title="PDF ansehen"
+                            >
+                              <Eye size={16} />
+                            </Button>
+                            <Button
+                              data-testid={`pdf-button-${order.id}`}
+                              variant="ghost"
+                              size="sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                downloadOrderPDF(order);
+                              }}
+                              className="action-button-compact"
+                              title="PDF herunterladen"
+                            >
+                              <FileDown size={16} />
+                            </Button>
+                            <Button
+                              data-testid={`print-button-${order.id}`}
+                              variant="ghost"
+                              size="sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                printOrderPDF(order);
+                              }}
+                              className="action-button-compact"
+                              title="Drucken"
+                            >
+                              <Printer size={16} />
+                            </Button>
+                            <Button
+                              data-testid={`delete-button-${order.id}`}
+                              variant="ghost"
+                              size="sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                deleteOrder(order.id);
+                              }}
+                              className="action-button-compact delete-button"
+                              title="Auftrag löschen"
+                            >
+                              <Trash2 size={16} />
+                            </Button>
+                          </div>
+                          <div 
+                            className="order-summary-toggle"
+                            onClick={() => setExpandedOrderId(expandedOrderId === order.id ? null : order.id)}
+                          >
                             {expandedOrderId === order.id ? (
                               <ChevronUp size={20} className="chevron-icon" />
                             ) : (
