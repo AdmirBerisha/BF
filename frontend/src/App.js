@@ -1,31 +1,142 @@
 import React, { useState, useEffect } from 'react';
 import '@/App.css';
 import axios from 'axios';
-import { Upload, FileText, Trash2, Copy, CheckCircle } from 'lucide-react';
+import { Upload, FileText, Trash2, Copy, CheckCircle, LogOut, Key, User as UserIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
 function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [isRegistering, setIsRegistering] = useState(false);
   const [orders, setOrders] = useState([]);
   const [uploading, setUploading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const [copiedId, setCopiedId] = useState(null);
+  const [showPasswordDialog, setShowPasswordDialog] = useState(false);
+  const [oldPassword, setOldPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [currentUser, setCurrentUser] = useState(null);
 
   useEffect(() => {
-    fetchOrders();
+    const token = localStorage.getItem('token');
+    if (token) {
+      setIsAuthenticated(true);
+      fetchCurrentUser();
+      fetchOrders();
+    } else {
+      checkIfNeedsRegistration();
+    }
   }, []);
+
+  const checkIfNeedsRegistration = async () => {
+    try {
+      // Try to login with a test to see if any users exist
+      await axios.post(`${API}/login`, { username: 'test', password: 'test' });
+    } catch (error) {
+      // If we get 401, it means the endpoint works but credentials are wrong
+      // This suggests users might exist
+      if (error.response?.status === 401) {
+        setIsRegistering(false);
+      }
+    }
+  };
+
+  const fetchCurrentUser = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API}/me`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setCurrentUser(response.data.username);
+    } catch (error) {
+      console.error('Error fetching user:', error);
+    }
+  };
 
   const fetchOrders = async () => {
     try {
-      const response = await axios.get(`${API}/orders`);
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API}/orders`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       setOrders(response.data);
     } catch (error) {
       console.error('Error fetching orders:', error);
+      if (error.response?.status === 401) {
+        handleLogout();
+      }
       toast.error('Failed to load orders');
+    }
+  };
+
+  const handleAuth = async (e) => {
+    e.preventDefault();
+    try {
+      const endpoint = isRegistering ? '/register' : '/login';
+      const response = await axios.post(`${API}${endpoint}`, {
+        username,
+        password
+      });
+      
+      localStorage.setItem('token', response.data.access_token);
+      setIsAuthenticated(true);
+      setCurrentUser(username);
+      toast.success(isRegistering ? 'Account created successfully!' : 'Logged in successfully!');
+      fetchOrders();
+    } catch (error) {
+      console.error('Auth error:', error);
+      toast.error(error.response?.data?.detail || 'Authentication failed');
+    }
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    setIsAuthenticated(false);
+    setCurrentUser(null);
+    setOrders([]);
+    toast.success('Logged out successfully');
+  };
+
+  const handlePasswordChange = async (e) => {
+    e.preventDefault();
+    
+    if (newPassword !== confirmPassword) {
+      toast.error('New passwords do not match');
+      return;
+    }
+    
+    if (newPassword.length < 6) {
+      toast.error('New password must be at least 6 characters');
+      return;
+    }
+    
+    try {
+      const token = localStorage.getItem('token');
+      await axios.post(`${API}/change-password`, {
+        old_password: oldPassword,
+        new_password: newPassword
+      }, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      toast.success('Password changed successfully');
+      setShowPasswordDialog(false);
+      setOldPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+    } catch (error) {
+      console.error('Password change error:', error);
+      toast.error(error.response?.data?.detail || 'Failed to change password');
     }
   };
 
@@ -58,8 +169,9 @@ function App() {
   };
 
   const uploadFile = async (file) => {
-    if (!file.name.toLowerCase().endsWith('.pdf')) {
-      toast.error('Please upload a PDF file');
+    const fileName = file.name.toLowerCase();
+    if (!fileName.endsWith('.pdf') && !fileName.endsWith('.eml')) {
+      toast.error('Please upload a PDF or EML file');
       return;
     }
 
@@ -68,15 +180,20 @@ function App() {
     formData.append('file', file);
 
     try {
-      const response = await axios.post(`${API}/extract-order`, formData, {
+      const token = localStorage.getItem('token');
+      await axios.post(`${API}/extract-order`, formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
+          'Authorization': `Bearer ${token}`
         },
       });
       toast.success('Order extracted successfully!');
       await fetchOrders();
     } catch (error) {
       console.error('Error uploading file:', error);
+      if (error.response?.status === 401) {
+        handleLogout();
+      }
       toast.error(error.response?.data?.detail || 'Failed to extract order');
     } finally {
       setUploading(false);
@@ -85,17 +202,25 @@ function App() {
 
   const deleteOrder = async (orderId) => {
     try {
-      await axios.delete(`${API}/orders/${orderId}`);
+      const token = localStorage.getItem('token');
+      await axios.delete(`${API}/orders/${orderId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       toast.success('Order deleted');
       await fetchOrders();
     } catch (error) {
       console.error('Error deleting order:', error);
+      if (error.response?.status === 401) {
+        handleLogout();
+      }
       toast.error('Failed to delete order');
     }
   };
 
   const copyOrderDetails = (order) => {
-    const details = `Property: ${order.property_name || 'N/A'}
+    const details = `Internal Ref: ${order.internal_reference}
+Date Received: ${new Date(order.date_received).toLocaleDateString()}
+Property: ${order.property_name || 'N/A'}
 Location: ${order.location || 'N/A'}
 Object: ${order.object_info || 'N/A'}
 Contact: ${order.contact_person || 'N/A'}
@@ -110,6 +235,76 @@ Order Number: ${order.order_number || 'N/A'}`;
     setTimeout(() => setCopiedId(null), 2000);
   };
 
+  const formatDate = (dateString) => {
+    return new Date(dateString).toLocaleDateString('de-CH', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    });
+  };
+
+  if (!isAuthenticated) {
+    return (
+      <div className="login-container">
+        <Card className="login-card" data-testid="login-card">
+          <CardHeader>
+            <div className="login-header">
+              <FileText className="login-icon" size={40} />
+              <CardTitle className="login-title">Order Extraction System</CardTitle>
+            </div>
+            <CardDescription>
+              {isRegistering ? 'Create your account' : 'Sign in to access your orders'}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleAuth} className="login-form">
+              <div className="form-group">
+                <Label htmlFor="username">Username</Label>
+                <Input
+                  id="username"
+                  data-testid="username-input"
+                  type="text"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  required
+                  placeholder="Enter your username"
+                />
+              </div>
+              <div className="form-group">
+                <Label htmlFor="password">Password</Label>
+                <Input
+                  id="password"
+                  data-testid="password-input"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  placeholder="Enter your password"
+                />
+              </div>
+              <Button
+                data-testid="auth-submit-button"
+                type="submit"
+                className="auth-button"
+              >
+                {isRegistering ? 'Create Account' : 'Sign In'}
+              </Button>
+              <Button
+                data-testid="toggle-auth-mode"
+                type="button"
+                variant="ghost"
+                onClick={() => setIsRegistering(!isRegistering)}
+                className="toggle-button"
+              >
+                {isRegistering ? 'Already have an account? Sign in' : 'Need an account? Register'}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="app-container">
       <div className="content-wrapper">
@@ -119,16 +314,79 @@ Order Number: ${order.order_number || 'N/A'}`;
               <FileText className="logo-icon" size={32} />
               <h1 className="title">Order Extraction System</h1>
             </div>
-            <p className="subtitle">Extract structured information from your job order PDFs</p>
+            <p className="subtitle">Extract structured information from your job order PDFs and emails</p>
+          </div>
+          <div className="header-actions">
+            <div className="user-info">
+              <UserIcon size={16} />
+              <span>{currentUser}</span>
+            </div>
+            <Dialog open={showPasswordDialog} onOpenChange={setShowPasswordDialog}>
+              <DialogTrigger asChild>
+                <Button data-testid="change-password-button" variant="outline" size="sm" className="action-btn">
+                  <Key size={16} />
+                  Change Password
+                </Button>
+              </DialogTrigger>
+              <DialogContent data-testid="password-dialog">
+                <DialogHeader>
+                  <DialogTitle>Change Password</DialogTitle>
+                  <DialogDescription>
+                    Enter your current password and choose a new one
+                  </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handlePasswordChange} className="password-form">
+                  <div className="form-group">
+                    <Label htmlFor="old-password">Current Password</Label>
+                    <Input
+                      id="old-password"
+                      data-testid="old-password-input"
+                      type="password"
+                      value={oldPassword}
+                      onChange={(e) => setOldPassword(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <Label htmlFor="new-password">New Password</Label>
+                    <Input
+                      id="new-password"
+                      data-testid="new-password-input"
+                      type="password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <Label htmlFor="confirm-password">Confirm New Password</Label>
+                    <Input
+                      id="confirm-password"
+                      data-testid="confirm-password-input"
+                      type="password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <Button data-testid="submit-password-change" type="submit" className="submit-btn">
+                    Change Password
+                  </Button>
+                </form>
+              </DialogContent>
+            </Dialog>
+            <Button data-testid="logout-button" variant="outline" size="sm" onClick={handleLogout} className="action-btn">
+              <LogOut size={16} />
+              Logout
+            </Button>
           </div>
         </header>
 
         <main className="main-content">
-          {/* Upload Section */}
           <Card className="upload-card" data-testid="upload-card">
             <CardHeader>
-              <CardTitle>Upload Order PDF</CardTitle>
-              <CardDescription>Drag and drop your PDF file or click to browse</CardDescription>
+              <CardTitle>Upload Order Document</CardTitle>
+              <CardDescription>Drag and drop your PDF or EML file, or click to browse</CardDescription>
             </CardHeader>
             <CardContent>
               <div
@@ -144,20 +402,19 @@ Order Number: ${order.order_number || 'N/A'}`;
                   id="fileInput"
                   data-testid="file-input"
                   type="file"
-                  accept=".pdf"
+                  accept=".pdf,.eml"
                   onChange={handleFileSelect}
                   style={{ display: 'none' }}
                 />
                 <Upload className="upload-icon" size={48} />
                 <p className="dropzone-text">
-                  {uploading ? 'Extracting order information...' : 'Drop PDF file here or click to browse'}
+                  {uploading ? 'Extracting order information...' : 'Drop PDF or EML file here or click to browse'}
                 </p>
-                <p className="dropzone-hint">PDF files only</p>
+                <p className="dropzone-hint">PDF and EML files supported</p>
               </div>
             </CardContent>
           </Card>
 
-          {/* Orders List */}
           <Card className="orders-card" data-testid="orders-card">
             <CardHeader>
               <CardTitle>Extracted Orders ({orders.length})</CardTitle>
@@ -168,13 +425,15 @@ Order Number: ${order.order_number || 'N/A'}`;
                 <div className="empty-state" data-testid="empty-state">
                   <FileText size={64} className="empty-icon" />
                   <p className="empty-text">No orders extracted yet</p>
-                  <p className="empty-hint">Upload a PDF to get started</p>
+                  <p className="empty-hint">Upload a PDF or EML file to get started</p>
                 </div>
               ) : (
                 <div className="orders-table-container">
                   <table className="orders-table" data-testid="orders-table">
                     <thead>
                       <tr>
+                        <th>Ref #</th>
+                        <th>Date Received</th>
                         <th>Order #</th>
                         <th>Property</th>
                         <th>Location</th>
@@ -190,6 +449,8 @@ Order Number: ${order.order_number || 'N/A'}`;
                     <tbody>
                       {orders.map((order) => (
                         <tr key={order.id} data-testid={`order-row-${order.id}`}>
+                          <td data-testid="internal-reference"><strong>{order.internal_reference}</strong></td>
+                          <td data-testid="date-received">{formatDate(order.date_received)}</td>
                           <td data-testid="order-number">{order.order_number || 'N/A'}</td>
                           <td data-testid="property-name">{order.property_name || 'N/A'}</td>
                           <td data-testid="location">{order.location || 'N/A'}</td>

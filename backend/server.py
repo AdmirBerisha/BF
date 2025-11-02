@@ -1,4 +1,5 @@
-from fastapi import FastAPI, APIRouter, UploadFile, File, HTTPException
+from fastapi import FastAPI, APIRouter, UploadFile, File, HTTPException, Depends, status
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -8,10 +9,15 @@ from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Optional
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import json
 import tempfile
 from emergentintegrations.llm.chat import LlmChat, UserMessage, FileContentWithMimeType
+import jwt
+from passlib.context import CryptContext
+import email
+from email import policy
+from email.parser import BytesParser
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -21,6 +27,14 @@ mongo_url = os.environ.get('MONGO_URL', 'mongodb://localhost:27017')
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ.get('DB_NAME', 'test_database')]
 
+# Security
+SECRET_KEY = os.environ.get('JWT_SECRET_KEY', 'your-secret-key-change-in-production')
+ALGORITHM = "HS256"
+ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7  # 7 days
+
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+security = HTTPBearer()
+
 # Create the main app without a prefix
 app = FastAPI()
 
@@ -28,10 +42,36 @@ app = FastAPI()
 api_router = APIRouter(prefix="/api")
 
 # Define Models
+class User(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    username: str
+    hashed_password: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class UserLogin(BaseModel):
+    username: str
+    password: str
+
+class UserRegister(BaseModel):
+    username: str
+    password: str
+
+class PasswordChange(BaseModel):
+    old_password: str
+    new_password: str
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str
+
 class Order(BaseModel):
     model_config = ConfigDict(extra="ignore")
     
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    internal_reference: str
+    date_received: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     property_name: Optional[str] = None
     location: Optional[str] = None
     object_info: Optional[str] = None
@@ -44,6 +84,8 @@ class Order(BaseModel):
     filename: Optional[str] = None
 
 class OrderCreate(BaseModel):
+    internal_reference: str
+    date_received: datetime
     property_name: Optional[str] = None
     location: Optional[str] = None
     object_info: Optional[str] = None
@@ -54,27 +96,180 @@ class OrderCreate(BaseModel):
     order_number: Optional[str] = None
     filename: Optional[str] = None
 
-# Add your routes to the router instead of directly to app
+# Helper functions
+def verify_password(plain_password, hashed_password):
+    return pwd_context.verify(plain_password, hashed_password)
+
+def get_password_hash(password):
+    return pwd_context.hash(password)
+
+def create_access_token(data: dict):
+    to_encode = data.copy()
+    expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    to_encode.update({"exp": expire})
+    encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+    return encoded_jwt
+
+async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    try:
+        token = credentials.credentials
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        username: str = payload.get("sub")
+        if username is None:
+            raise HTTPException(status_code=401, detail="Invalid authentication credentials")
+        
+        user = await db.users.find_one({"username": username}, {"_id": 0})
+        if user is None:
+            raise HTTPException(status_code=401, detail="User not found")
+        return User(**user)
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token has expired")
+    except jwt.JWTError:
+        raise HTTPException(status_code=401, detail="Could not validate credentials")
+
+async def get_next_reference_number():
+    """Generate next sequential reference number"""
+    # Find the highest reference number
+    orders = await db.orders.find({}, {"internal_reference": 1}).to_list(10000)
+    
+    if not orders:
+        return "001"
+    
+    # Extract numbers and find max
+    numbers = []
+    for order in orders:
+        ref = order.get('internal_reference', '000')
+        try:
+            numbers.append(int(ref))
+        except ValueError:
+            continue
+    
+    if not numbers:
+        return "001"
+    
+    next_num = max(numbers) + 1
+    return f"{next_num:03d}"
+
+def parse_eml_file(file_path: str):
+    """Parse .eml file and extract email content and attachments"""
+    with open(file_path, 'rb') as f:
+        msg = BytesParser(policy=policy.default).parse(f)
+    
+    # Extract email metadata
+    email_from = msg.get('From', 'Unknown')
+    email_subject = msg.get('Subject', 'No Subject')
+    email_date = msg.get('Date', '')
+    
+    # Extract email body
+    email_body = ""
+    if msg.is_multipart():
+        for part in msg.walk():
+            if part.get_content_type() == 'text/plain':
+                email_body = part.get_payload(decode=True).decode('utf-8', errors='ignore')
+                break
+            elif part.get_content_type() == 'text/html' and not email_body:
+                email_body = part.get_payload(decode=True).decode('utf-8', errors='ignore')
+    else:
+        email_body = msg.get_payload(decode=True).decode('utf-8', errors='ignore')
+    
+    # Extract PDF attachments
+    pdf_attachments = []
+    if msg.is_multipart():
+        for part in msg.walk():
+            if part.get_content_disposition() == 'attachment':
+                filename = part.get_filename()
+                if filename and filename.lower().endswith('.pdf'):
+                    pdf_data = part.get_payload(decode=True)
+                    pdf_attachments.append((filename, pdf_data))
+    
+    return {
+        'from': email_from,
+        'subject': email_subject,
+        'date': email_date,
+        'body': email_body,
+        'pdf_attachments': pdf_attachments
+    }
+
+# Authentication routes
+@api_router.post("/register", response_model=Token)
+async def register(user_data: UserRegister):
+    """Register a new user (initial setup)"""
+    # Check if user already exists
+    existing_user = await db.users.find_one({"username": user_data.username})
+    if existing_user:
+        raise HTTPException(status_code=400, detail="Username already registered")
+    
+    # Create new user
+    user = User(
+        username=user_data.username,
+        hashed_password=get_password_hash(user_data.password)
+    )
+    
+    doc = user.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.users.insert_one(doc)
+    
+    # Create access token
+    access_token = create_access_token(data={"sub": user.username})
+    return Token(access_token=access_token, token_type="bearer")
+
+@api_router.post("/login", response_model=Token)
+async def login(user_data: UserLogin):
+    """Login and get access token"""
+    user = await db.users.find_one({"username": user_data.username}, {"_id": 0})
+    
+    if not user:
+        raise HTTPException(status_code=401, detail="Incorrect username or password")
+    
+    if not verify_password(user_data.password, user['hashed_password']):
+        raise HTTPException(status_code=401, detail="Incorrect username or password")
+    
+    access_token = create_access_token(data={"sub": user['username']})
+    return Token(access_token=access_token, token_type="bearer")
+
+@api_router.post("/change-password")
+async def change_password(password_data: PasswordChange, current_user: User = Depends(get_current_user)):
+    """Change user password"""
+    # Verify old password
+    if not verify_password(password_data.old_password, current_user.hashed_password):
+        raise HTTPException(status_code=400, detail="Incorrect old password")
+    
+    # Update password
+    new_hashed_password = get_password_hash(password_data.new_password)
+    await db.users.update_one(
+        {"username": current_user.username},
+        {"$set": {"hashed_password": new_hashed_password}}
+    )
+    
+    return {"message": "Password changed successfully"}
+
+@api_router.get("/me")
+async def get_me(current_user: User = Depends(get_current_user)):
+    """Get current user info"""
+    return {"username": current_user.username}
+
+# Order routes (protected)
 @api_router.get("/")
 async def root():
     return {"message": "Order Extraction System API"}
 
 @api_router.post("/extract-order", response_model=Order)
-async def extract_order(file: UploadFile = File(...)):
-    """Extract order information from uploaded PDF file"""
+async def extract_order(file: UploadFile = File(...), current_user: User = Depends(get_current_user)):
+    """Extract order information from uploaded PDF or EML file"""
     try:
         # Validate file type
-        if not file.filename.lower().endswith('.pdf'):
-            raise HTTPException(status_code=400, detail="Only PDF files are supported")
+        file_lower = file.filename.lower()
+        if not (file_lower.endswith('.pdf') or file_lower.endswith('.eml')):
+            raise HTTPException(status_code=400, detail="Only PDF and EML files are supported")
         
         # Save uploaded file temporarily
-        with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as temp_file:
+        suffix = '.pdf' if file_lower.endswith('.pdf') else '.eml'
+        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as temp_file:
             content = await file.read()
             temp_file.write(content)
             temp_file_path = temp_file.name
         
         try:
-            # Initialize LLM Chat with Gemini (supports file attachments)
             api_key = os.environ.get('EMERGENT_LLM_KEY')
             if not api_key:
                 raise HTTPException(status_code=500, detail="API key not configured")
@@ -82,17 +277,10 @@ async def extract_order(file: UploadFile = File(...)):
             chat = LlmChat(
                 api_key=api_key,
                 session_id=f"order-extraction-{uuid.uuid4()}",
-                system_message="You are an assistant that extracts structured information from job order documents. Extract all relevant details and return them in JSON format."
+                system_message="You are an assistant that extracts structured information from job order documents and emails. Extract all relevant details and return them in JSON format."
             ).with_model("gemini", "gemini-2.0-flash")
             
-            # Create file content object
-            pdf_file = FileContentWithMimeType(
-                file_path=temp_file_path,
-                mime_type="application/pdf"
-            )
-            
-            # Create extraction prompt
-            extraction_prompt = """Please extract the following information from this job order document and return it in JSON format:
+            extraction_prompt = """Please extract the following information from this document/email and return it in JSON format:
 
 {
   "property_name": "property name or address",
@@ -107,17 +295,78 @@ async def extract_order(file: UploadFile = File(...)):
 
 If any field is not found in the document, use null for that field. Return ONLY the JSON object, no additional text."""
             
-            # Send message with file
-            user_message = UserMessage(
-                text=extraction_prompt,
-                file_contents=[pdf_file]
-            )
-            
-            response = await chat.send_message(user_message)
+            # Handle .eml files
+            if file_lower.endswith('.eml'):
+                email_data = parse_eml_file(temp_file_path)
+                
+                # If there are PDF attachments, process them
+                if email_data['pdf_attachments']:
+                    # Save first PDF attachment
+                    pdf_filename, pdf_data = email_data['pdf_attachments'][0]
+                    with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as pdf_file:
+                        pdf_file.write(pdf_data)
+                        pdf_temp_path = pdf_file.name
+                    
+                    try:
+                        pdf_file_obj = FileContentWithMimeType(
+                            file_path=pdf_temp_path,
+                            mime_type="application/pdf"
+                        )
+                        
+                        # Create enhanced prompt with email context
+                        enhanced_prompt = f"""Email received:
+From: {email_data['from']}
+Subject: {email_data['subject']}
+Date: {email_data['date']}
+
+Email Body:
+{email_data['body'][:1000]}
+
+---
+
+{extraction_prompt}"""
+                        
+                        user_message = UserMessage(
+                            text=enhanced_prompt,
+                            file_contents=[pdf_file_obj]
+                        )
+                        
+                        response = await chat.send_message(user_message)
+                    finally:
+                        if os.path.exists(pdf_temp_path):
+                            os.unlink(pdf_temp_path)
+                else:
+                    # No PDF attachment, just analyze email body
+                    enhanced_prompt = f"""Email received:
+From: {email_data['from']}
+Subject: {email_data['subject']}
+Date: {email_data['date']}
+
+Email Body:
+{email_data['body']}
+
+---
+
+{extraction_prompt}"""
+                    
+                    user_message = UserMessage(text=enhanced_prompt)
+                    response = await chat.send_message(user_message)
+            else:
+                # Handle PDF files
+                pdf_file = FileContentWithMimeType(
+                    file_path=temp_file_path,
+                    mime_type="application/pdf"
+                )
+                
+                user_message = UserMessage(
+                    text=extraction_prompt,
+                    file_contents=[pdf_file]
+                )
+                
+                response = await chat.send_message(user_message)
             
             # Parse the response
             response_text = response.strip()
-            # Remove markdown code blocks if present
             if response_text.startswith('```'):
                 response_text = response_text.split('```')[1]
                 if response_text.startswith('json'):
@@ -126,8 +375,13 @@ If any field is not found in the document, use null for that field. Return ONLY 
             
             extracted_data = json.loads(response_text)
             
+            # Generate internal reference number
+            internal_ref = await get_next_reference_number()
+            
             # Create order object
             order_data = OrderCreate(
+                internal_reference=internal_ref,
+                date_received=datetime.now(timezone.utc),
                 property_name=extracted_data.get('property_name'),
                 location=extracted_data.get('location'),
                 object_info=extracted_data.get('object_info'),
@@ -144,6 +398,7 @@ If any field is not found in the document, use null for that field. Return ONLY 
             # Convert to dict and serialize datetime to ISO string for MongoDB
             doc = order_obj.model_dump()
             doc['created_at'] = doc['created_at'].isoformat()
+            doc['date_received'] = doc['date_received'].isoformat()
             
             # Save to MongoDB
             await db.orders.insert_one(doc)
@@ -156,7 +411,6 @@ If any field is not found in the document, use null for that field. Return ONLY 
                 os.unlink(temp_file_path)
     
     except HTTPException:
-        # Re-raise HTTPException as-is (don't convert to 500)
         raise
     except json.JSONDecodeError as e:
         logging.error(f"Failed to parse JSON response: {e}")
@@ -166,16 +420,16 @@ If any field is not found in the document, use null for that field. Return ONLY 
         raise HTTPException(status_code=500, detail=f"Error extracting order: {str(e)}")
 
 @api_router.get("/orders", response_model=List[Order])
-async def get_orders():
+async def get_orders(current_user: User = Depends(get_current_user)):
     """Get all extracted orders"""
     try:
-        # Exclude MongoDB's _id field from the query results
-        orders = await db.orders.find({}, {"_id": 0}).sort("created_at", -1).to_list(1000)
+        orders = await db.orders.find({}, {"_id": 0}).sort("date_received", -1).to_list(1000)
         
-        # Convert ISO string timestamps back to datetime objects
         for order in orders:
             if isinstance(order.get('created_at'), str):
                 order['created_at'] = datetime.fromisoformat(order['created_at'])
+            if isinstance(order.get('date_received'), str):
+                order['date_received'] = datetime.fromisoformat(order['date_received'])
         
         return orders
     except Exception as e:
@@ -183,7 +437,7 @@ async def get_orders():
         raise HTTPException(status_code=500, detail=f"Error fetching orders: {str(e)}")
 
 @api_router.delete("/orders/{order_id}")
-async def delete_order(order_id: str):
+async def delete_order(order_id: str, current_user: User = Depends(get_current_user)):
     """Delete an order by ID"""
     try:
         result = await db.orders.delete_one({"id": order_id})
@@ -191,7 +445,6 @@ async def delete_order(order_id: str):
             raise HTTPException(status_code=404, detail="Order not found")
         return {"message": "Order deleted successfully"}
     except HTTPException:
-        # Re-raise HTTPException as-is (don't convert to 500)
         raise
     except Exception as e:
         logging.error(f"Error deleting order: {e}")
