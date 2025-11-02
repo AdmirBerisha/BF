@@ -457,6 +457,114 @@ async def delete_order(order_id: str, current_user: User = Depends(get_current_u
         logging.error(f"Error deleting order: {e}")
         raise HTTPException(status_code=500, detail=f"Error deleting order: {str(e)}")
 
+@api_router.get("/orders/{order_id}/pdf")
+async def generate_order_pdf(order_id: str, current_user: User = Depends(get_current_user)):
+    """Generate a PDF for a specific order"""
+    try:
+        # Fetch order from database
+        order = await db.orders.find_one({"id": order_id}, {"_id": 0})
+        if not order:
+            raise HTTPException(status_code=404, detail="Order not found")
+        
+        # Convert ISO strings back to datetime objects
+        if isinstance(order.get('created_at'), str):
+            order['created_at'] = datetime.fromisoformat(order['created_at'])
+        if isinstance(order.get('date_received'), str):
+            order['date_received'] = datetime.fromisoformat(order['date_received'])
+        
+        # Create PDF in memory
+        buffer = io.BytesIO()
+        doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=20*mm, leftMargin=20*mm, 
+                               topMargin=20*mm, bottomMargin=20*mm)
+        
+        # Styles
+        styles = getSampleStyleSheet()
+        title_style = ParagraphStyle(
+            'CustomTitle',
+            parent=styles['Heading1'],
+            fontSize=24,
+            textColor=colors.HexColor('#0c4a6e'),
+            spaceAfter=30,
+        )
+        heading_style = ParagraphStyle(
+            'CustomHeading',
+            parent=styles['Heading2'],
+            fontSize=14,
+            textColor=colors.HexColor('#475569'),
+            spaceAfter=12,
+        )
+        normal_style = styles['Normal']
+        
+        # Build PDF content
+        content = []
+        
+        # Title
+        content.append(Paragraph("Auftragsdetails", title_style))
+        content.append(Spacer(1, 10*mm))
+        
+        # Order information table
+        data = [
+            ['Interne Referenz:', order.get('internal_reference', 'N/A')],
+            ['Empfangsdatum:', order.get('date_received', datetime.now()).strftime('%d.%m.%Y')],
+            ['Auftragsnummer:', order.get('order_number', 'N/A') or 'N/A'],
+            ['', ''],
+            ['Immobilie:', order.get('property_name', 'N/A') or 'N/A'],
+            ['Ort:', order.get('location', 'N/A') or 'N/A'],
+            ['Objekt:', order.get('object_info', 'N/A') or 'N/A'],
+            ['', ''],
+            ['Kontaktperson:', order.get('contact_person', 'N/A') or 'N/A'],
+            ['', ''],
+            ['Auftragsbeschreibung:', order.get('job_description', 'N/A') or 'N/A'],
+            ['', ''],
+            ['Rechnungsadresse:', order.get('billing_address', 'N/A') or 'N/A'],
+            ['', ''],
+            ['Gesamtbetrag:', order.get('total_amount', 'N/A') or 'N/A'],
+        ]
+        
+        table = Table(data, colWidths=[50*mm, 120*mm])
+        table.setStyle(TableStyle([
+            ('FONTNAME', (0, 0), (0, -1), 'Helvetica-Bold'),
+            ('FONTNAME', (1, 0), (1, -1), 'Helvetica'),
+            ('FONTSIZE', (0, 0), (-1, -1), 11),
+            ('TEXTCOLOR', (0, 0), (0, -1), colors.HexColor('#475569')),
+            ('TEXTCOLOR', (1, 0), (1, -1), colors.HexColor('#334155')),
+            ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+            ('LEFTPADDING', (0, 0), (-1, -1), 0),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 10),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
+        ]))
+        
+        content.append(table)
+        content.append(Spacer(1, 10*mm))
+        
+        # Footer
+        footer_text = f"Erstellt am: {datetime.now(timezone.utc).strftime('%d.%m.%Y %H:%M')} | Quelldatei: {order.get('filename', 'N/A')}"
+        footer_style = ParagraphStyle(
+            'Footer',
+            parent=styles['Normal'],
+            fontSize=8,
+            textColor=colors.grey,
+        )
+        content.append(Paragraph(footer_text, footer_style))
+        
+        # Build PDF
+        doc.build(content)
+        buffer.seek(0)
+        
+        # Return PDF as response
+        filename = f"Auftrag_{order.get('internal_reference', order_id)}.pdf"
+        return StreamingResponse(
+            buffer,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f"attachment; filename={filename}"}
+        )
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error generating PDF: {e}")
+        raise HTTPException(status_code=500, detail=f"Error generating PDF: {str(e)}")
+
 # Include the router in the main app
 app.include_router(api_router)
 
