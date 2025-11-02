@@ -517,16 +517,16 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
         content.append(Paragraph("Auftragsdetails", title_style))
         content.append(Spacer(1, 3*mm))
         
-        # Order information table - more compact
+        # Order information table - more compact with word wrap
         order_data = [
-            ['Interne Ref.:', order.get('internal_reference', 'N/A'), 
-             'Empfangsdatum:', order.get('date_received', datetime.now()).strftime('%d.%m.%Y')],
-            ['Externe Auftrags-Nr.:', order.get('order_number', 'N/A') or 'N/A',
-             'Gesamtbetrag:', order.get('total_amount', 'N/A') or 'N/A'],
-            ['Immobilie:', order.get('property_name', 'N/A') or 'N/A',
-             'Ort:', order.get('location', 'N/A') or 'N/A'],
-            ['Objekt:', order.get('object_info', 'N/A') or 'N/A',
-             'Kontakt:', order.get('contact_person', 'N/A') or 'N/A'],
+            [Paragraph('Interne Ref.:', label_style), Paragraph(str(order.get('internal_reference', 'N/A')), cell_style), 
+             Paragraph('Empfangsdatum:', label_style), Paragraph(order.get('date_received', datetime.now()).strftime('%d.%m.%Y'), cell_style)],
+            [Paragraph('Externe Auftrags-Nr.:', label_style), Paragraph(str(order.get('order_number', 'N/A') or 'N/A'), cell_style),
+             Paragraph('Gesamtbetrag:', label_style), Paragraph(str(order.get('total_amount', 'N/A') or 'N/A'), cell_style)],
+            [Paragraph('Immobilie:', label_style), Paragraph(str(order.get('property_name', 'N/A') or 'N/A'), cell_style),
+             Paragraph('Ort:', label_style), Paragraph(str(order.get('location', 'N/A') or 'N/A'), cell_style)],
+            [Paragraph('Objekt:', label_style), Paragraph(str(order.get('object_info', 'N/A') or 'N/A'), cell_style),
+             Paragraph('Kontakt:', label_style), Paragraph(str(order.get('contact_person', 'N/A') or 'N/A'), cell_style)],
         ]
         
         order_table = Table(order_data, colWidths=[35*mm, 55*mm, 35*mm, 55*mm])
