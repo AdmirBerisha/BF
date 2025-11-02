@@ -225,9 +225,14 @@ class OrderExtractionAPITester:
             return False
 
     def test_get_orders_empty(self):
-        """Test getting orders when database is empty"""
+        """Test getting orders when database is empty (with auth)"""
         try:
-            response = requests.get(f"{self.api_url}/orders", timeout=10)
+            if not self.auth_token:
+                self.log_test("Get Orders (Empty)", False, "No auth token available")
+                return False, []
+                
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            response = requests.get(f"{self.api_url}/orders", headers=headers, timeout=10)
             success = response.status_code == 200
             details = f"Status: {response.status_code}"
             if success:
