@@ -325,19 +325,19 @@ Auftragsnummer: ${order.order_number || 'N/A'}`;
               <DialogTrigger asChild>
                 <Button data-testid="change-password-button" variant="outline" size="sm" className="action-btn">
                   <Key size={16} />
-                  Change Password
+                  Passwort ändern
                 </Button>
               </DialogTrigger>
               <DialogContent data-testid="password-dialog">
                 <DialogHeader>
-                  <DialogTitle>Change Password</DialogTitle>
+                  <DialogTitle>Passwort ändern</DialogTitle>
                   <DialogDescription>
-                    Enter your current password and choose a new one
+                    Geben Sie Ihr aktuelles Passwort ein und wählen Sie ein neues
                   </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={handlePasswordChange} className="password-form">
                   <div className="form-group">
-                    <Label htmlFor="old-password">Current Password</Label>
+                    <Label htmlFor="old-password">Aktuelles Passwort</Label>
                     <Input
                       id="old-password"
                       data-testid="old-password-input"
@@ -348,7 +348,7 @@ Auftragsnummer: ${order.order_number || 'N/A'}`;
                     />
                   </div>
                   <div className="form-group">
-                    <Label htmlFor="new-password">New Password</Label>
+                    <Label htmlFor="new-password">Neues Passwort</Label>
                     <Input
                       id="new-password"
                       data-testid="new-password-input"
@@ -359,7 +359,7 @@ Auftragsnummer: ${order.order_number || 'N/A'}`;
                     />
                   </div>
                   <div className="form-group">
-                    <Label htmlFor="confirm-password">Confirm New Password</Label>
+                    <Label htmlFor="confirm-password">Neues Passwort bestätigen</Label>
                     <Input
                       id="confirm-password"
                       data-testid="confirm-password-input"
@@ -370,14 +370,14 @@ Auftragsnummer: ${order.order_number || 'N/A'}`;
                     />
                   </div>
                   <Button data-testid="submit-password-change" type="submit" className="submit-btn">
-                    Change Password
+                    Passwort ändern
                   </Button>
                 </form>
               </DialogContent>
             </Dialog>
             <Button data-testid="logout-button" variant="outline" size="sm" onClick={handleLogout} className="action-btn">
               <LogOut size={16} />
-              Logout
+              Abmelden
             </Button>
           </div>
         </header>
