@@ -104,7 +104,7 @@ function App() {
     setIsAuthenticated(false);
     setCurrentUser(null);
     setOrders([]);
-    toast.success('Logged out successfully');
+    toast.success('Erfolgreich abgemeldet');
   };
 
   const handlePasswordChange = async (e) => {
