@@ -294,6 +294,7 @@ async def extract_order(file: UploadFile = File(...), current_user: User = Depen
             extraction_prompt = """Please extract the following information from this document/email and return it in JSON format:
 
 {
+  "client": "name of the company or person who sent the order (Auftraggeber)",
   "property_name": "property name or address",
   "location": "location or city",
   "object_info": "building/unit information",
@@ -301,7 +302,8 @@ async def extract_order(file: UploadFile = File(...), current_user: User = Depen
   "job_description": "description of the work to be done",
   "billing_address": "billing address",
   "total_amount": "total amount or cost limit",
-  "order_number": "order number or reference number"
+  "order_number": "order number or reference number",
+  "remarks": "any additional important information, instructions or notes from the email/document (Bemerkungen)"
 }
 
 If any field is not found in the document, use null for that field. Return ONLY the JSON object, no additional text."""
