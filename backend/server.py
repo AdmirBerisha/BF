@@ -416,7 +416,7 @@ Email Body:
                 filename=file.filename
             )
             
-            order_obj = Order(**order_data.model_dump())
+            order_obj = Order(**order_data.model_dump(), original_file_data=original_file_base64)
             
             # Convert to dict and serialize datetime to ISO string for MongoDB
             doc = order_obj.model_dump()
