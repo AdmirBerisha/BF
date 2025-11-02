@@ -395,6 +395,7 @@ Email Body:
             order_data = OrderCreate(
                 internal_reference=internal_ref,
                 date_received=datetime.now(timezone.utc),
+                client=extracted_data.get('client'),
                 property_name=extracted_data.get('property_name'),
                 location=extracted_data.get('location'),
                 object_info=extracted_data.get('object_info'),
@@ -403,6 +404,7 @@ Email Body:
                 billing_address=extracted_data.get('billing_address'),
                 total_amount=extracted_data.get('total_amount'),
                 order_number=extracted_data.get('order_number'),
+                remarks=extracted_data.get('remarks'),
                 filename=file.filename
             )
             
