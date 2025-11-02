@@ -547,10 +547,10 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
         content.append(order_table)
         content.append(Spacer(1, 2*mm))
         
-        # Job description - compact
+        # Job description - compact with word wrap
         job_desc_data = [
-            ['Auftragsbeschreibung:', order.get('job_description', 'N/A') or 'N/A'],
-            ['Rechnungsadresse:', order.get('billing_address', 'N/A') or 'N/A'],
+            [Paragraph('Auftragsbeschreibung:', label_style), Paragraph(str(order.get('job_description', 'N/A') or 'N/A'), cell_style)],
+            [Paragraph('Rechnungsadresse:', label_style), Paragraph(str(order.get('billing_address', 'N/A') or 'N/A'), cell_style)],
         ]
         
         job_table = Table(job_desc_data, colWidths=[35*mm, 145*mm])
