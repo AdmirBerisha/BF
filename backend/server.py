@@ -190,6 +190,9 @@ async def delete_order(order_id: str):
         if result.deleted_count == 0:
             raise HTTPException(status_code=404, detail="Order not found")
         return {"message": "Order deleted successfully"}
+    except HTTPException:
+        # Re-raise HTTPException as-is (don't convert to 500)
+        raise
     except Exception as e:
         logging.error(f"Error deleting order: {e}")
         raise HTTPException(status_code=500, detail=f"Error deleting order: {str(e)}")
