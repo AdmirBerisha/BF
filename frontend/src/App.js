@@ -91,7 +91,7 @@ function App() {
       localStorage.setItem('token', response.data.access_token);
       setIsAuthenticated(true);
       setCurrentUser(username);
-      toast.success(isRegistering ? 'Account created successfully!' : 'Logged in successfully!');
+      toast.success(isRegistering ? 'Konto erfolgreich erstellt!' : 'Erfolgreich angemeldet!');
       fetchOrders();
     } catch (error) {
       console.error('Auth error:', error);
