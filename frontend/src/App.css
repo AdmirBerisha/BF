@@ -456,6 +456,30 @@ body {
   grid-column: 1 / -1;
 }
 
+.detail-item.detail-clickable {
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.detail-item.detail-clickable:hover {
+  border-color: #0ea5e9;
+  background: #f0f9ff;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.detail-link {
+  color: #0ea5e9 !important;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-decoration: underline;
+}
+
+.inline-icon {
+  flex-shrink: 0;
+}
+
 .detail-label {
   color: #64748b;
   font-size: 0.7rem;
