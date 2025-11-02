@@ -735,7 +735,7 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                               <span className="detail-value" data-testid="client-detail">{order.client || 'N/A'}</span>
                             </div>
                             <div className="detail-item">
-                              <span className="detail-label">Immobilie</span>
+                              <span className="detail-label">Liegenschaft</span>
                               <span className="detail-value" data-testid="property-name-detail">{order.property_name || 'N/A'}</span>
                             </div>
                             <div className="detail-item">
