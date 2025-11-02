@@ -317,6 +317,28 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
     }
   };
 
+  const viewCombinedPDF = async (order) => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API}/orders/${order.id}/combined-pdf`, {
+        headers: { Authorization: `Bearer ${token}` },
+        responseType: 'blob'
+      });
+      
+      // Open combined PDF in new tab
+      const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
+      window.open(url, '_blank');
+      
+      toast.success('Quelldatei mit Auftrag wird geöffnet...');
+    } catch (error) {
+      console.error('Error viewing combined PDF:', error);
+      if (error.response?.status === 401) {
+        handleLogout();
+      }
+      toast.error('Fehler beim Öffnen der Quelldatei');
+    }
+  };
+
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString('de-CH', {
       year: 'numeric',
