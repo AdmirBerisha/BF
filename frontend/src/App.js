@@ -560,6 +560,16 @@ Externe Auftragsnummer: ${order.order_number || 'N/A'}`;
                                 )}
                               </Button>
                               <Button
+                                data-testid={`view-button-${order.id}`}
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => viewOrderPDF(order)}
+                                className="action-button view-button"
+                                title="PDF ansehen"
+                              >
+                                <Eye size={16} />
+                              </Button>
+                              <Button
                                 data-testid={`pdf-button-${order.id}`}
                                 variant="ghost"
                                 size="sm"
@@ -570,14 +580,14 @@ Externe Auftragsnummer: ${order.order_number || 'N/A'}`;
                                 <FileDown size={16} />
                               </Button>
                               <Button
-                                data-testid={`email-button-${order.id}`}
+                                data-testid={`print-button-${order.id}`}
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => sendOrderEmail(order)}
-                                className="action-button email-button"
-                                title="Per E-Mail senden"
+                                onClick={() => printOrderPDF(order)}
+                                className="action-button print-button"
+                                title="Drucken"
                               >
-                                <Mail size={16} />
+                                <Printer size={16} />
                               </Button>
                               <Button
                                 data-testid={`delete-button-${order.id}`}
