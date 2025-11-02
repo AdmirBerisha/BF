@@ -94,6 +94,8 @@ class Order(BaseModel):
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     filename: Optional[str] = None
     original_file_data: Optional[str] = None  # Base64 encoded original file
+    archived: bool = False
+    archived_at: Optional[datetime] = None
 
 class OrderCreate(BaseModel):
     internal_reference: str
