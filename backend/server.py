@@ -304,11 +304,11 @@ async def extract_order(file: UploadFile = File(...), current_user: User = Depen
             extraction_prompt = """Please extract the following information from this document/email and return it in JSON format:
 
 {
-  "client": "name of the company or person who sent the order (Auftraggeber)",
+  "client": "IMPORTANT: The company or person who SENT this order/email (the original sender/ordering party). This is typically the property management company, facility management, or private person who initiated this work order. Look at the email sender ('From' field) or who is placing the order. Do NOT use: contractors, service providers, or third parties mentioned in the document.",
   "property_name": "property name or address (Liegenschaft)",
   "location": "location or city",
   "object_info": "building/unit information",
-  "contact_person": "IMPORTANT: Contact person at the property/object location (e.g., tenant, resident, caretaker, building manager). This should be the person who is on-site at the property, NOT the person from the client/ordering company. Look for: tenant name, resident contact, person living in the apartment, or on-site contact. If no on-site contact person is mentioned, return null.",
+  "contact_person": "IMPORTANT: Contact person at the property/object location INCLUDING their contact details (phone, email if available). Format: Name, Phone, Email. This should be the person who is on-site at the property (e.g., tenant, resident, caretaker). Example: 'Max Müller, 079 123 45 67, max@example.com' or 'Frau Schmidt, 078 987 65 43'. Do NOT use the ordering company's contact person.",
   "job_description": "description of the work to be done",
   "billing_address": "billing address",
   "total_amount": "cost limit or maximum budget (Kostendach) - ONLY if explicitly mentioned in the document. If no cost limit/budget is stated, return null",
@@ -316,12 +316,24 @@ async def extract_order(file: UploadFile = File(...), current_user: User = Depen
   "remarks": "any additional important information, instructions or notes from the email/document (Bemerkungen)"
 }
 
+CRITICAL for client field (Auftraggeber):
+- This must be the company or person who SENT the order/email (the ordering party)
+- Look at: email sender, who is requesting the work, who placed the order
+- Examples: "Apleona Schweiz AG", "XY Immobilienverwaltung", "Herr Privatbesitzer"
+- Do NOT use: service providers, contractors, or third-party companies mentioned in the document
+- This is the party you will invoice for this work
+
 CRITICAL for contact_person field:
-- This should be the person AT THE PROPERTY/OBJECT (on-site contact)
-- Examples: tenant, resident, apartment owner, caretaker, building manager at the location
-- Do NOT use: the person from the ordering company (Auftraggeber), property management contact person who sent the order
-- Look for context like: "Mieter", "Bewohner", "Kontakt vor Ort", "Ansprechpartner Objekt", name mentioned with the apartment/unit
-- If only the ordering company's contact is mentioned, return null
+- This should be the person AT THE PROPERTY/OBJECT (on-site contact) WITH their contact details
+- Include: Name, Phone number, Email address (if available)
+- Format examples: 
+  * "Max Müller, 079 123 45 67, max.mueller@email.com"
+  * "Frau Schmidt, 078 987 65 43"
+  * "Hans Meier, +41 79 111 22 33"
+- Examples: tenant, resident, apartment owner, caretaker at the location
+- Do NOT use: the person from the ordering company (Auftraggeber), property management contact who sent the order
+- Look for context like: "Mieter", "Bewohner", "Kontakt vor Ort", "Ansprechpartner Objekt"
+- If no on-site contact person is mentioned, return null
 
 CRITICAL for order_number field:
 - Only extract if there is a clear, official order or reference number
