@@ -171,7 +171,7 @@ function App() {
   const uploadFile = async (file) => {
     const fileName = file.name.toLowerCase();
     if (!fileName.endsWith('.pdf') && !fileName.endsWith('.eml')) {
-      toast.error('Please upload a PDF or EML file');
+      toast.error('Bitte laden Sie eine PDF- oder EML-Datei hoch');
       return;
     }
 
@@ -187,14 +187,14 @@ function App() {
           'Authorization': `Bearer ${token}`
         },
       });
-      toast.success('Order extracted successfully!');
+      toast.success('Auftrag erfolgreich extrahiert!');
       await fetchOrders();
     } catch (error) {
       console.error('Error uploading file:', error);
       if (error.response?.status === 401) {
         handleLogout();
       }
-      toast.error(error.response?.data?.detail || 'Failed to extract order');
+      toast.error(error.response?.data?.detail || 'Fehler beim Extrahieren des Auftrags');
     } finally {
       setUploading(false);
     }
