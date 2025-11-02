@@ -111,12 +111,12 @@ function App() {
     e.preventDefault();
     
     if (newPassword !== confirmPassword) {
-      toast.error('New passwords do not match');
+      toast.error('Neue Passwörter stimmen nicht überein');
       return;
     }
     
     if (newPassword.length < 6) {
-      toast.error('New password must be at least 6 characters');
+      toast.error('Neues Passwort muss mindestens 6 Zeichen lang sein');
       return;
     }
     
