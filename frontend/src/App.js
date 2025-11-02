@@ -263,52 +263,54 @@ Externe Auftragsnummer: ${order.order_number || 'N/A'}`;
     }
   };
 
-  const sendOrderEmail = async (order) => {
+  const viewOrderPDF = async (order) => {
     try {
-      // First download the PDF
       const token = localStorage.getItem('token');
       const response = await axios.get(`${API}/orders/${order.id}/pdf`, {
         headers: { Authorization: `Bearer ${token}` },
         responseType: 'blob'
       });
       
-      // Create download link for PDF
-      const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `Auftrag_${order.internal_reference}.pdf`);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
+      // Open PDF in new tab
+      const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
+      window.open(url, '_blank');
       
-      // Prepare email content
-      const subject = `Auftrag ${order.internal_reference} - ${order.property_name || 'Details'}`;
-      const body = `Guten Tag,
-
-Anbei finden Sie die Details zum Auftrag ${order.internal_reference}:
-
-Immobilie: ${order.property_name || 'N/A'}
-Ort: ${order.location || 'N/A'}
-Auftragsbeschreibung: ${order.job_description || 'N/A'}
-Gesamtbetrag: ${order.total_amount || 'N/A'}
-Externe Auftragsnummer: ${order.order_number || 'N/A'}
-
-Das PDF mit allen Details wurde heruntergeladen und kann als Anhang hinzugefügt werden.
-
-Mit freundlichen Grüssen`;
-      
-      // Open email client
-      const mailtoLink = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      window.location.href = mailtoLink;
-      
-      toast.success('PDF heruntergeladen - E-Mail-Programm wird geöffnet');
+      toast.success('PDF wird geöffnet...');
     } catch (error) {
-      console.error('Error preparing email:', error);
+      console.error('Error viewing PDF:', error);
       if (error.response?.status === 401) {
         handleLogout();
       }
-      toast.error('Fehler beim Vorbereiten der E-Mail');
+      toast.error('Fehler beim Öffnen des PDFs');
+    }
+  };
+
+  const printOrderPDF = async (order) => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API}/orders/${order.id}/pdf`, {
+        headers: { Authorization: `Bearer ${token}` },
+        responseType: 'blob'
+      });
+      
+      // Open PDF in new window for printing
+      const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
+      const printWindow = window.open(url, '_blank');
+      
+      // Wait for PDF to load then trigger print
+      if (printWindow) {
+        printWindow.onload = function() {
+          printWindow.print();
+        };
+      }
+      
+      toast.success('Druckdialog wird geöffnet...');
+    } catch (error) {
+      console.error('Error printing PDF:', error);
+      if (error.response?.status === 401) {
+        handleLogout();
+      }
+      toast.error('Fehler beim Drucken');
     }
   };
 
