@@ -487,9 +487,14 @@ Customer
             return False, []
 
     def test_delete_order(self, order_id):
-        """Test deleting an order"""
+        """Test deleting an order (with auth)"""
         try:
-            response = requests.delete(f"{self.api_url}/orders/{order_id}", timeout=10)
+            if not self.auth_token:
+                self.log_test(f"Delete Order ({order_id[:8]}...)", False, "No auth token available")
+                return False
+                
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            response = requests.delete(f"{self.api_url}/orders/{order_id}", headers=headers, timeout=10)
             success = response.status_code == 200
             details = f"Status: {response.status_code}"
             
