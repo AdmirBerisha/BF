@@ -209,14 +209,31 @@ function App() {
       await axios.delete(`${API}/orders/${orderId}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      toast.success('Auftrag gelöscht');
+      toast.success('Auftrag archiviert');
       await fetchOrders();
     } catch (error) {
       console.error('Error deleting order:', error);
       if (error.response?.status === 401) {
         handleLogout();
       }
-      toast.error('Fehler beim Löschen des Auftrags');
+      toast.error('Fehler beim Archivieren des Auftrags');
+    }
+  };
+
+  const restoreOrder = async (orderId) => {
+    try {
+      const token = localStorage.getItem('token');
+      await axios.post(`${API}/orders/${orderId}/restore`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      toast.success('Auftrag wiederhergestellt');
+      await fetchOrders();
+    } catch (error) {
+      console.error('Error restoring order:', error);
+      if (error.response?.status === 401) {
+        handleLogout();
+      }
+      toast.error('Fehler beim Wiederherstellen des Auftrags');
     }
   };
 
