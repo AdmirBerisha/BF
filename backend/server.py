@@ -305,13 +305,13 @@ async def extract_order(file: UploadFile = File(...), current_user: User = Depen
 
 {
   "client": "name of the company or person who sent the order (Auftraggeber)",
-  "property_name": "property name or address",
+  "property_name": "property name or address (Liegenschaft)",
   "location": "location or city",
   "object_info": "building/unit information",
   "contact_person": "contact person name and details",
   "job_description": "description of the work to be done",
   "billing_address": "billing address",
-  "total_amount": "total amount or cost limit",
+  "total_amount": "cost limit or maximum budget (Kostendach) - ONLY if explicitly mentioned in the document. If no cost limit/budget is stated, return null",
   "order_number": "IMPORTANT: The official external order/reference number that should be used for customer invoicing. This is typically labeled as 'Auftragsnummer', 'Referenznummer', 'Order Number', 'Ref-Nr', or similar. If multiple numbers exist in the document, choose the one that appears to be the main order/reference number (not internal codes, phone numbers, or building numbers). If NO clear order/reference number exists, return null - do NOT make up a number or use irrelevant numbers.",
   "remarks": "any additional important information, instructions or notes from the email/document (Bemerkungen)"
 }
@@ -322,6 +322,12 @@ CRITICAL for order_number field:
 - If the document contains multiple numbers, prioritize the one that appears in the header or is explicitly labeled as the order/reference number
 - Do NOT use: phone numbers, building numbers, apartment numbers, internal codes, or random numbers
 - If uncertain or no clear number exists: return null
+
+CRITICAL for total_amount field (Kostendach):
+- Only extract if there is an explicitly mentioned cost limit, budget, or maximum amount
+- Look for labels like: "Kostendach", "Budget", "Maximalbetrag", "Kostenlimit", "bis CHF", "max. CHF"
+- If NO cost limit is mentioned, return null
+- Do NOT use: invoice amounts, hourly rates, or estimated costs unless explicitly stated as a limit
 
 If any other field is not found in the document, use null for that field. Return ONLY the JSON object, no additional text."""
             
