@@ -748,6 +748,43 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
         logging.error(f"Error generating PDF: {e}")
         raise HTTPException(status_code=500, detail=f"Error generating PDF: {str(e)}")
 
+@api_router.get("/orders/{order_id}/original-file")
+async def get_original_file(order_id: str, current_user: User = Depends(get_current_user)):
+    """Get the original uploaded file"""
+    try:
+        # Fetch order from database
+        order = await db.orders.find_one({"id": order_id}, {"_id": 0})
+        if not order:
+            raise HTTPException(status_code=404, detail="Order not found")
+        
+        # Get original file data
+        if not order.get('original_file_data'):
+            raise HTTPException(status_code=404, detail="Original file not found")
+        
+        original_file_data = base64.b64decode(order['original_file_data'])
+        filename = order.get('filename', 'original_file')
+        
+        # Determine content type
+        if filename.lower().endswith('.pdf'):
+            media_type = "application/pdf"
+        elif filename.lower().endswith('.eml'):
+            media_type = "message/rfc822"
+        else:
+            media_type = "application/octet-stream"
+        
+        # Return original file
+        return StreamingResponse(
+            io.BytesIO(original_file_data),
+            media_type=media_type,
+            headers={"Content-Disposition": f"inline; filename={filename}"}
+        )
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error retrieving original file: {e}")
+        raise HTTPException(status_code=500, detail=f"Error retrieving original file: {str(e)}")
+
 @api_router.get("/orders/{order_id}/combined-pdf")
 async def generate_combined_pdf(order_id: str, current_user: User = Depends(get_current_user)):
     """Generate a combined PDF with order form and original document"""
