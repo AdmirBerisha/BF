@@ -231,7 +231,7 @@ Auftragsnummer: ${order.order_number || 'N/A'}`;
     
     navigator.clipboard.writeText(details);
     setCopiedId(order.id);
-    toast.success('Copied to clipboard!');
+    toast.success('In Zwischenablage kopiert!');
     setTimeout(() => setCopiedId(null), 2000);
   };
 
