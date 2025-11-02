@@ -810,6 +810,17 @@ async def generate_combined_pdf(order_id: str, current_user: User = Depends(get_
                     # Add email PDF to merger
                     merger.append(email_pdf_buffer)
                     
+                    # Add PDF attachments from email
+                    if email_data.get('pdf_attachments'):
+                        for pdf_filename, pdf_data in email_data['pdf_attachments']:
+                            # Create a BytesIO object from the PDF attachment data
+                            attachment_pdf = io.BytesIO(pdf_data)
+                            try:
+                                # Add attachment to merger
+                                merger.append(attachment_pdf)
+                            except Exception as e:
+                                logging.warning(f"Could not add PDF attachment {pdf_filename}: {e}")
+                    
                 finally:
                     if os.path.exists(temp_eml_path):
                         os.unlink(temp_eml_path)
