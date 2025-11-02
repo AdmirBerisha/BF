@@ -362,6 +362,12 @@ body {
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
+.action-button-compact.source-button:hover {
+  background: #fef3c7;
+  border-color: #f59e0b;
+  color: #f59e0b;
+}
+
 .action-button-compact.delete-button:hover {
   background: #fee2e2;
   border-color: #dc2626;
