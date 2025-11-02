@@ -812,6 +812,39 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                               <span className="detail-label">Bemerkungen</span>
                               <span className="detail-value detail-multiline" data-testid="remarks">{order.remarks || 'N/A'}</span>
                             </div>
+                            <div className="detail-item">
+                              <span className="detail-label">Status</span>
+                              <div className="status-container">
+                                <span className={`status-badge ${getStatusInfo(order.status).color}`} data-testid={`status-${order.id}`}>
+                                  {getStatusInfo(order.status).icon} {getStatusInfo(order.status).label}
+                                </span>
+                                {order.status === 'in_bearbeitung' && (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => updateOrderStatus(order.id, 'erledigt')}
+                                    className="status-action-btn"
+                                    title="Als erledigt markieren"
+                                  >
+                                    Als erledigt markieren
+                                  </Button>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Rapport Button - Highlighted */}
+                          <div className="rapport-button-container">
+                            <Button
+                              data-testid={`rapport-button-${order.id}`}
+                              variant="default"
+                              size="lg"
+                              onClick={() => openRapportDialog(order)}
+                              className="rapport-button"
+                            >
+                              <Edit size={20} />
+                              <span>Rapport bearbeiten</span>
+                            </Button>
                           </div>
                           
                           <div className="order-actions">
