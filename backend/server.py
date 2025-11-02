@@ -75,6 +75,24 @@ class Token(BaseModel):
     access_token: str
     token_type: str
 
+class OrderReport(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    date: Optional[str] = None  # Date of work
+    time: Optional[str] = None  # Time of work
+    work_performed: Optional[str] = None  # Description of work
+    hours_spent: Optional[float] = None  # Hours worked
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class OrderMaterial(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    material: str
+    quantity: Optional[float] = None
+    unit: Optional[str] = None
+
 class Order(BaseModel):
     model_config = ConfigDict(extra="ignore")
     
@@ -93,9 +111,12 @@ class Order(BaseModel):
     remarks: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     filename: Optional[str] = None
-    original_file_data: Optional[str] = None  # Base64 encoded original file
+    original_file_data: Optional[str] = None
     archived: bool = False
     archived_at: Optional[datetime] = None
+    status: str = "offen"  # offen, terminiert, in_bearbeitung, erledigt
+    reports: List[OrderReport] = []
+    materials: List[OrderMaterial] = []
 
 class OrderCreate(BaseModel):
     internal_reference: str
