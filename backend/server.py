@@ -474,17 +474,58 @@ async def get_orders(current_user: User = Depends(get_current_user), archived: b
 
 @api_router.delete("/orders/{order_id}")
 async def delete_order(order_id: str, current_user: User = Depends(get_current_user)):
-    """Delete an order by ID"""
+    """Archive an order by ID (soft delete)"""
+    try:
+        # Update order to set archived flag
+        result = await db.orders.update_one(
+            {"id": order_id},
+            {"$set": {
+                "archived": True,
+                "archived_at": datetime.now(timezone.utc).isoformat()
+            }}
+        )
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Order not found")
+        return {"message": "Order archived successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error archiving order: {e}")
+        raise HTTPException(status_code=500, detail=f"Error archiving order: {str(e)}")
+
+@api_router.post("/orders/{order_id}/restore")
+async def restore_order(order_id: str, current_user: User = Depends(get_current_user)):
+    """Restore an archived order"""
+    try:
+        result = await db.orders.update_one(
+            {"id": order_id},
+            {"$set": {
+                "archived": False,
+                "archived_at": None
+            }}
+        )
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Order not found")
+        return {"message": "Order restored successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error restoring order: {e}")
+        raise HTTPException(status_code=500, detail=f"Error restoring order: {str(e)}")
+
+@api_router.delete("/orders/{order_id}/permanent")
+async def permanently_delete_order(order_id: str, current_user: User = Depends(get_current_user)):
+    """Permanently delete an order"""
     try:
         result = await db.orders.delete_one({"id": order_id})
         if result.deleted_count == 0:
             raise HTTPException(status_code=404, detail="Order not found")
-        return {"message": "Order deleted successfully"}
+        return {"message": "Order permanently deleted"}
     except HTTPException:
         raise
     except Exception as e:
-        logging.error(f"Error deleting order: {e}")
-        raise HTTPException(status_code=500, detail=f"Error deleting order: {str(e)}")
+        logging.error(f"Error deleting order permanently: {e}")
+        raise HTTPException(status_code=500, detail=f"Error deleting order permanently: {str(e)}")
 
 @api_router.get("/orders/{order_id}/pdf")
 async def generate_order_pdf(order_id: str, current_user: User = Depends(get_current_user)):
