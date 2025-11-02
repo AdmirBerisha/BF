@@ -69,7 +69,8 @@ function App() {
     try {
       const token = localStorage.getItem('token');
       const response = await axios.get(`${API}/orders`, {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
+        params: { archived: showArchived }
       });
       setOrders(response.data);
     } catch (error) {
