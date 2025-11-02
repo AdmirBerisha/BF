@@ -310,11 +310,18 @@ async def extract_order(file: UploadFile = File(...), current_user: User = Depen
   "job_description": "description of the work to be done",
   "billing_address": "billing address",
   "total_amount": "total amount or cost limit",
-  "order_number": "order number or reference number",
+  "order_number": "IMPORTANT: The official external order/reference number that should be used for customer invoicing. This is typically labeled as 'Auftragsnummer', 'Referenznummer', 'Order Number', 'Ref-Nr', or similar. If multiple numbers exist in the document, choose the one that appears to be the main order/reference number (not internal codes, phone numbers, or building numbers). If NO clear order/reference number exists, return null - do NOT make up a number or use irrelevant numbers.",
   "remarks": "any additional important information, instructions or notes from the email/document (Bemerkungen)"
 }
 
-If any field is not found in the document, use null for that field. Return ONLY the JSON object, no additional text."""
+CRITICAL for order_number field:
+- Only extract if there is a clear, official order or reference number
+- Look for labels like: "Auftragsnummer", "Referenznummer", "Order No", "Ref-Nr", "Reference", "Order ID"
+- If the document contains multiple numbers, prioritize the one that appears in the header or is explicitly labeled as the order/reference number
+- Do NOT use: phone numbers, building numbers, apartment numbers, internal codes, or random numbers
+- If uncertain or no clear number exists: return null
+
+If any other field is not found in the document, use null for that field. Return ONLY the JSON object, no additional text."""
             
             # Handle .eml files
             if file_lower.endswith('.eml'):
