@@ -227,7 +227,7 @@ Kontakt: ${order.contact_person || 'N/A'}
 Auftragsbeschreibung: ${order.job_description || 'N/A'}
 Rechnungsadresse: ${order.billing_address || 'N/A'}
 Gesamtbetrag: ${order.total_amount || 'N/A'}
-Auftragsnummer: ${order.order_number || 'N/A'}`;
+Externe Auftragsnummer: ${order.order_number || 'N/A'}`;
     
     navigator.clipboard.writeText(details);
     setCopiedId(order.id);
