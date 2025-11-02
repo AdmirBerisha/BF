@@ -555,8 +555,6 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
         
         job_table = Table(job_desc_data, colWidths=[35*mm, 145*mm])
         job_table.setStyle(TableStyle([
-            ('FONTNAME', (0, 0), (0, -1), 'Helvetica-Bold'),
-            ('FONTNAME', (1, 0), (1, -1), 'Helvetica'),
             ('FONTSIZE', (0, 0), (-1, -1), 9),
             ('TEXTCOLOR', (0, 0), (0, -1), colors.HexColor('#475569')),
             ('VALIGN', (0, 0), (-1, -1), 'TOP'),
