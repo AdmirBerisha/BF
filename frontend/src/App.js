@@ -728,9 +728,12 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                               <span className="detail-label">Gesamtbetrag</span>
                               <span className="detail-value detail-amount" data-testid="total-amount">{order.total_amount || 'N/A'}</span>
                             </div>
-                            <div className="detail-item">
+                            <div className="detail-item detail-clickable" onClick={() => viewCombinedPDF(order)}>
                               <span className="detail-label">Quelldatei</span>
-                              <span className="detail-value" data-testid="filename">{order.filename || 'N/A'}</span>
+                              <span className="detail-value detail-link" data-testid="filename">
+                                <Files size={14} className="inline-icon" />
+                                {order.filename || 'N/A'}
+                              </span>
                             </div>
                             <div className="detail-item full-width">
                               <span className="detail-label">Auftragsbeschreibung</span>
