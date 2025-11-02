@@ -336,14 +336,19 @@ body {
   color: #0ea5e9;
 }
 
+.view-button:hover {
+  background: #f0fdf4;
+  color: #16a34a;
+}
+
 .pdf-button:hover {
   background: #dbeafe;
   color: #2563eb;
 }
 
-.email-button:hover {
-  background: #e0e7ff;
-  color: #6366f1;
+.print-button:hover {
+  background: #fef3c7;
+  color: #d97706;
 }
 
 .delete-button:hover {
