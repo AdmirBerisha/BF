@@ -235,6 +235,82 @@ Auftragsnummer: ${order.order_number || 'N/A'}`;
     setTimeout(() => setCopiedId(null), 2000);
   };
 
+  const downloadOrderPDF = async (order) => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API}/orders/${order.id}/pdf`, {
+        headers: { Authorization: `Bearer ${token}` },
+        responseType: 'blob'
+      });
+      
+      // Create download link
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `Auftrag_${order.internal_reference}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      
+      toast.success('PDF erfolgreich heruntergeladen!');
+    } catch (error) {
+      console.error('Error downloading PDF:', error);
+      if (error.response?.status === 401) {
+        handleLogout();
+      }
+      toast.error('Fehler beim Erstellen des PDFs');
+    }
+  };
+
+  const sendOrderEmail = async (order) => {
+    try {
+      // First download the PDF
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API}/orders/${order.id}/pdf`, {
+        headers: { Authorization: `Bearer ${token}` },
+        responseType: 'blob'
+      });
+      
+      // Create download link for PDF
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `Auftrag_${order.internal_reference}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      
+      // Prepare email content
+      const subject = `Auftrag ${order.internal_reference} - ${order.property_name || 'Details'}`;
+      const body = `Guten Tag,
+
+Anbei finden Sie die Details zum Auftrag ${order.internal_reference}:
+
+Immobilie: ${order.property_name || 'N/A'}
+Ort: ${order.location || 'N/A'}
+Auftragsbeschreibung: ${order.job_description || 'N/A'}
+Gesamtbetrag: ${order.total_amount || 'N/A'}
+
+Das PDF mit allen Details wurde heruntergeladen und kann als Anhang hinzugefügt werden.
+
+Mit freundlichen Grüssen`;
+      
+      // Open email client
+      const mailtoLink = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      window.location.href = mailtoLink;
+      
+      toast.success('PDF heruntergeladen - E-Mail-Programm wird geöffnet');
+    } catch (error) {
+      console.error('Error preparing email:', error);
+      if (error.response?.status === 401) {
+        handleLogout();
+      }
+      toast.error('Fehler beim Vorbereiten der E-Mail');
+    }
+  };
+
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString('de-CH', {
       year: 'numeric',
