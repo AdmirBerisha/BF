@@ -344,16 +344,21 @@ startxref
             return False
 
     def test_extract_order_valid_pdf(self):
-        """Test extract order with valid PDF file"""
+        """Test extract order with valid PDF file (with auth)"""
         try:
+            if not self.auth_token:
+                self.log_test("Extract Order (Valid PDF)", False, "No auth token available")
+                return False, None
+                
             pdf_path = self.create_test_pdf()
             if not pdf_path:
                 self.log_test("Extract Order (Valid PDF)", False, "Could not create test PDF")
                 return False, None
 
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
             with open(pdf_path, 'rb') as f:
                 files = {'file': ('test_order.pdf', f, 'application/pdf')}
-                response = requests.post(f"{self.api_url}/extract-order", files=files, timeout=60)
+                response = requests.post(f"{self.api_url}/extract-order", files=files, headers=headers, timeout=60)
             
             success = response.status_code == 200
             details = f"Status: {response.status_code}"
@@ -362,6 +367,8 @@ startxref
             if success:
                 order_data = response.json()
                 details += f", Order ID: {order_data.get('id', 'N/A')}"
+                details += f", Internal Ref: {order_data.get('internal_reference', 'N/A')}"
+                details += f", Date Received: {order_data.get('date_received', 'N/A')}"
                 details += f", Filename: {order_data.get('filename', 'N/A')}"
             else:
                 try:
@@ -375,6 +382,82 @@ startxref
             return success, order_data
         except Exception as e:
             self.log_test("Extract Order (Valid PDF)", False, str(e))
+            return False, None
+
+    def create_test_eml(self):
+        """Create a simple test EML file"""
+        try:
+            eml_content = """From: customer@example.com
+To: craftsman@example.com
+Subject: Job Order - Property Maintenance
+Date: Mon, 1 Jan 2024 10:00:00 +0000
+Content-Type: text/plain; charset=utf-8
+
+Dear Craftsman,
+
+I need maintenance work done at the following property:
+
+Property: 123 Main Street, Apartment 4B
+Location: Downtown District
+Contact: John Smith (555-123-4567)
+Job Description: Fix leaking faucet in kitchen and replace broken tiles in bathroom
+Billing Address: 123 Main Street, Apt 4B, City, State 12345
+Total Budget: $500
+Order Number: ORD-2024-001
+
+Please confirm receipt and provide timeline.
+
+Best regards,
+Customer
+"""
+            
+            # Create temporary file
+            with tempfile.NamedTemporaryFile(delete=False, suffix=".eml") as temp_file:
+                temp_file.write(eml_content.encode('utf-8'))
+                return temp_file.name
+        except Exception as e:
+            print(f"Error creating test EML: {e}")
+            return None
+
+    def test_extract_order_valid_eml(self):
+        """Test extract order with valid EML file (with auth)"""
+        try:
+            if not self.auth_token:
+                self.log_test("Extract Order (Valid EML)", False, "No auth token available")
+                return False, None
+                
+            eml_path = self.create_test_eml()
+            if not eml_path:
+                self.log_test("Extract Order (Valid EML)", False, "Could not create test EML")
+                return False, None
+
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            with open(eml_path, 'rb') as f:
+                files = {'file': ('test_order.eml', f, 'message/rfc822')}
+                response = requests.post(f"{self.api_url}/extract-order", files=files, headers=headers, timeout=60)
+            
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            order_data = None
+            
+            if success:
+                order_data = response.json()
+                details += f", Order ID: {order_data.get('id', 'N/A')}"
+                details += f", Internal Ref: {order_data.get('internal_reference', 'N/A')}"
+                details += f", Date Received: {order_data.get('date_received', 'N/A')}"
+                details += f", Filename: {order_data.get('filename', 'N/A')}"
+            else:
+                try:
+                    error_detail = response.json().get('detail', 'No detail')
+                    details += f", Error: {error_detail}"
+                except:
+                    details += f", Raw response: {response.text[:200]}"
+            
+            os.unlink(eml_path)
+            self.log_test("Extract Order (Valid EML)", success, details)
+            return success, order_data
+        except Exception as e:
+            self.log_test("Extract Order (Valid EML)", False, str(e))
             return False, None
 
     def test_get_orders_with_data(self):
