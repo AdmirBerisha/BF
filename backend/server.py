@@ -506,7 +506,7 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
         data = [
             ['Interne Referenz:', order.get('internal_reference', 'N/A')],
             ['Empfangsdatum:', order.get('date_received', datetime.now()).strftime('%d.%m.%Y')],
-            ['Auftragsnummer:', order.get('order_number', 'N/A') or 'N/A'],
+            ['Externe Auftragsnummer:', order.get('order_number', 'N/A') or 'N/A'],
             ['', ''],
             ['Immobilie:', order.get('property_name', 'N/A') or 'N/A'],
             ['Ort:', order.get('location', 'N/A') or 'N/A'],
