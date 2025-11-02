@@ -623,48 +623,68 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                       
                       {expandedOrderId === order.id && (
                         <div className="order-details" data-testid={`order-details-${order.id}`}>
+                          <div className="details-header">
+                            <h3 className="details-title">Vollständige Auftragsdetails</h3>
+                          </div>
+                          
                           <div className="details-grid">
                             <div className="detail-item">
-                              <span className="detail-label">Externe Auftrags-Nr.:</span>
+                              <span className="detail-label">Interne Referenz</span>
+                              <span className="detail-value" data-testid="internal-reference-detail">{order.internal_reference}</span>
+                            </div>
+                            <div className="detail-item">
+                              <span className="detail-label">Empfangsdatum</span>
+                              <span className="detail-value" data-testid="date-received-detail">{formatDate(order.date_received)}</span>
+                            </div>
+                            <div className="detail-item">
+                              <span className="detail-label">Externe Auftragsnummer</span>
                               <span className="detail-value" data-testid="order-number">{order.order_number || 'N/A'}</span>
                             </div>
                             <div className="detail-item">
-                              <span className="detail-label">Ort:</span>
+                              <span className="detail-label">Auftraggeber</span>
+                              <span className="detail-value" data-testid="client-detail">{order.client || 'N/A'}</span>
+                            </div>
+                            <div className="detail-item">
+                              <span className="detail-label">Immobilie</span>
+                              <span className="detail-value" data-testid="property-name-detail">{order.property_name || 'N/A'}</span>
+                            </div>
+                            <div className="detail-item">
+                              <span className="detail-label">Ort</span>
                               <span className="detail-value" data-testid="location">{order.location || 'N/A'}</span>
                             </div>
                             <div className="detail-item">
-                              <span className="detail-label">Objekt:</span>
+                              <span className="detail-label">Objekt</span>
                               <span className="detail-value" data-testid="object-info">{order.object_info || 'N/A'}</span>
                             </div>
                             <div className="detail-item">
-                              <span className="detail-label">Kontakt:</span>
+                              <span className="detail-label">Kontaktperson</span>
                               <span className="detail-value" data-testid="contact-person">{order.contact_person || 'N/A'}</span>
                             </div>
                             <div className="detail-item">
-                              <span className="detail-label">Gesamtbetrag:</span>
-                              <span className="detail-value" data-testid="total-amount">{order.total_amount || 'N/A'}</span>
+                              <span className="detail-label">Gesamtbetrag</span>
+                              <span className="detail-value detail-amount" data-testid="total-amount">{order.total_amount || 'N/A'}</span>
                             </div>
                             <div className="detail-item">
-                              <span className="detail-label">Datei:</span>
+                              <span className="detail-label">Quelldatei</span>
                               <span className="detail-value" data-testid="filename">{order.filename || 'N/A'}</span>
                             </div>
                             <div className="detail-item full-width">
-                              <span className="detail-label">Auftragsbeschreibung:</span>
-                              <span className="detail-value" data-testid="job-description">{order.job_description || 'N/A'}</span>
+                              <span className="detail-label">Auftragsbeschreibung</span>
+                              <span className="detail-value detail-multiline" data-testid="job-description">{order.job_description || 'N/A'}</span>
                             </div>
                             <div className="detail-item full-width">
-                              <span className="detail-label">Rechnungsadresse:</span>
-                              <span className="detail-value" data-testid="billing-address">{order.billing_address || 'N/A'}</span>
+                              <span className="detail-label">Rechnungsadresse</span>
+                              <span className="detail-value detail-multiline" data-testid="billing-address">{order.billing_address || 'N/A'}</span>
                             </div>
                             <div className="detail-item full-width">
-                              <span className="detail-label">Bemerkungen:</span>
-                              <span className="detail-value" data-testid="remarks">{order.remarks || 'N/A'}</span>
+                              <span className="detail-label">Bemerkungen</span>
+                              <span className="detail-value detail-multiline" data-testid="remarks">{order.remarks || 'N/A'}</span>
                             </div>
                           </div>
                           
                           <div className="order-actions">
                             <Button
-                              data-testid={`copy-button-${order.id}`}
+                              data-testid={`copy-button-detail-${order.id}`}
                               variant="outline"
                               size="sm"
                               onClick={() => copyOrderDetails(order)}
@@ -679,7 +699,7 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                               <span>Kopieren</span>
                             </Button>
                             <Button
-                              data-testid={`view-button-${order.id}`}
+                              data-testid={`view-button-detail-${order.id}`}
                               variant="outline"
                               size="sm"
                               onClick={() => viewOrderPDF(order)}
@@ -690,7 +710,7 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                               <span>Ansehen</span>
                             </Button>
                             <Button
-                              data-testid={`pdf-button-${order.id}`}
+                              data-testid={`pdf-button-detail-${order.id}`}
                               variant="outline"
                               size="sm"
                               onClick={() => downloadOrderPDF(order)}
@@ -701,7 +721,7 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                               <span>Herunterladen</span>
                             </Button>
                             <Button
-                              data-testid={`print-button-${order.id}`}
+                              data-testid={`print-button-detail-${order.id}`}
                               variant="outline"
                               size="sm"
                               onClick={() => printOrderPDF(order)}
@@ -712,7 +732,7 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                               <span>Drucken</span>
                             </Button>
                             <Button
-                              data-testid={`delete-button-${order.id}`}
+                              data-testid={`delete-button-detail-${order.id}`}
                               variant="outline"
                               size="sm"
                               onClick={() => deleteOrder(order.id)}
