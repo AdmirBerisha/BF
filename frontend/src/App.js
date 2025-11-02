@@ -29,6 +29,8 @@ function App() {
   const [currentUser, setCurrentUser] = useState(null);
   const [expandedOrderId, setExpandedOrderId] = useState(null);
   const [showArchived, setShowArchived] = useState(false);
+  const [rapportDialogOpen, setRapportDialogOpen] = useState(false);
+  const [selectedOrder, setSelectedOrder] = useState(null);
 
   useEffect(() => {
     const token = localStorage.getItem('token');
