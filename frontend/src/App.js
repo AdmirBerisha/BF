@@ -385,8 +385,8 @@ Auftragsnummer: ${order.order_number || 'N/A'}`;
         <main className="main-content">
           <Card className="upload-card" data-testid="upload-card">
             <CardHeader>
-              <CardTitle>Upload Order Document</CardTitle>
-              <CardDescription>Drag and drop your PDF or EML file, or click to browse</CardDescription>
+              <CardTitle>Auftragsdokument hochladen</CardTitle>
+              <CardDescription>Ziehen Sie Ihre PDF- oder EML-Datei per Drag & Drop oder klicken Sie zum Durchsuchen</CardDescription>
             </CardHeader>
             <CardContent>
               <div
@@ -408,9 +408,9 @@ Auftragsnummer: ${order.order_number || 'N/A'}`;
                 />
                 <Upload className="upload-icon" size={48} />
                 <p className="dropzone-text">
-                  {uploading ? 'Extracting order information...' : 'Drop PDF or EML file here or click to browse'}
+                  {uploading ? 'Auftragsinformationen werden extrahiert...' : 'PDF- oder EML-Datei hier ablegen oder zum Durchsuchen klicken'}
                 </p>
-                <p className="dropzone-hint">PDF and EML files supported</p>
+                <p className="dropzone-hint">PDF- und EML-Dateien werden unterstützt</p>
               </div>
             </CardContent>
           </Card>
