@@ -734,6 +734,17 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                               <span>Kopieren</span>
                             </Button>
                             <Button
+                              data-testid={`source-button-detail-${order.id}`}
+                              variant="outline"
+                              size="sm"
+                              onClick={() => viewCombinedPDF(order)}
+                              className="action-btn-inline"
+                              title="Quelldatei mit Auftrag ansehen"
+                            >
+                              <Files size={16} />
+                              <span>Quelldatei</span>
+                            </Button>
+                            <Button
                               data-testid={`view-button-detail-${order.id}`}
                               variant="outline"
                               size="sm"
