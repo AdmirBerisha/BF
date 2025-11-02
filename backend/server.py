@@ -694,6 +694,139 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
         logging.error(f"Error generating PDF: {e}")
         raise HTTPException(status_code=500, detail=f"Error generating PDF: {str(e)}")
 
+@api_router.get("/orders/{order_id}/combined-pdf")
+async def generate_combined_pdf(order_id: str, current_user: User = Depends(get_current_user)):
+    """Generate a combined PDF with order form and original document"""
+    try:
+        # Fetch order from database
+        order = await db.orders.find_one({"id": order_id}, {"_id": 0})
+        if not order:
+            raise HTTPException(status_code=404, detail="Order not found")
+        
+        # Convert ISO strings back to datetime objects
+        if isinstance(order.get('created_at'), str):
+            order['created_at'] = datetime.fromisoformat(order['created_at'])
+        if isinstance(order.get('date_received'), str):
+            order['date_received'] = datetime.fromisoformat(order['date_received'])
+        
+        # Get order form PDF (reuse existing generate_order_pdf logic)
+        # Generate order form PDF first
+        order_form_response = await generate_order_pdf(order_id, current_user)
+        order_form_bytes = io.BytesIO()
+        async for chunk in order_form_response.body_iterator:
+            order_form_bytes.write(chunk)
+        order_form_bytes.seek(0)
+        
+        # Create PDF merger
+        merger = PdfMerger()
+        
+        # Add order form as first page
+        merger.append(order_form_bytes)
+        
+        # Handle original file
+        if order.get('original_file_data'):
+            original_file_data = base64.b64decode(order['original_file_data'])
+            filename = order.get('filename', '').lower()
+            
+            if filename.endswith('.pdf'):
+                # If original was PDF, add it directly
+                original_pdf = io.BytesIO(original_file_data)
+                merger.append(original_pdf)
+            elif filename.endswith('.eml'):
+                # If original was EML, convert to text and create PDF
+                with tempfile.NamedTemporaryFile(delete=False, suffix='.eml') as temp_eml:
+                    temp_eml.write(original_file_data)
+                    temp_eml_path = temp_eml.name
+                
+                try:
+                    # Parse EML
+                    email_data = parse_eml_file(temp_eml_path)
+                    
+                    # Create PDF from email
+                    email_pdf_buffer = io.BytesIO()
+                    doc = SimpleDocTemplate(email_pdf_buffer, pagesize=A4, rightMargin=15*mm, leftMargin=15*mm,
+                                          topMargin=15*mm, bottomMargin=15*mm)
+                    
+                    styles = getSampleStyleSheet()
+                    title_style = ParagraphStyle(
+                        'EmailTitle',
+                        parent=styles['Heading1'],
+                        fontSize=14,
+                        textColor=colors.HexColor('#0c4a6e'),
+                        spaceAfter=10,
+                    )
+                    label_style = ParagraphStyle(
+                        'EmailLabel',
+                        parent=styles['Normal'],
+                        fontSize=9,
+                        fontName='Helvetica-Bold',
+                        textColor=colors.HexColor('#475569'),
+                    )
+                    body_style = ParagraphStyle(
+                        'EmailBody',
+                        parent=styles['Normal'],
+                        fontSize=9,
+                        leading=11,
+                    )
+                    
+                    content = []
+                    content.append(Paragraph("Ursprüngliche E-Mail", title_style))
+                    content.append(Spacer(1, 5*mm))
+                    
+                    # Email metadata
+                    email_info = [
+                        [Paragraph('Von:', label_style), Paragraph(str(email_data.get('from', 'N/A')), body_style)],
+                        [Paragraph('Betreff:', label_style), Paragraph(str(email_data.get('subject', 'N/A')), body_style)],
+                        [Paragraph('Datum:', label_style), Paragraph(str(email_data.get('date', 'N/A')), body_style)],
+                    ]
+                    
+                    email_table = Table(email_info, colWidths=[25*mm, 155*mm])
+                    email_table.setStyle(TableStyle([
+                        ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+                        ('LEFTPADDING', (0, 0), (-1, -1), 0),
+                        ('RIGHTPADDING', (0, 0), (-1, -1), 5),
+                        ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
+                    ]))
+                    
+                    content.append(email_table)
+                    content.append(Spacer(1, 5*mm))
+                    content.append(Paragraph('E-Mail Inhalt:', label_style))
+                    content.append(Spacer(1, 2*mm))
+                    
+                    # Email body
+                    body_text = email_data.get('body', 'Kein Text verfügbar')[:3000]  # Limit text
+                    content.append(Paragraph(body_text.replace('\n', '<br/>'), body_style))
+                    
+                    doc.build(content)
+                    email_pdf_buffer.seek(0)
+                    
+                    # Add email PDF to merger
+                    merger.append(email_pdf_buffer)
+                    
+                finally:
+                    if os.path.exists(temp_eml_path):
+                        os.unlink(temp_eml_path)
+        
+        # Write merged PDF to buffer
+        output_buffer = io.BytesIO()
+        merger.write(output_buffer)
+        merger.close()
+        output_buffer.seek(0)
+        
+        # Return combined PDF
+        filename = f"Auftrag_{order.get('internal_reference', order_id)}_Komplett.pdf"
+        return StreamingResponse(
+            output_buffer,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f"attachment; filename={filename}"}
+        )
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error generating combined PDF: {e}")
+        raise HTTPException(status_code=500, detail=f"Error generating combined PDF: {str(e)}")
+
 # Include the router in the main app
 app.include_router(api_router)
 
