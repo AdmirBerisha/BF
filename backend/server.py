@@ -308,13 +308,20 @@ async def extract_order(file: UploadFile = File(...), current_user: User = Depen
   "property_name": "property name or address (Liegenschaft)",
   "location": "location or city",
   "object_info": "building/unit information",
-  "contact_person": "contact person name and details",
+  "contact_person": "IMPORTANT: Contact person at the property/object location (e.g., tenant, resident, caretaker, building manager). This should be the person who is on-site at the property, NOT the person from the client/ordering company. Look for: tenant name, resident contact, person living in the apartment, or on-site contact. If no on-site contact person is mentioned, return null.",
   "job_description": "description of the work to be done",
   "billing_address": "billing address",
   "total_amount": "cost limit or maximum budget (Kostendach) - ONLY if explicitly mentioned in the document. If no cost limit/budget is stated, return null",
   "order_number": "IMPORTANT: The official external order/reference number that should be used for customer invoicing. This is typically labeled as 'Auftragsnummer', 'Referenznummer', 'Order Number', 'Ref-Nr', or similar. If multiple numbers exist in the document, choose the one that appears to be the main order/reference number (not internal codes, phone numbers, or building numbers). If NO clear order/reference number exists, return null - do NOT make up a number or use irrelevant numbers.",
   "remarks": "any additional important information, instructions or notes from the email/document (Bemerkungen)"
 }
+
+CRITICAL for contact_person field:
+- This should be the person AT THE PROPERTY/OBJECT (on-site contact)
+- Examples: tenant, resident, apartment owner, caretaker, building manager at the location
+- Do NOT use: the person from the ordering company (Auftraggeber), property management contact person who sent the order
+- Look for context like: "Mieter", "Bewohner", "Kontakt vor Ort", "Ansprechpartner Objekt", name mentioned with the apartment/unit
+- If only the ordering company's contact is mentioned, return null
 
 CRITICAL for order_number field:
 - Only extract if there is a clear, official order or reference number
