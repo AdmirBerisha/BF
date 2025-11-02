@@ -929,6 +929,14 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
           </Card>
         </main>
       </div>
+
+      {/* Rapport Dialog */}
+      <RapportDialog
+        open={rapportDialogOpen}
+        onOpenChange={setRapportDialogOpen}
+        order={selectedOrder}
+        onUpdate={handleRapportUpdate}
+      />
     </div>
   );
 }
