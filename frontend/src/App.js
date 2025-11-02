@@ -664,12 +664,12 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                               size="sm"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                deleteOrder(order.id);
+                                showArchived ? restoreOrder(order.id) : deleteOrder(order.id);
                               }}
-                              className="action-button-compact delete-button"
-                              title="Auftrag löschen"
+                              className={`action-button-compact ${showArchived ? 'restore-button' : 'delete-button'}`}
+                              title={showArchived ? "Auftrag wiederherstellen" : "Auftrag archivieren"}
                             >
-                              <Trash2 size={16} />
+                              {showArchived ? <RotateCcw size={16} /> : <Trash2 size={16} />}
                             </Button>
                           </div>
                           <div 
