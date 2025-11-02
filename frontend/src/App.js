@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import '@/App.css';
 import axios from 'axios';
-import { Upload, FileText, Trash2, Copy, CheckCircle, LogOut, Key, User as UserIcon, FileDown, Printer, Eye, ChevronDown, ChevronUp, Files, Archive, RotateCcw } from 'lucide-react';
+import { Upload, FileText, Trash2, Copy, CheckCircle, LogOut, Key, User as UserIcon, FileDown, Printer, Eye, ChevronDown, ChevronUp, Files, Archive, RotateCcw, Edit, Circle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { toast } from 'sonner';
+import { RapportDialog } from '@/components/RapportDialog';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
