@@ -1,0 +1,305 @@
+import requests
+import sys
+import json
+import tempfile
+import os
+from datetime import datetime
+from pathlib import Path
+
+class OrderExtractionAPITester:
+    def __init__(self, base_url="https://craftaid.preview.emergentagent.com"):
+        self.base_url = base_url
+        self.api_url = f"{base_url}/api"
+        self.tests_run = 0
+        self.tests_passed = 0
+        self.test_results = []
+
+    def log_test(self, name, success, details=""):
+        """Log test result"""
+        self.tests_run += 1
+        if success:
+            self.tests_passed += 1
+            print(f"✅ {name} - PASSED")
+        else:
+            print(f"❌ {name} - FAILED: {details}")
+        
+        self.test_results.append({
+            "test": name,
+            "success": success,
+            "details": details
+        })
+
+    def test_api_root(self):
+        """Test API root endpoint"""
+        try:
+            response = requests.get(f"{self.api_url}/", timeout=10)
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            if success:
+                data = response.json()
+                details += f", Response: {data}"
+            self.log_test("API Root Endpoint", success, details)
+            return success
+        except Exception as e:
+            self.log_test("API Root Endpoint", False, str(e))
+            return False
+
+    def test_get_orders_empty(self):
+        """Test getting orders when database is empty"""
+        try:
+            response = requests.get(f"{self.api_url}/orders", timeout=10)
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            if success:
+                orders = response.json()
+                details += f", Orders count: {len(orders)}"
+            self.log_test("Get Orders (Empty)", success, details)
+            return success, response.json() if success else []
+        except Exception as e:
+            self.log_test("Get Orders (Empty)", False, str(e))
+            return False, []
+
+    def create_test_pdf(self):
+        """Create a simple test PDF file"""
+        try:
+            # Create a simple PDF content (this is a minimal PDF structure)
+            pdf_content = b"""%PDF-1.4
+1 0 obj
+<<
+/Type /Catalog
+/Pages 2 0 R
+>>
+endobj
+
+2 0 obj
+<<
+/Type /Pages
+/Kids [3 0 R]
+/Count 1
+>>
+endobj
+
+3 0 obj
+<<
+/Type /Page
+/Parent 2 0 R
+/MediaBox [0 0 612 792]
+/Contents 4 0 R
+>>
+endobj
+
+4 0 obj
+<<
+/Length 44
+>>
+stream
+BT
+/F1 12 Tf
+72 720 Td
+(Order #12345 - Test Property) Tj
+ET
+endstream
+endobj
+
+xref
+0 5
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000206 00000 n 
+trailer
+<<
+/Size 5
+/Root 1 0 R
+>>
+startxref
+299
+%%EOF"""
+            
+            # Create temporary file
+            with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as temp_file:
+                temp_file.write(pdf_content)
+                return temp_file.name
+        except Exception as e:
+            print(f"Error creating test PDF: {e}")
+            return None
+
+    def test_extract_order_invalid_file(self):
+        """Test extract order with non-PDF file"""
+        try:
+            # Create a text file instead of PDF
+            with tempfile.NamedTemporaryFile(delete=False, suffix=".txt") as temp_file:
+                temp_file.write(b"This is not a PDF file")
+                temp_file_path = temp_file.name
+
+            with open(temp_file_path, 'rb') as f:
+                files = {'file': ('test.txt', f, 'text/plain')}
+                response = requests.post(f"{self.api_url}/extract-order", files=files, timeout=30)
+            
+            # Should return 400 for non-PDF files
+            success = response.status_code == 400
+            details = f"Status: {response.status_code}"
+            if response.status_code == 400:
+                details += f", Error: {response.json().get('detail', 'No detail')}"
+            
+            os.unlink(temp_file_path)
+            self.log_test("Extract Order (Invalid File Type)", success, details)
+            return success
+        except Exception as e:
+            self.log_test("Extract Order (Invalid File Type)", False, str(e))
+            return False
+
+    def test_extract_order_valid_pdf(self):
+        """Test extract order with valid PDF file"""
+        try:
+            pdf_path = self.create_test_pdf()
+            if not pdf_path:
+                self.log_test("Extract Order (Valid PDF)", False, "Could not create test PDF")
+                return False, None
+
+            with open(pdf_path, 'rb') as f:
+                files = {'file': ('test_order.pdf', f, 'application/pdf')}
+                response = requests.post(f"{self.api_url}/extract-order", files=files, timeout=60)
+            
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            order_data = None
+            
+            if success:
+                order_data = response.json()
+                details += f", Order ID: {order_data.get('id', 'N/A')}"
+                details += f", Filename: {order_data.get('filename', 'N/A')}"
+            else:
+                try:
+                    error_detail = response.json().get('detail', 'No detail')
+                    details += f", Error: {error_detail}"
+                except:
+                    details += f", Raw response: {response.text[:200]}"
+            
+            os.unlink(pdf_path)
+            self.log_test("Extract Order (Valid PDF)", success, details)
+            return success, order_data
+        except Exception as e:
+            self.log_test("Extract Order (Valid PDF)", False, str(e))
+            return False, None
+
+    def test_get_orders_with_data(self):
+        """Test getting orders after adding data"""
+        try:
+            response = requests.get(f"{self.api_url}/orders", timeout=10)
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            orders = []
+            
+            if success:
+                orders = response.json()
+                details += f", Orders count: {len(orders)}"
+                if orders:
+                    details += f", First order ID: {orders[0].get('id', 'N/A')}"
+            
+            self.log_test("Get Orders (With Data)", success, details)
+            return success, orders
+        except Exception as e:
+            self.log_test("Get Orders (With Data)", False, str(e))
+            return False, []
+
+    def test_delete_order(self, order_id):
+        """Test deleting an order"""
+        try:
+            response = requests.delete(f"{self.api_url}/orders/{order_id}", timeout=10)
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            
+            if success:
+                result = response.json()
+                details += f", Message: {result.get('message', 'N/A')}"
+            else:
+                try:
+                    error_detail = response.json().get('detail', 'No detail')
+                    details += f", Error: {error_detail}"
+                except:
+                    details += f", Raw response: {response.text[:200]}"
+            
+            self.log_test(f"Delete Order ({order_id[:8]}...)", success, details)
+            return success
+        except Exception as e:
+            self.log_test(f"Delete Order ({order_id[:8]}...)", False, str(e))
+            return False
+
+    def test_delete_nonexistent_order(self):
+        """Test deleting a non-existent order"""
+        try:
+            fake_id = "nonexistent-order-id"
+            response = requests.delete(f"{self.api_url}/orders/{fake_id}", timeout=10)
+            success = response.status_code == 404
+            details = f"Status: {response.status_code}"
+            
+            if response.status_code == 404:
+                details += ", Correctly returned 404 for non-existent order"
+            
+            self.log_test("Delete Non-existent Order", success, details)
+            return success
+        except Exception as e:
+            self.log_test("Delete Non-existent Order", False, str(e))
+            return False
+
+    def run_all_tests(self):
+        """Run all API tests"""
+        print(f"🚀 Starting API tests for {self.base_url}")
+        print("=" * 60)
+        
+        # Test 1: API Root
+        if not self.test_api_root():
+            print("❌ API Root failed - stopping tests")
+            return self.get_summary()
+        
+        # Test 2: Get orders (empty)
+        self.test_get_orders_empty()
+        
+        # Test 3: Invalid file upload
+        self.test_extract_order_invalid_file()
+        
+        # Test 4: Valid PDF upload
+        success, order_data = self.test_extract_order_valid_pdf()
+        order_id = None
+        if success and order_data:
+            order_id = order_data.get('id')
+        
+        # Test 5: Get orders (with data)
+        if order_id:
+            self.test_get_orders_with_data()
+        
+        # Test 6: Delete order
+        if order_id:
+            self.test_delete_order(order_id)
+        
+        # Test 7: Delete non-existent order
+        self.test_delete_nonexistent_order()
+        
+        return self.get_summary()
+
+    def get_summary(self):
+        """Get test summary"""
+        print("\n" + "=" * 60)
+        print(f"📊 Test Summary: {self.tests_passed}/{self.tests_run} tests passed")
+        
+        if self.tests_passed == self.tests_run:
+            print("🎉 All tests passed!")
+            return True
+        else:
+            print("❌ Some tests failed")
+            failed_tests = [r for r in self.test_results if not r['success']]
+            print("\nFailed tests:")
+            for test in failed_tests:
+                print(f"  - {test['test']}: {test['details']}")
+            return False
+
+def main():
+    """Main test function"""
+    tester = OrderExtractionAPITester()
+    success = tester.run_all_tests()
+    return 0 if success else 1
+
+if __name__ == "__main__":
+    sys.exit(main())
