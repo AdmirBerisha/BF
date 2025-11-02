@@ -374,6 +374,12 @@ body {
   color: #dc2626;
 }
 
+.action-button-compact.restore-button:hover {
+  background: #dcfce7;
+  border-color: #16a34a;
+  color: #16a34a;
+}
+
 .order-summary-toggle {
   margin-left: auto;
   padding: 0.5rem;
