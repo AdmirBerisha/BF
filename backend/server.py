@@ -155,6 +155,9 @@ If any field is not found in the document, use null for that field. Return ONLY 
             if os.path.exists(temp_file_path):
                 os.unlink(temp_file_path)
     
+    except HTTPException:
+        # Re-raise HTTPException as-is (don't convert to 500)
+        raise
     except json.JSONDecodeError as e:
         logging.error(f"Failed to parse JSON response: {e}")
         raise HTTPException(status_code=500, detail=f"Failed to parse extracted data: {str(e)}")
