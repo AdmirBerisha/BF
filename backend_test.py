@@ -546,27 +546,57 @@ Customer
             print("❌ API Root failed - stopping tests")
             return self.get_summary()
         
-        # Test 2: Get orders (empty)
+        # Test 2: Unauthorized access protection
+        self.test_unauthorized_access()
+        
+        # Test 3: User registration
+        if not self.test_user_registration():
+            print("❌ User registration failed - stopping tests")
+            return self.get_summary()
+        
+        # Test 4: Get current user info
+        self.test_get_current_user()
+        
+        # Test 5: User login
+        self.test_user_login()
+        
+        # Test 6: Password change
+        self.test_password_change()
+        
+        # Test 7: Login with new password
+        self.test_login_with_new_password()
+        
+        # Test 8: Get orders (empty)
         self.test_get_orders_empty()
         
-        # Test 3: Invalid file upload
+        # Test 9: Invalid file upload
         self.test_extract_order_invalid_file()
         
-        # Test 4: Valid PDF upload
-        success, order_data = self.test_extract_order_valid_pdf()
-        order_id = None
-        if success and order_data:
-            order_id = order_data.get('id')
+        # Test 10: Valid PDF upload
+        success, pdf_order_data = self.test_extract_order_valid_pdf()
+        pdf_order_id = None
+        if success and pdf_order_data:
+            pdf_order_id = pdf_order_data.get('id')
         
-        # Test 5: Get orders (with data)
-        if order_id:
+        # Test 11: Valid EML upload
+        success, eml_order_data = self.test_extract_order_valid_eml()
+        eml_order_id = None
+        if success and eml_order_data:
+            eml_order_id = eml_order_data.get('id')
+        
+        # Test 12: Get orders (with data)
+        if pdf_order_id or eml_order_id:
             self.test_get_orders_with_data()
         
-        # Test 6: Delete order
-        if order_id:
-            self.test_delete_order(order_id)
+        # Test 13: Delete PDF order
+        if pdf_order_id:
+            self.test_delete_order(pdf_order_id)
         
-        # Test 7: Delete non-existent order
+        # Test 14: Delete EML order
+        if eml_order_id:
+            self.test_delete_order(eml_order_id)
+        
+        # Test 15: Delete non-existent order
         self.test_delete_nonexistent_order()
         
         return self.get_summary()
