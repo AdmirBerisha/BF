@@ -311,22 +311,30 @@ startxref
             return None
 
     def test_extract_order_invalid_file(self):
-        """Test extract order with non-PDF file"""
+        """Test extract order with non-PDF/EML file (with auth)"""
         try:
-            # Create a text file instead of PDF
+            if not self.auth_token:
+                self.log_test("Extract Order (Invalid File Type)", False, "No auth token available")
+                return False
+                
+            # Create a text file instead of PDF/EML
             with tempfile.NamedTemporaryFile(delete=False, suffix=".txt") as temp_file:
-                temp_file.write(b"This is not a PDF file")
+                temp_file.write(b"This is not a PDF or EML file")
                 temp_file_path = temp_file.name
 
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
             with open(temp_file_path, 'rb') as f:
                 files = {'file': ('test.txt', f, 'text/plain')}
-                response = requests.post(f"{self.api_url}/extract-order", files=files, timeout=30)
+                response = requests.post(f"{self.api_url}/extract-order", files=files, headers=headers, timeout=30)
             
-            # Should return 400 for non-PDF files
+            # Should return 400 for non-PDF/EML files
             success = response.status_code == 400
             details = f"Status: {response.status_code}"
             if response.status_code == 400:
-                details += f", Error: {response.json().get('detail', 'No detail')}"
+                try:
+                    details += f", Error: {response.json().get('detail', 'No detail')}"
+                except:
+                    details += ", Error parsing response"
             
             os.unlink(temp_file_path)
             self.log_test("Extract Order (Invalid File Type)", success, details)
