@@ -604,7 +604,7 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                             <span data-testid="date-received">{formatDate(order.date_received)}</span>
                           </div>
                           <div className="order-summary-field order-summary-flex">
-                            <span className="field-label">Immobilie:</span>
+                            <span className="field-label">Liegenschaft:</span>
                             <span data-testid="property-name">{order.property_name || 'N/A'}</span>
                           </div>
                           <div className="order-summary-field order-summary-flex">
