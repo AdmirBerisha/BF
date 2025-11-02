@@ -358,6 +358,32 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
     }
   };
 
+  const viewOriginalFile = async (order) => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API}/orders/${order.id}/original-file`, {
+        headers: { Authorization: `Bearer ${token}` },
+        responseType: 'blob'
+      });
+      
+      // Determine if it's PDF or EML
+      const filename = order.filename || '';
+      const contentType = filename.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'message/rfc822';
+      
+      // Open original file in new tab
+      const url = window.URL.createObjectURL(new Blob([response.data], { type: contentType }));
+      window.open(url, '_blank');
+      
+      toast.success('Ursprüngliche Datei wird geöffnet...');
+    } catch (error) {
+      console.error('Error viewing original file:', error);
+      if (error.response?.status === 401) {
+        handleLogout();
+      }
+      toast.error('Fehler beim Öffnen der ursprünglichen Datei');
+    }
+  };
+
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString('de-CH', {
       year: 'numeric',
