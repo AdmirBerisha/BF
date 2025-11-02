@@ -510,7 +510,7 @@ Mit freundlichen Grüssen`;
                       <tr>
                         <th>Ref. Nr.</th>
                         <th>Empfangsdatum</th>
-                        <th>Auftrags-Nr.</th>
+                        <th>Externe Auftrags-Nr.</th>
                         <th>Immobilie</th>
                         <th>Ort</th>
                         <th>Objekt</th>
