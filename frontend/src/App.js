@@ -417,15 +417,15 @@ Auftragsnummer: ${order.order_number || 'N/A'}`;
 
           <Card className="orders-card" data-testid="orders-card">
             <CardHeader>
-              <CardTitle>Extracted Orders ({orders.length})</CardTitle>
-              <CardDescription>View and manage your extracted order information</CardDescription>
+              <CardTitle>Extrahierte Aufträge ({orders.length})</CardTitle>
+              <CardDescription>Sehen und verwalten Sie Ihre extrahierten Auftragsinformationen</CardDescription>
             </CardHeader>
             <CardContent>
               {orders.length === 0 ? (
                 <div className="empty-state" data-testid="empty-state">
                   <FileText size={64} className="empty-icon" />
-                  <p className="empty-text">No orders extracted yet</p>
-                  <p className="empty-hint">Upload a PDF or EML file to get started</p>
+                  <p className="empty-text">Noch keine Aufträge extrahiert</p>
+                  <p className="empty-hint">Laden Sie eine PDF- oder EML-Datei hoch, um zu beginnen</p>
                 </div>
               ) : (
                 <div className="orders-table-container">
