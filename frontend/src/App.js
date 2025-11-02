@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import '@/App.css';
 import axios from 'axios';
-import { Upload, FileText, Trash2, Copy, CheckCircle, LogOut, Key, User as UserIcon, FileDown, Mail } from 'lucide-react';
+import { Upload, FileText, Trash2, Copy, CheckCircle, LogOut, Key, User as UserIcon, FileDown, Printer, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
