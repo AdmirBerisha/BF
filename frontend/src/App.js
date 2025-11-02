@@ -548,6 +548,7 @@ Mit freundlichen Grüssen`;
                                 size="sm"
                                 onClick={() => copyOrderDetails(order)}
                                 className="action-button"
+                                title="In Zwischenablage kopieren"
                               >
                                 {copiedId === order.id ? (
                                   <CheckCircle size={16} className="text-green-500" />
@@ -556,11 +557,32 @@ Mit freundlichen Grüssen`;
                                 )}
                               </Button>
                               <Button
+                                data-testid={`pdf-button-${order.id}`}
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => downloadOrderPDF(order)}
+                                className="action-button pdf-button"
+                                title="PDF herunterladen"
+                              >
+                                <FileDown size={16} />
+                              </Button>
+                              <Button
+                                data-testid={`email-button-${order.id}`}
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => sendOrderEmail(order)}
+                                className="action-button email-button"
+                                title="Per E-Mail senden"
+                              >
+                                <Mail size={16} />
+                              </Button>
+                              <Button
                                 data-testid={`delete-button-${order.id}`}
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => deleteOrder(order.id)}
                                 className="action-button delete-button"
+                                title="Auftrag löschen"
                               >
                                 <Trash2 size={16} />
                               </Button>
