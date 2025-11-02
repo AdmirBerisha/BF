@@ -206,14 +206,14 @@ function App() {
       await axios.delete(`${API}/orders/${orderId}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      toast.success('Order deleted');
+      toast.success('Auftrag gelöscht');
       await fetchOrders();
     } catch (error) {
       console.error('Error deleting order:', error);
       if (error.response?.status === 401) {
         handleLogout();
       }
-      toast.error('Failed to delete order');
+      toast.error('Fehler beim Löschen des Auftrags');
     }
   };
 
