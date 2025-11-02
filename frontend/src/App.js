@@ -510,104 +510,147 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                   <p className="empty-hint">Laden Sie eine PDF- oder EML-Datei hoch, um zu beginnen</p>
                 </div>
               ) : (
-                <div className="orders-table-container">
-                  <table className="orders-table" data-testid="orders-table">
-                    <thead>
-                      <tr>
-                        <th>Ref. Nr.</th>
-                        <th>Empfangsdatum</th>
-                        <th>Externe Auftrags-Nr.</th>
-                        <th>Immobilie</th>
-                        <th>Ort</th>
-                        <th>Objekt</th>
-                        <th>Kontakt</th>
-                        <th>Auftragsbeschreibung</th>
-                        <th>Rechnungsadresse</th>
-                        <th>Gesamtbetrag</th>
-                        <th>Datei</th>
-                        <th>Aktionen</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {orders.map((order) => (
-                        <tr key={order.id} data-testid={`order-row-${order.id}`}>
-                          <td data-testid="internal-reference"><strong>{order.internal_reference}</strong></td>
-                          <td data-testid="date-received">{formatDate(order.date_received)}</td>
-                          <td data-testid="order-number">{order.order_number || 'N/A'}</td>
-                          <td data-testid="property-name">{order.property_name || 'N/A'}</td>
-                          <td data-testid="location">{order.location || 'N/A'}</td>
-                          <td data-testid="object-info">{order.object_info || 'N/A'}</td>
-                          <td data-testid="contact-person">{order.contact_person || 'N/A'}</td>
-                          <td data-testid="job-description">
-                            <div className="truncate-text">{order.job_description || 'N/A'}</div>
-                          </td>
-                          <td data-testid="billing-address">
-                            <div className="truncate-text">{order.billing_address || 'N/A'}</div>
-                          </td>
-                          <td data-testid="total-amount">{order.total_amount || 'N/A'}</td>
-                          <td data-testid="filename">{order.filename || 'N/A'}</td>
-                          <td>
-                            <div className="action-buttons">
-                              <Button
-                                data-testid={`copy-button-${order.id}`}
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => copyOrderDetails(order)}
-                                className="action-button"
-                                title="In Zwischenablage kopieren"
-                              >
-                                {copiedId === order.id ? (
-                                  <CheckCircle size={16} className="text-green-500" />
-                                ) : (
-                                  <Copy size={16} />
-                                )}
-                              </Button>
-                              <Button
-                                data-testid={`view-button-${order.id}`}
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => viewOrderPDF(order)}
-                                className="action-button view-button"
-                                title="PDF ansehen"
-                              >
-                                <Eye size={16} />
-                              </Button>
-                              <Button
-                                data-testid={`pdf-button-${order.id}`}
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => downloadOrderPDF(order)}
-                                className="action-button pdf-button"
-                                title="PDF herunterladen"
-                              >
-                                <FileDown size={16} />
-                              </Button>
-                              <Button
-                                data-testid={`print-button-${order.id}`}
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => printOrderPDF(order)}
-                                className="action-button print-button"
-                                title="Drucken"
-                              >
-                                <Printer size={16} />
-                              </Button>
-                              <Button
-                                data-testid={`delete-button-${order.id}`}
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => deleteOrder(order.id)}
-                                className="action-button delete-button"
-                                title="Auftrag löschen"
-                              >
-                                <Trash2 size={16} />
-                              </Button>
+                <div className="orders-list">
+                  {orders.map((order) => (
+                    <div key={order.id} className="order-item" data-testid={`order-item-${order.id}`}>
+                      <div 
+                        className="order-summary"
+                        onClick={() => setExpandedOrderId(expandedOrderId === order.id ? null : order.id)}
+                        data-testid={`order-summary-${order.id}`}
+                      >
+                        <div className="order-summary-content">
+                          <div className="order-summary-field">
+                            <span className="field-label">Ref.:</span>
+                            <strong data-testid="internal-reference">{order.internal_reference}</strong>
+                          </div>
+                          <div className="order-summary-field">
+                            <span className="field-label">Datum:</span>
+                            <span data-testid="date-received">{formatDate(order.date_received)}</span>
+                          </div>
+                          <div className="order-summary-field order-summary-flex">
+                            <span className="field-label">Immobilie:</span>
+                            <span data-testid="property-name">{order.property_name || 'N/A'}</span>
+                          </div>
+                          <div className="order-summary-field order-summary-flex">
+                            <span className="field-label">Auftraggeber:</span>
+                            <span data-testid="client">{order.client || 'N/A'}</span>
+                          </div>
+                          <div className="order-summary-actions">
+                            {expandedOrderId === order.id ? (
+                              <ChevronUp size={20} className="chevron-icon" />
+                            ) : (
+                              <ChevronDown size={20} className="chevron-icon" />
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      
+                      {expandedOrderId === order.id && (
+                        <div className="order-details" data-testid={`order-details-${order.id}`}>
+                          <div className="details-grid">
+                            <div className="detail-item">
+                              <span className="detail-label">Externe Auftrags-Nr.:</span>
+                              <span className="detail-value" data-testid="order-number">{order.order_number || 'N/A'}</span>
                             </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                            <div className="detail-item">
+                              <span className="detail-label">Ort:</span>
+                              <span className="detail-value" data-testid="location">{order.location || 'N/A'}</span>
+                            </div>
+                            <div className="detail-item">
+                              <span className="detail-label">Objekt:</span>
+                              <span className="detail-value" data-testid="object-info">{order.object_info || 'N/A'}</span>
+                            </div>
+                            <div className="detail-item">
+                              <span className="detail-label">Kontakt:</span>
+                              <span className="detail-value" data-testid="contact-person">{order.contact_person || 'N/A'}</span>
+                            </div>
+                            <div className="detail-item">
+                              <span className="detail-label">Gesamtbetrag:</span>
+                              <span className="detail-value" data-testid="total-amount">{order.total_amount || 'N/A'}</span>
+                            </div>
+                            <div className="detail-item">
+                              <span className="detail-label">Datei:</span>
+                              <span className="detail-value" data-testid="filename">{order.filename || 'N/A'}</span>
+                            </div>
+                            <div className="detail-item full-width">
+                              <span className="detail-label">Auftragsbeschreibung:</span>
+                              <span className="detail-value" data-testid="job-description">{order.job_description || 'N/A'}</span>
+                            </div>
+                            <div className="detail-item full-width">
+                              <span className="detail-label">Rechnungsadresse:</span>
+                              <span className="detail-value" data-testid="billing-address">{order.billing_address || 'N/A'}</span>
+                            </div>
+                            <div className="detail-item full-width">
+                              <span className="detail-label">Bemerkungen:</span>
+                              <span className="detail-value" data-testid="remarks">{order.remarks || 'N/A'}</span>
+                            </div>
+                          </div>
+                          
+                          <div className="order-actions">
+                            <Button
+                              data-testid={`copy-button-${order.id}`}
+                              variant="outline"
+                              size="sm"
+                              onClick={() => copyOrderDetails(order)}
+                              className="action-btn-inline"
+                              title="In Zwischenablage kopieren"
+                            >
+                              {copiedId === order.id ? (
+                                <CheckCircle size={16} className="text-green-500" />
+                              ) : (
+                                <Copy size={16} />
+                              )}
+                              <span>Kopieren</span>
+                            </Button>
+                            <Button
+                              data-testid={`view-button-${order.id}`}
+                              variant="outline"
+                              size="sm"
+                              onClick={() => viewOrderPDF(order)}
+                              className="action-btn-inline"
+                              title="PDF ansehen"
+                            >
+                              <Eye size={16} />
+                              <span>Ansehen</span>
+                            </Button>
+                            <Button
+                              data-testid={`pdf-button-${order.id}`}
+                              variant="outline"
+                              size="sm"
+                              onClick={() => downloadOrderPDF(order)}
+                              className="action-btn-inline"
+                              title="PDF herunterladen"
+                            >
+                              <FileDown size={16} />
+                              <span>Herunterladen</span>
+                            </Button>
+                            <Button
+                              data-testid={`print-button-${order.id}`}
+                              variant="outline"
+                              size="sm"
+                              onClick={() => printOrderPDF(order)}
+                              className="action-btn-inline"
+                              title="Drucken"
+                            >
+                              <Printer size={16} />
+                              <span>Drucken</span>
+                            </Button>
+                            <Button
+                              data-testid={`delete-button-${order.id}`}
+                              variant="outline"
+                              size="sm"
+                              onClick={() => deleteOrder(order.id)}
+                              className="action-btn-inline delete-btn-inline"
+                              title="Auftrag löschen"
+                            >
+                              <Trash2 size={16} />
+                              <span>Löschen</span>
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
                 </div>
               )}
             </CardContent>
