@@ -218,16 +218,16 @@ function App() {
   };
 
   const copyOrderDetails = (order) => {
-    const details = `Internal Ref: ${order.internal_reference}
-Date Received: ${new Date(order.date_received).toLocaleDateString()}
-Property: ${order.property_name || 'N/A'}
-Location: ${order.location || 'N/A'}
-Object: ${order.object_info || 'N/A'}
-Contact: ${order.contact_person || 'N/A'}
-Job Description: ${order.job_description || 'N/A'}
-Billing Address: ${order.billing_address || 'N/A'}
-Total Amount: ${order.total_amount || 'N/A'}
-Order Number: ${order.order_number || 'N/A'}`;
+    const details = `Interne Ref.: ${order.internal_reference}
+Empfangsdatum: ${new Date(order.date_received).toLocaleDateString()}
+Immobilie: ${order.property_name || 'N/A'}
+Ort: ${order.location || 'N/A'}
+Objekt: ${order.object_info || 'N/A'}
+Kontakt: ${order.contact_person || 'N/A'}
+Auftragsbeschreibung: ${order.job_description || 'N/A'}
+Rechnungsadresse: ${order.billing_address || 'N/A'}
+Gesamtbetrag: ${order.total_amount || 'N/A'}
+Auftragsnummer: ${order.order_number || 'N/A'}`;
     
     navigator.clipboard.writeText(details);
     setCopiedId(order.id);
