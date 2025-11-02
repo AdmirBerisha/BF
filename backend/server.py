@@ -692,60 +692,142 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
         content.append(Paragraph("Rapportierung", section_style))
         content.append(Spacer(1, 2*mm))
         
-        # Ausgeführte Arbeiten with word wrap
-        work_data = [
-            [Paragraph('Ausgeführte Arbeiten:', label_style), Paragraph('', cell_style)],
-            [Paragraph('', cell_style), Paragraph('', cell_style)],
-            [Paragraph('', cell_style), Paragraph('', cell_style)],
-        ]
+        # Get reports and materials from order
+        reports = order.get('reports', [])
+        materials_list = order.get('materials', [])
         
-        work_table = Table(work_data, colWidths=[35*mm, 145*mm])
-        work_table.setStyle(TableStyle([
-            ('FONTSIZE', (0, 0), (-1, -1), 9),
-            ('TEXTCOLOR', (0, 0), (0, 0), colors.HexColor('#475569')),
-            ('VALIGN', (0, 0), (-1, -1), 'TOP'),
-            ('LEFTPADDING', (0, 0), (-1, -1), 3),
-            ('RIGHTPADDING', (0, 0), (-1, -1), 3),
-            ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
-            ('TOPPADDING', (0, 0), (-1, -1), 4),
-            ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#e2e8f0')),
-            ('BACKGROUND', (0, 0), (0, 0), colors.HexColor('#f8fafc')),
-        ]))
+        # If there are reports, display them with actual data
+        if reports:
+            # Ausgeführte Arbeiten - combine all work performed from reports
+            all_work = []
+            for idx, report in enumerate(reports):
+                if report.get('work_performed'):
+                    date_str = report.get('date', 'N/A')
+                    time_str = report.get('time', '')
+                    datetime_label = f"{date_str}"
+                    if time_str:
+                        datetime_label += f" {time_str}"
+                    all_work.append(f"[{datetime_label}] {report.get('work_performed')}")
+            
+            work_text = '\n\n'.join(all_work) if all_work else ''
+            
+            work_data = [
+                [Paragraph('Ausgeführte Arbeiten:', label_style), Paragraph(work_text, cell_style)],
+            ]
+            
+            work_table = Table(work_data, colWidths=[35*mm, 145*mm])
+            work_table.setStyle(TableStyle([
+                ('FONTSIZE', (0, 0), (-1, -1), 9),
+                ('TEXTCOLOR', (0, 0), (0, 0), colors.HexColor('#475569')),
+                ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+                ('LEFTPADDING', (0, 0), (-1, -1), 3),
+                ('RIGHTPADDING', (0, 0), (-1, -1), 3),
+                ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
+                ('TOPPADDING', (0, 0), (-1, -1), 4),
+                ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#e2e8f0')),
+                ('BACKGROUND', (0, 0), (0, 0), colors.HexColor('#f8fafc')),
+            ]))
+            
+            content.append(work_table)
+            content.append(Spacer(1, 3*mm))
+            
+            # Arbeitsaufwand table with actual report data
+            labor_header = [['Datum', 'Arbeitsaufwand', 'Mengeneinheit', 'Stundenaufwand']]
+            labor_rows = []
+            
+            for report in reports:
+                date_val = report.get('date', '')
+                time_val = report.get('time', '')
+                work_val = report.get('work_performed', '')[:50] + ('...' if len(report.get('work_performed', '')) > 50 else '')  # Truncate long text
+                hours_val = str(report.get('hours_spent', '')) if report.get('hours_spent') else ''
+                
+                labor_rows.append([date_val, work_val, 'Stunden', hours_val])
+            
+            # Add empty rows to reach at least 3 rows
+            while len(labor_rows) < 3:
+                labor_rows.append(['', '', 'Stunden', ''])
+            
+            labor_table = Table(labor_header + labor_rows, colWidths=[35*mm, 75*mm, 35*mm, 35*mm])
+            labor_table.setStyle(TableStyle([
+                ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+                ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
+                ('FONTSIZE', (0, 0), (-1, -1), 9),
+                ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+                ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#475569')),
+                ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
+                ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+                ('LEFTPADDING', (0, 0), (-1, -1), 3),
+                ('RIGHTPADDING', (0, 0), (-1, -1), 3),
+                ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
+                ('TOPPADDING', (0, 0), (-1, -1), 6),
+                ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#cbd5e1')),
+            ]))
+            
+            content.append(labor_table)
+        else:
+            # No reports yet - show empty template
+            work_data = [
+                [Paragraph('Ausgeführte Arbeiten:', label_style), Paragraph('', cell_style)],
+                [Paragraph('', cell_style), Paragraph('', cell_style)],
+                [Paragraph('', cell_style), Paragraph('', cell_style)],
+            ]
+            
+            work_table = Table(work_data, colWidths=[35*mm, 145*mm])
+            work_table.setStyle(TableStyle([
+                ('FONTSIZE', (0, 0), (-1, -1), 9),
+                ('TEXTCOLOR', (0, 0), (0, 0), colors.HexColor('#475569')),
+                ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+                ('LEFTPADDING', (0, 0), (-1, -1), 3),
+                ('RIGHTPADDING', (0, 0), (-1, -1), 3),
+                ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
+                ('TOPPADDING', (0, 0), (-1, -1), 4),
+                ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#e2e8f0')),
+                ('BACKGROUND', (0, 0), (0, 0), colors.HexColor('#f8fafc')),
+            ]))
+            
+            content.append(work_table)
+            content.append(Spacer(1, 3*mm))
+            
+            # Empty labor table
+            labor_header = [['Datum', 'Arbeitsaufwand', 'Mengeneinheit', 'Stundenaufwand']]
+            labor_rows = [['', '', 'Stunden', ''],
+                          ['', '', 'Stunden', ''],
+                          ['', '', 'Stunden', '']]
+            
+            labor_table = Table(labor_header + labor_rows, colWidths=[35*mm, 75*mm, 35*mm, 35*mm])
+            labor_table.setStyle(TableStyle([
+                ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+                ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
+                ('FONTSIZE', (0, 0), (-1, -1), 9),
+                ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+                ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#475569')),
+                ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
+                ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+                ('LEFTPADDING', (0, 0), (-1, -1), 3),
+                ('RIGHTPADDING', (0, 0), (-1, -1), 3),
+                ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
+                ('TOPPADDING', (0, 0), (-1, -1), 6),
+                ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#cbd5e1')),
+            ]))
+            
+            content.append(labor_table)
         
-        content.append(work_table)
-        content.append(Spacer(1, 3*mm))
-        
-        # Arbeitsaufwand table
-        labor_header = [['Datum', 'Arbeitsaufwand', 'Mengeneinheit', 'Stundenaufwand']]
-        labor_rows = [['', '', 'Stunden', ''],
-                      ['', '', 'Stunden', ''],
-                      ['', '', 'Stunden', '']]
-        
-        labor_table = Table(labor_header + labor_rows, colWidths=[35*mm, 75*mm, 35*mm, 35*mm])
-        labor_table.setStyle(TableStyle([
-            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-            ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
-            ('FONTSIZE', (0, 0), (-1, -1), 9),
-            ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
-            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#475569')),
-            ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
-            ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-            ('LEFTPADDING', (0, 0), (-1, -1), 3),
-            ('RIGHTPADDING', (0, 0), (-1, -1), 3),
-            ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
-            ('TOPPADDING', (0, 0), (-1, -1), 6),
-            ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#cbd5e1')),
-        ]))
-        
-        content.append(labor_table)
         content.append(Spacer(1, 4*mm))
         
-        # Material table
+        # Material table with actual data
         material_header = [['Material', 'Menge', 'Mengeneinheit']]
-        material_rows = [['', '', ''],
-                        ['', '', ''],
-                        ['', '', ''],
-                        ['', '', '']]
+        material_rows = []
+        
+        if materials_list:
+            for material in materials_list:
+                mat_name = str(material.get('material', ''))
+                mat_qty = str(material.get('quantity', '')) if material.get('quantity') else ''
+                mat_unit = str(material.get('unit', ''))
+                material_rows.append([mat_name, mat_qty, mat_unit])
+        
+        # Add empty rows to reach at least 4 rows
+        while len(material_rows) < 4:
+            material_rows.append(['', '', ''])
         
         material_table = Table(material_header + material_rows, colWidths=[90*mm, 45*mm, 45*mm])
         material_table.setStyle(TableStyle([
