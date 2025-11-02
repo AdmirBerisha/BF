@@ -849,7 +849,16 @@ async def generate_combined_pdf(order_id: str, current_user: User = Depends(get_
                     
                     # Email body
                     body_text = email_data.get('body', 'Kein Text verfügbar')[:3000]  # Limit text
-                    content.append(Paragraph(body_text.replace('\n', '<br/>'), body_style))
+                    # Clean HTML tags and escape special characters for Paragraph
+                    import re
+                    from html import escape
+                    # Remove HTML tags
+                    body_text = re.sub(r'<[^>]+>', '', body_text)
+                    # Escape special characters
+                    body_text = escape(body_text)
+                    # Replace newlines with <br/> for proper formatting
+                    body_text = body_text.replace('\n', '<br/>')
+                    content.append(Paragraph(body_text, body_style))
                     
                     doc.build(content)
                     email_pdf_buffer.seek(0)
