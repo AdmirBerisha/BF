@@ -461,9 +461,14 @@ Customer
             return False, None
 
     def test_get_orders_with_data(self):
-        """Test getting orders after adding data"""
+        """Test getting orders after adding data (with auth)"""
         try:
-            response = requests.get(f"{self.api_url}/orders", timeout=10)
+            if not self.auth_token:
+                self.log_test("Get Orders (With Data)", False, "No auth token available")
+                return False, []
+                
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            response = requests.get(f"{self.api_url}/orders", headers=headers, timeout=10)
             success = response.status_code == 200
             details = f"Status: {response.status_code}"
             orders = []
@@ -473,6 +478,7 @@ Customer
                 details += f", Orders count: {len(orders)}"
                 if orders:
                     details += f", First order ID: {orders[0].get('id', 'N/A')}"
+                    details += f", Internal Ref: {orders[0].get('internal_reference', 'N/A')}"
             
             self.log_test("Get Orders (With Data)", success, details)
             return success, orders
