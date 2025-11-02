@@ -292,6 +292,7 @@ Immobilie: ${order.property_name || 'N/A'}
 Ort: ${order.location || 'N/A'}
 Auftragsbeschreibung: ${order.job_description || 'N/A'}
 Gesamtbetrag: ${order.total_amount || 'N/A'}
+Externe Auftragsnummer: ${order.order_number || 'N/A'}
 
 Das PDF mit allen Details wurde heruntergeladen und kann als Anhang hinzugefügt werden.
 
