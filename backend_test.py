@@ -47,6 +47,183 @@ class OrderExtractionAPITester:
             self.log_test("API Root Endpoint", False, str(e))
             return False
 
+    def test_user_registration(self):
+        """Test user registration"""
+        try:
+            response = requests.post(f"{self.api_url}/register", 
+                json={
+                    "username": self.test_username,
+                    "password": self.test_password
+                }, timeout=10)
+            
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            
+            if success:
+                data = response.json()
+                self.auth_token = data.get('access_token')
+                details += f", Token received: {'Yes' if self.auth_token else 'No'}"
+                details += f", Token type: {data.get('token_type', 'N/A')}"
+            else:
+                try:
+                    error_detail = response.json().get('detail', 'No detail')
+                    details += f", Error: {error_detail}"
+                except:
+                    details += f", Raw response: {response.text[:200]}"
+            
+            self.log_test("User Registration", success, details)
+            return success
+        except Exception as e:
+            self.log_test("User Registration", False, str(e))
+            return False
+
+    def test_user_login(self):
+        """Test user login"""
+        try:
+            response = requests.post(f"{self.api_url}/login", 
+                json={
+                    "username": self.test_username,
+                    "password": self.test_password
+                }, timeout=10)
+            
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            
+            if success:
+                data = response.json()
+                login_token = data.get('access_token')
+                details += f", Token received: {'Yes' if login_token else 'No'}"
+                # Use login token for subsequent tests
+                if login_token:
+                    self.auth_token = login_token
+            else:
+                try:
+                    error_detail = response.json().get('detail', 'No detail')
+                    details += f", Error: {error_detail}"
+                except:
+                    details += f", Raw response: {response.text[:200]}"
+            
+            self.log_test("User Login", success, details)
+            return success
+        except Exception as e:
+            self.log_test("User Login", False, str(e))
+            return False
+
+    def test_get_current_user(self):
+        """Test get current user info"""
+        try:
+            if not self.auth_token:
+                self.log_test("Get Current User", False, "No auth token available")
+                return False
+                
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            response = requests.get(f"{self.api_url}/me", headers=headers, timeout=10)
+            
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            
+            if success:
+                data = response.json()
+                details += f", Username: {data.get('username', 'N/A')}"
+            else:
+                try:
+                    error_detail = response.json().get('detail', 'No detail')
+                    details += f", Error: {error_detail}"
+                except:
+                    details += f", Raw response: {response.text[:200]}"
+            
+            self.log_test("Get Current User", success, details)
+            return success
+        except Exception as e:
+            self.log_test("Get Current User", False, str(e))
+            return False
+
+    def test_password_change(self):
+        """Test password change functionality"""
+        try:
+            if not self.auth_token:
+                self.log_test("Password Change", False, "No auth token available")
+                return False
+                
+            new_password = "NewTestPass456!"
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            response = requests.post(f"{self.api_url}/change-password", 
+                json={
+                    "old_password": self.test_password,
+                    "new_password": new_password
+                }, headers=headers, timeout=10)
+            
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            
+            if success:
+                data = response.json()
+                details += f", Message: {data.get('message', 'N/A')}"
+                # Update password for future tests
+                self.test_password = new_password
+            else:
+                try:
+                    error_detail = response.json().get('detail', 'No detail')
+                    details += f", Error: {error_detail}"
+                except:
+                    details += f", Raw response: {response.text[:200]}"
+            
+            self.log_test("Password Change", success, details)
+            return success
+        except Exception as e:
+            self.log_test("Password Change", False, str(e))
+            return False
+
+    def test_login_with_new_password(self):
+        """Test login with new password after password change"""
+        try:
+            response = requests.post(f"{self.api_url}/login", 
+                json={
+                    "username": self.test_username,
+                    "password": self.test_password
+                }, timeout=10)
+            
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            
+            if success:
+                data = response.json()
+                new_token = data.get('access_token')
+                details += f", New token received: {'Yes' if new_token else 'No'}"
+                if new_token:
+                    self.auth_token = new_token
+            else:
+                try:
+                    error_detail = response.json().get('detail', 'No detail')
+                    details += f", Error: {error_detail}"
+                except:
+                    details += f", Raw response: {response.text[:200]}"
+            
+            self.log_test("Login with New Password", success, details)
+            return success
+        except Exception as e:
+            self.log_test("Login with New Password", False, str(e))
+            return False
+
+    def test_unauthorized_access(self):
+        """Test that protected endpoints require authentication"""
+        try:
+            # Test without token
+            response = requests.get(f"{self.api_url}/orders", timeout=10)
+            success = response.status_code == 401
+            details = f"Status: {response.status_code}"
+            
+            if success:
+                details += ", Correctly rejected unauthorized request"
+            else:
+                details += ", Should have returned 401 for unauthorized request"
+            
+            self.log_test("Unauthorized Access Protection", success, details)
+            return success
+        except Exception as e:
+            self.log_test("Unauthorized Access Protection", False, str(e))
+            return False
+
     def test_get_orders_empty(self):
         """Test getting orders when database is empty"""
         try:
