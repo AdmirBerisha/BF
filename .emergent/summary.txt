@@ -1,0 +1,128 @@
+<analysis>
+The AI engineer successfully built a full-stack order extraction system, CraftAid, from scratch. The initial phase focused on core functionality: PDF/email drag-and-drop, information extraction using an LLM (OpenAI latest via emergent integrations), and displaying data in a structured table with basic CRUD. Subsequent iterations progressively enhanced the application based on user feedback. Key features added include user authentication (login/register/change password), a German UI, dynamic internal reference numbers, date tracking, and improved error handling for PDF generation from emails. The UI evolved from a simple table to a compact, accordion-based view with inline action buttons. Advanced features like combined source file viewing (extracted PDF + original email/attachments), intelligent extraction of external order numbers, and an archiving system for orders were also implemented. Most recently, the AI engineer began developing a comprehensive status and reporting system, including a mobile-optimized dialog for managing task statuses and rapport details, which is currently in progress.
+</analysis>
+
+<product_requirements>
+The user, a craftsman, needs a system to process job orders received via email (sometimes with PDF attachments) or website contact forms. The core problem is the manual, inconsistent extraction of key information from these varied sources into a structured format suitable for invoicing software (Bexio).
+
+The initial requirements included:
+- **Input**: Drag-and-drop emails (converted to PDF) or attached PDF files.
+- **Output**: Consistent, structured, copyable format with: Property name/address, Location, Object (building/unit), Contact person, Job description, Billing address, Total amount/cost limit, Order number/reference number.
+- **LLM Integration**: OpenAI latest model, using a universal key.
+- **Data Storage**: Extract information into a database.
+- **UI**: A table view.
+
+Subsequent features and refinements requested:
+- **Internal Reference Number**: Auto-generate a new 5-digit internal reference number for each order.
+- **Security**: Private access with user login/password, including a password change function.
+- **Date Received**: Capture the date the order was received.
+- **Localization**: German language support for the entire UI.
+- **Data Export/Viewing**:
+    - Provide JSON output structure and API endpoints.
+    - Replace Email senden button with Drucken (print) and PDF-Vorschau (view PDF in new tab) buttons.
+    - Revise PDF content: compact, single-page, with a Rapportierungsmaske (reporting mask) including Ausgeführte Arbeiten, Datum, Arbeitsaufwand, Mengeneinheit Stunden, Stundenaufwand, and a Materialübersicht (Material, Menge, Mengeneinheit).
+    - Ensure line breaks in PDF fields for long texts.
+- **New Fields**: Add Bemerkungen (remarks) and Auftraggeber (client/sender) fields.
+- **UI Layout**:
+    - Compact accordion view for extracted orders: only show Ref. Nr., Empfangsdatum, Liegenschaft, Auftraggeber initially.
+    - All action buttons should be visible in the overview line.
+    - Full detail view on accordion expansion, displaying all fields in a compact grid layout.
+- **Source File Access**: A Quelldatei (source file) button to open the original email/PDF (including attachments) in a new tab. The text of the Quelldatei field in the detailed view should also be clickable to open the original file.
+- **Extraction Logic**:
+    - Smarter extraction of Externe Auftragsnummer (external order number), handling missing or multiple numbers, prioritizing the relevant one for invoicing.
+    - Kontaktperson should refer to the on-site person (tenant/caretaker), not the client, and include phone/email if available.
+    - Auftraggeber should be the actual sender of the mail/order.
+- **Field Renaming**: Immobilie to Liegenschaft, Gesamtbetrag to Kostendach. Kostendach should be extracted only if present.
+- **Archiving**: Implement a system to archive deleted orders (soft delete) with a toggle button in the header to view active/archived orders.
+- **Status & Rapport System**:
+    - Ability to edit orders and add Rapport details (multiple dates, times, executed work, hours, material).
+    - Status tracking: Offen (red), Terminiert (orange), In Bearbeitung (yellow), Erledigt (green) with icons/round shapes.
+    - Automatic status transitions: Terminiert when execution date/time are entered.
+    - Mobile-optimized Rapport bearbeiten dialog showing order context (Liegenschaft, Objekt, Kontaktperson, Auftragsbeschreibung).
+</product_requirements>
+
+<key_technical_concepts>
+
+- **Full-stack Architecture**: React frontend, FastAPI backend, MongoDB database.
+- **LLM Integration**: OpenAI (latest model) via  for data extraction.
+- **Authentication**: JWT-based user login/registration.
+- **PDF Generation**:  and  for dynamic PDF creation and merging.
+- **UI Components**: Shadcn UI for consistent, modern frontend elements (e.g., accordion, buttons).
+- **Localization**: UI text translation to German.
+- **State Management**: React hooks for managing UI state and data fetching.
+- **API Routing**: FastAPI endpoints with  prefix for backend.
+
+</key_technical_concepts>
+
+<code_architecture>
+
+
+
+- **/app/backend/server.py**:
+    - **Summary**: Main FastAPI application. Handles all backend logic: API endpoints for orders (CRUD), user authentication (login, register, change password), LLM integration for PDF/email content extraction, PDF generation (extracted info, reporting mask, combined source file), and file storage.
+    - **Changes Made**:
+        - Initial implementation of  endpoints.
+        - Integration of LLM for extraction, including dynamic prompts.
+        - Addition of authentication endpoints (, , ).
+        - Implementation of internal reference number generation, date received, remarks, and client fields.
+        - PDF generation logic for extracted order details, reporting mask, and combining original email/attachments.
+        - File serving endpoint for original uploaded files.
+        - Archiving (soft delete) and restore functionality.
+        - Multiple refinements to LLM prompts for Externe Auftragsnummer, Kontaktperson (with details), and Auftraggeber.
+        - Field renaming (Immobilie to Liegenschaft, Gesamtbetrag to Kostendach).
+        - Bug fixes for HTML parsing errors in email content during PDF generation.
+        - Initial addition of  and  fields to the order model.
+- **/app/backend/.env**:
+    - **Summary**: Environment variables for the backend, including .
+    - **Changes Made**: Ensured  is used. Potentially added new environment variables for configurations related to new features, though not explicitly detailed in the diff.
+- **/app/backend/requirements.txt**:
+    - **Summary**: Python dependencies for the FastAPI backend.
+    - **Changes Made**: Added  (for LLM),  (for email parsing), , and .
+- **/app/frontend/src/App.js**:
+    - **Summary**: Main React component. Manages the overall application layout, routes, state, and integrates various components. It contains the logic for displaying orders, user authentication, file uploads, and interacting with backend APIs.
+    - **Changes Made**:
+        - Initial UI for drag-and-drop upload and order display table.
+        - Implementation of login, registration, and change password forms/logic.
+        - Integration of German language translations for UI text.
+        - UI updates for new fields (Interne Referenz, Empfangsdatum, Bemerkungen, Auftraggeber, renamed fields).
+        - Addition of action buttons (Copy, View PDF, Download PDF, Print, Delete, View Source File).
+        - Transitioned from a standard table to a compact accordion view with inline action buttons and an expanded detail view.
+        - Logic for toggling between active and archived orders, including the header button and restore functionality.
+        - Made Quelldatei text clickable to open the original file.
+        - Started integrating the status display and rapport dialog.
+- **/app/frontend/src/App.css**:
+    - **Summary**: Global and component-specific styles for the application.
+    - **Changes Made**:
+        - Styling for the initial UI, responsive design.
+        - Styles for authentication pages, new buttons, and accordion components.
+        - Styles for the compact detail view, hover effects, and highlighted Kostendach amount.
+        - Styles for new buttons (, Archive toggle, Restore).
+        - Styles for status badges and the Rapport Dialog (in progress).
+- **/app/frontend/src/index.js**:
+    - **Summary**: Entry point for the React application.
+    - **Changes Made**: Primarily for global text replacements for German localization.
+- **/app/frontend/src/components/RapportDialog.js**: (Newly created)
+    - **Summary**: A new React component intended for displaying and editing the rapport details and status of an order in a mobile-optimized dialog.
+    - **Changes Made**: Initial file creation for the rapport dialog.
+</code_architecture>
+
+<pending_tasks>
+- Complete the implementation of the Rapport Dialog component (CSS, detailed fields, status display, multiple rapport entries, material management).
+- Integrate the Rapport Dialog into the main  component.
+- Implement the automatic status transition logic in the frontend and/or backend.
+- Full end-to-end testing of the new status and rapport system.
+</pending_tasks>
+
+<current_work>
+Immediately before this summary request, the AI engineer was working on implementing a comprehensive status and rapport system for orders. The user wants to be able to edit orders, add report details (date, time, executed work, hours, material), and see the order status (Open, Scheduled, In Progress, Completed) with visual indicators. The system should also support multiple rapport entries per order and automatic status transitions (e.g., Scheduled when date/time are entered). A mobile-optimized dialog for editing rapport details, which displays the order context (Liegenschaft, Objekt, Kontaktperson, Auftragsbeschreibung), was requested.
+
+The AI engineer has:
+1.  **Backend ()**: Updated the MongoDB model and Pydantic models to include  and  fields. This involves adding new data structures for storing multiple report entries, each with its date, time, executed work, and hours, as well as a material list.
+2.  **Frontend ()**: Created a new React component file using  to house the UI for the rapport dialog. This component will be responsible for displaying the order context, the status, and the input fields for the rapport details (dates, work, materials).
+
+The next immediate step planned is to create the CSS for the  component and the status badges, which the AI engineer explicitly mentioned doing in smaller steps due to token limits.
+</current_work>
+
+<optional_next_step>
+Create the CSS for the  component and the status badges.
+</optional_next_step>
