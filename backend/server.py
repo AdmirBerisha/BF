@@ -573,11 +573,11 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
         content.append(Paragraph("Rapportierung", section_style))
         content.append(Spacer(1, 2*mm))
         
-        # Ausgeführte Arbeiten
+        # Ausgeführte Arbeiten with word wrap
         work_data = [
-            ['Ausgeführte Arbeiten:', ''],
-            ['', ''],
-            ['', ''],
+            [Paragraph('Ausgeführte Arbeiten:', label_style), Paragraph('', cell_style)],
+            [Paragraph('', cell_style), Paragraph('', cell_style)],
+            [Paragraph('', cell_style), Paragraph('', cell_style)],
         ]
         
         work_table = Table(work_data, colWidths=[35*mm, 145*mm])
