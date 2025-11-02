@@ -444,6 +444,16 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
               <UserIcon size={16} />
               <span>{currentUser}</span>
             </div>
+            <Button 
+              data-testid="toggle-archive-button" 
+              variant={showArchived ? "default" : "outline"} 
+              size="sm" 
+              onClick={() => setShowArchived(!showArchived)} 
+              className="action-btn"
+            >
+              <Archive size={16} />
+              {showArchived ? 'Aktive Aufträge' : 'Archiv anzeigen'}
+            </Button>
             <Dialog open={showPasswordDialog} onOpenChange={setShowPasswordDialog}>
               <DialogTrigger asChild>
                 <Button data-testid="change-password-button" variant="outline" size="sm" className="action-btn">
