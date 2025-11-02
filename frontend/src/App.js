@@ -578,6 +578,19 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                               )}
                             </Button>
                             <Button
+                              data-testid={`source-button-${order.id}`}
+                              variant="ghost"
+                              size="sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                viewCombinedPDF(order);
+                              }}
+                              className="action-button-compact source-button"
+                              title="Quelldatei mit Auftrag ansehen"
+                            >
+                              <Files size={16} />
+                            </Button>
+                            <Button
                               data-testid={`view-button-${order.id}`}
                               variant="ghost"
                               size="sm"
