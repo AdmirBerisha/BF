@@ -312,9 +312,9 @@ Auftragsnummer: ${order.order_number || 'N/A'}`;
           <div className="header-content">
             <div className="logo-section">
               <FileText className="logo-icon" size={32} />
-              <h1 className="title">Order Extraction System</h1>
+              <h1 className="title">Auftragsextraktionssystem</h1>
             </div>
-            <p className="subtitle">Extract structured information from your job order PDFs and emails</p>
+            <p className="subtitle">Extrahieren Sie strukturierte Informationen aus Ihren Auftrags-PDFs und E-Mails</p>
           </div>
           <div className="header-actions">
             <div className="user-info">
