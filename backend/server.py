@@ -794,6 +794,210 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
         logging.error(f"Error generating PDF: {e}")
         raise HTTPException(status_code=500, detail=f"Error generating PDF: {str(e)}")
 
+@api_router.post("/orders/{order_id}/reports")
+async def add_report(order_id: str, report: OrderReport, current_user: User = Depends(get_current_user)):
+    """Add a report to an order"""
+    try:
+        report_dict = report.model_dump()
+        report_dict['created_at'] = report_dict['created_at'].isoformat()
+        
+        # Update order with new report
+        result = await db.orders.update_one(
+            {"id": order_id},
+            {"$push": {"reports": report_dict}}
+        )
+        
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Order not found")
+        
+        # Check if status should be updated automatically
+        await update_order_status(order_id)
+        
+        return {"message": "Report added successfully", "report_id": report.id}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error adding report: {e}")
+        raise HTTPException(status_code=500, detail=f"Error adding report: {str(e)}")
+
+@api_router.put("/orders/{order_id}/reports/{report_id}")
+async def update_report(order_id: str, report_id: str, report: OrderReport, current_user: User = Depends(get_current_user)):
+    """Update a specific report"""
+    try:
+        report_dict = report.model_dump()
+        report_dict['created_at'] = report_dict['created_at'].isoformat()
+        
+        result = await db.orders.update_one(
+            {"id": order_id, "reports.id": report_id},
+            {"$set": {"reports.$": report_dict}}
+        )
+        
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Order or report not found")
+        
+        # Check if status should be updated automatically
+        await update_order_status(order_id)
+        
+        return {"message": "Report updated successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error updating report: {e}")
+        raise HTTPException(status_code=500, detail=f"Error updating report: {str(e)}")
+
+@api_router.delete("/orders/{order_id}/reports/{report_id}")
+async def delete_report(order_id: str, report_id: str, current_user: User = Depends(get_current_user)):
+    """Delete a specific report"""
+    try:
+        result = await db.orders.update_one(
+            {"id": order_id},
+            {"$pull": {"reports": {"id": report_id}}}
+        )
+        
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Order not found")
+        
+        return {"message": "Report deleted successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error deleting report: {e}")
+        raise HTTPException(status_code=500, detail=f"Error deleting report: {str(e)}")
+
+@api_router.post("/orders/{order_id}/materials")
+async def add_material(order_id: str, material: OrderMaterial, current_user: User = Depends(get_current_user)):
+    """Add material to an order"""
+    try:
+        material_dict = material.model_dump()
+        
+        result = await db.orders.update_one(
+            {"id": order_id},
+            {"$push": {"materials": material_dict}}
+        )
+        
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Order not found")
+        
+        return {"message": "Material added successfully", "material_id": material.id}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error adding material: {e}")
+        raise HTTPException(status_code=500, detail=f"Error adding material: {str(e)}")
+
+@api_router.put("/orders/{order_id}/materials/{material_id}")
+async def update_material(order_id: str, material_id: str, material: OrderMaterial, current_user: User = Depends(get_current_user)):
+    """Update a specific material"""
+    try:
+        material_dict = material.model_dump()
+        
+        result = await db.orders.update_one(
+            {"id": order_id, "materials.id": material_id},
+            {"$set": {"materials.$": material_dict}}
+        )
+        
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Order or material not found")
+        
+        return {"message": "Material updated successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error updating material: {e}")
+        raise HTTPException(status_code=500, detail=f"Error updating material: {str(e)}")
+
+@api_router.delete("/orders/{order_id}/materials/{material_id}")
+async def delete_material(order_id: str, material_id: str, current_user: User = Depends(get_current_user)):
+    """Delete a specific material"""
+    try:
+        result = await db.orders.update_one(
+            {"id": order_id},
+            {"$pull": {"materials": {"id": material_id}}}
+        )
+        
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Order not found")
+        
+        return {"message": "Material deleted successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error deleting material: {e}")
+        raise HTTPException(status_code=500, detail=f"Error deleting material: {str(e)}")
+
+@api_router.put("/orders/{order_id}/status")
+async def update_status(order_id: str, status: str, current_user: User = Depends(get_current_user)):
+    """Update order status"""
+    try:
+        valid_statuses = ["offen", "terminiert", "in_bearbeitung", "erledigt"]
+        if status not in valid_statuses:
+            raise HTTPException(status_code=400, detail="Invalid status")
+        
+        result = await db.orders.update_one(
+            {"id": order_id},
+            {"$set": {"status": status}}
+        )
+        
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Order not found")
+        
+        return {"message": "Status updated successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error updating status: {e}")
+        raise HTTPException(status_code=500, detail=f"Error updating status: {str(e)}")
+
+async def update_order_status(order_id: str):
+    """Automatically update order status based on reports"""
+    try:
+        order = await db.orders.find_one({"id": order_id}, {"_id": 0})
+        if not order:
+            return
+        
+        current_status = order.get('status', 'offen')
+        reports = order.get('reports', [])
+        
+        # Don't change if already erledigt
+        if current_status == 'erledigt':
+            return
+        
+        # Check if any report has date and time -> terminiert
+        has_scheduled = any(r.get('date') and r.get('time') for r in reports)
+        
+        # Check if any report has work performed or hours -> in_bearbeitung
+        has_work_data = any(r.get('work_performed') or r.get('hours_spent') for r in reports)
+        
+        # Check if scheduled date is today or past
+        from datetime import date
+        today = date.today()
+        has_current_or_past = False
+        for r in reports:
+            if r.get('date'):
+                try:
+                    report_date = datetime.strptime(r['date'], '%Y-%m-%d').date()
+                    if report_date <= today:
+                        has_current_or_past = True
+                        break
+                except:
+                    pass
+        
+        new_status = current_status
+        
+        if current_status == 'offen' and has_scheduled:
+            new_status = 'terminiert'
+        
+        if current_status in ['offen', 'terminiert'] and (has_work_data or has_current_or_past):
+            new_status = 'in_bearbeitung'
+        
+        if new_status != current_status:
+            await db.orders.update_one(
+                {"id": order_id},
+                {"$set": {"status": new_status}}
+            )
+    except Exception as e:
+        logging.error(f"Error auto-updating status: {e}")
+
 @api_router.get("/orders/{order_id}/original-file")
 async def get_original_file(order_id: str, current_user: User = Depends(get_current_user)):
     """Get the original uploaded file"""
