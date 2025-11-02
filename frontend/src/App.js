@@ -38,7 +38,7 @@ function App() {
     } else {
       checkIfNeedsRegistration();
     }
-  }, []);
+  }, [showArchived]);
 
   const checkIfNeedsRegistration = async () => {
     try {
