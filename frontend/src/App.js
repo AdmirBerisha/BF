@@ -129,14 +129,14 @@ function App() {
         headers: { Authorization: `Bearer ${token}` }
       });
       
-      toast.success('Password changed successfully');
+      toast.success('Passwort erfolgreich geändert');
       setShowPasswordDialog(false);
       setOldPassword('');
       setNewPassword('');
       setConfirmPassword('');
     } catch (error) {
       console.error('Password change error:', error);
-      toast.error(error.response?.data?.detail || 'Failed to change password');
+      toast.error(error.response?.data?.detail || 'Fehler beim Ändern des Passworts');
     }
   };
 
