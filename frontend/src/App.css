@@ -512,6 +512,12 @@ body {
   color: #dc2626;
 }
 
+.restore-btn-inline:hover {
+  background: #dcfce7;
+  border-color: #16a34a;
+  color: #16a34a;
+}
+
 @media (max-width: 768px) {
   .title {
     font-size: 2rem;
