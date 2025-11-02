@@ -144,27 +144,27 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
         raise HTTPException(status_code=401, detail="Could not validate credentials")
 
 async def get_next_reference_number():
-    """Generate next sequential reference number"""
+    """Generate next sequential reference number (5 digits)"""
     # Find the highest reference number
     orders = await db.orders.find({}, {"internal_reference": 1}).to_list(10000)
     
     if not orders:
-        return "001"
+        return "00001"
     
     # Extract numbers and find max
     numbers = []
     for order in orders:
-        ref = order.get('internal_reference', '000')
+        ref = order.get('internal_reference', '00000')
         try:
             numbers.append(int(ref))
         except ValueError:
             continue
     
     if not numbers:
-        return "001"
+        return "00001"
     
     next_num = max(numbers) + 1
-    return f"{next_num:03d}"
+    return f"{next_num:05d}"
 
 def parse_eml_file(file_path: str):
     """Parse .eml file and extract email content and attachments"""
