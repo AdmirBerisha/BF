@@ -79,6 +79,7 @@ class Order(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     internal_reference: str
     date_received: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    client: Optional[str] = None
     property_name: Optional[str] = None
     location: Optional[str] = None
     object_info: Optional[str] = None
@@ -87,12 +88,14 @@ class Order(BaseModel):
     billing_address: Optional[str] = None
     total_amount: Optional[str] = None
     order_number: Optional[str] = None
+    remarks: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     filename: Optional[str] = None
 
 class OrderCreate(BaseModel):
     internal_reference: str
     date_received: datetime
+    client: Optional[str] = None
     property_name: Optional[str] = None
     location: Optional[str] = None
     object_info: Optional[str] = None
@@ -101,6 +104,7 @@ class OrderCreate(BaseModel):
     billing_address: Optional[str] = None
     total_amount: Optional[str] = None
     order_number: Optional[str] = None
+    remarks: Optional[str] = None
     filename: Optional[str] = None
 
 # Helper functions
