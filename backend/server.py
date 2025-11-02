@@ -276,10 +276,15 @@ async def extract_order(file: UploadFile = File(...), current_user: User = Depen
         if not (file_lower.endswith('.pdf') or file_lower.endswith('.eml')):
             raise HTTPException(status_code=400, detail="Only PDF and EML files are supported")
         
+        # Read file content
+        content = await file.read()
+        
+        # Encode original file as base64 for storage
+        original_file_base64 = base64.b64encode(content).decode('utf-8')
+        
         # Save uploaded file temporarily
         suffix = '.pdf' if file_lower.endswith('.pdf') else '.eml'
         with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as temp_file:
-            content = await file.read()
             temp_file.write(content)
             temp_file_path = temp_file.name
         
