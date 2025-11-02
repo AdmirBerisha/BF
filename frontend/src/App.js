@@ -810,12 +810,12 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                               data-testid={`delete-button-detail-${order.id}`}
                               variant="outline"
                               size="sm"
-                              onClick={() => deleteOrder(order.id)}
-                              className="action-btn-inline delete-btn-inline"
-                              title="Auftrag löschen"
+                              onClick={() => showArchived ? restoreOrder(order.id) : deleteOrder(order.id)}
+                              className={`action-btn-inline ${showArchived ? 'restore-btn-inline' : 'delete-btn-inline'}`}
+                              title={showArchived ? "Auftrag wiederherstellen" : "Auftrag archivieren"}
                             >
-                              <Trash2 size={16} />
-                              <span>Löschen</span>
+                              {showArchived ? <RotateCcw size={16} /> : <Trash2 size={16} />}
+                              <span>{showArchived ? 'Wiederherstellen' : 'Löschen'}</span>
                             </Button>
                           </div>
                         </div>
