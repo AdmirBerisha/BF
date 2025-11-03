@@ -433,11 +433,35 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
                   value={material.article_number || ''}
                   onChange={(e) => updateMaterial(index, 'article_number', e.target.value)}
                 />
-                <Input
-                  placeholder="Material"
-                  value={material.material || ''}
-                  onChange={(e) => updateMaterial(index, 'material', e.target.value)}
-                />
+                <div className="material-autocomplete-wrapper">
+                  <Input
+                    placeholder="Material"
+                    value={material.material || ''}
+                    onChange={(e) => handleMaterialNameChange(index, e.target.value)}
+                    onBlur={() => setTimeout(() => {
+                      if (showMaterialSuggestions === index) {
+                        setShowMaterialSuggestions(null);
+                      }
+                    }, 200)}
+                  />
+                  {showMaterialSuggestions === index && materialSuggestions.length > 0 && (
+                    <div className="material-suggestions-dropdown">
+                      {materialSuggestions.map((suggestion) => (
+                        <div
+                          key={suggestion.id}
+                          className="material-suggestion-item"
+                          onClick={() => selectMaterialFromPool(index, suggestion)}
+                        >
+                          <div className="suggestion-name">{suggestion.material_name}</div>
+                          <div className="suggestion-details">
+                            Art.Nr: {suggestion.article_number} | CHF {parseFloat(suggestion.price).toFixed(2)}
+                            {suggestion.unit && ` / ${suggestion.unit}`}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
                 <Input
                   type="number"
                   step="0.01"
