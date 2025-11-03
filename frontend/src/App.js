@@ -28,7 +28,7 @@ function App() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [currentUser, setCurrentUser] = useState(null);
   const [expandedOrderId, setExpandedOrderId] = useState(null);
-  const [showArchived, setShowArchived] = useState(false);
+  const [currentView, setCurrentView] = useState('active'); // 'active', 'billing', 'archived'
   const [rapportDialogOpen, setRapportDialogOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState(null);
 
