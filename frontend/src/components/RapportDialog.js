@@ -129,6 +129,17 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
     }
   };
 
+  const handleFileInputChange = (e) => {
+    if (e.target.files && e.target.files[0]) {
+      handleMaterialFileUpload(e.target.files[0]);
+    }
+    e.target.value = ''; // Reset input
+  };
+
+  const handleDropzoneClick = () => {
+    document.getElementById('material-file-input')?.click();
+  };
+
   const updateExtractedMaterial = (index, field, value) => {
     const updated = [...extractedMaterials];
     updated[index][field] = value;
