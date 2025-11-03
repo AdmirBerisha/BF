@@ -1391,22 +1391,7 @@ body {
   .sidebar {
 
 
-.field-edit-textarea {
-  flex: 1;
-  padding: 0.5rem;
-  font-size: 0.875rem;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
-  font-family: inherit;
-  resize: vertical;
-  transition: border-color 0.2s ease;
-}
-
-.field-edit-textarea:focus {
-  outline: none;
-  border-color: #0ea5e9;
-  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1);
-}
+/* Field editing textarea styles moved to main Field Editing Styles section above */
 
 .rapport-disabled-hint {
   margin-top: 0.5rem;
