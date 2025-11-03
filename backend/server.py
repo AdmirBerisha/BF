@@ -798,24 +798,28 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
             
             content.append(labor_table)
         else:
-            # No reports yet - show empty template
-            work_data = [
-                [Paragraph('Ausgeführte Arbeiten:', label_style), Paragraph('', cell_style)],
+            # No reports yet - show empty template as table
+            work_header = [['Datum / Uhrzeit', 'Ausgeführte Arbeiten']]
+            work_rows = [
+                [Paragraph('', cell_style), Paragraph('', cell_style)],
                 [Paragraph('', cell_style), Paragraph('', cell_style)],
                 [Paragraph('', cell_style), Paragraph('', cell_style)],
             ]
             
-            work_table = Table(work_data, colWidths=[35*mm, 145*mm])
+            work_table = Table(work_header + work_rows, colWidths=[40*mm, 140*mm])
             work_table.setStyle(TableStyle([
+                ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+                ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
                 ('FONTSIZE', (0, 0), (-1, -1), 9),
-                ('TEXTCOLOR', (0, 0), (0, 0), colors.HexColor('#475569')),
+                ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+                ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#475569')),
                 ('VALIGN', (0, 0), (-1, -1), 'TOP'),
                 ('LEFTPADDING', (0, 0), (-1, -1), 3),
                 ('RIGHTPADDING', (0, 0), (-1, -1), 3),
                 ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
-                ('TOPPADDING', (0, 0), (-1, -1), 4),
-                ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#e2e8f0')),
-                ('BACKGROUND', (0, 0), (0, 0), colors.HexColor('#f8fafc')),
+                ('TOPPADDING', (0, 0), (-1, -1), 6),
+                ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#cbd5e1')),
+                ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
             ]))
             
             content.append(work_table)
