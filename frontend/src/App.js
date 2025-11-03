@@ -1286,12 +1286,15 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                                     className="field-edit-textarea"
                                     rows={3}
                                   />
-                                  <Button size="sm" onClick={saveFieldEdit} className="field-save-btn">
-                                    <CheckCircle size={14} />
-                                  </Button>
-                                  <Button size="sm" variant="ghost" onClick={cancelEditingField} className="field-cancel-btn">
-                                    ×
-                                  </Button>
+                                  <div className="field-edit-actions">
+                                    <Button size="sm" variant="ghost" onClick={cancelEditingField} className="field-cancel-btn">
+                                      Abbrechen
+                                    </Button>
+                                    <Button size="sm" onClick={saveFieldEdit} className="field-save-btn">
+                                      <CheckCircle size={14} />
+                                      Speichern
+                                    </Button>
+                                  </div>
                                 </div>
                               ) : (
                                 <div className="detail-value-with-edit">
