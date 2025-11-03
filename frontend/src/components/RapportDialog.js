@@ -448,7 +448,24 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
               Bitte überprüfen und korrigieren Sie die extrahierten Daten vor dem Hinzufügen.
             </p>
             
-            {extractedMaterials.map((material, index) => (
+            {/* Column Headers */}
+            {extractedMaterials.length > 0 && (
+              <div className="material-header">
+                <span>Material</span>
+                <span>Menge</span>
+                <span>Einheit</span>
+                <span>Preis/Stk (CHF)</span>
+                <span>Total (CHF)</span>
+                <span></span>
+              </div>
+            )}
+            
+            {extractedMaterials.map((material, index) => {
+              const quantity = parseFloat(material.quantity) || 0;
+              const price = parseFloat(material.price) || 0;
+              const total = quantity && price ? (quantity * price).toFixed(2) : '';
+              
+              return (
               <div key={index} className="material-entry" style={{ marginBottom: '1rem' }}>
                 <Input
                   placeholder="Material"
@@ -470,15 +487,23 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
                 <Input
                   type="number"
                   step="0.01"
-                  placeholder="Preis (CHF)"
+                  placeholder="Preis/Stk"
                   value={material.price || ''}
                   onChange={(e) => updateExtractedMaterial(index, 'price', e.target.value)}
+                />
+                <Input
+                  type="text"
+                  placeholder="Total"
+                  value={total}
+                  readOnly
+                  className="total-field"
                 />
                 <Button variant="ghost" size="sm" onClick={() => removeExtractedMaterial(index)}>
                   <Trash2 size={14} />
                 </Button>
               </div>
-            ))}
+              );
+            })}
             
             {extractedMaterials.length === 0 && (
               <div className="empty-message">Keine Materialien extrahiert</div>
