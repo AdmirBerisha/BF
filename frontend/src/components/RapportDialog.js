@@ -338,6 +338,16 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
               </Button>
             </div>
             
+            {/* Hidden File Input */}
+            <input
+              type="file"
+              id="material-file-input"
+              accept=".pdf,.eml,.msg,.html,.htm,.jpg,.jpeg,.png,.heic,image/*"
+              style={{ display: 'none' }}
+              onChange={handleFileInputChange}
+              disabled={extracting}
+            />
+            
             {/* Drag & Drop Zone for Material List */}
             <div
               className={`material-dropzone ${dragActive ? 'drag-active' : ''} ${extracting ? 'extracting' : ''}`}
@@ -345,12 +355,14 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
               onDragLeave={handleDrag}
               onDragOver={handleDrag}
               onDrop={handleDrop}
+              onClick={handleDropzoneClick}
             >
               <Upload className="dropzone-icon" size={32} />
               <p className="dropzone-text">
-                {extracting ? 'Extrahiere Materialien...' : 'Materialliste hier ablegen (PDF, EML, MSG, HTML oder Bild)'}
+                {extracting ? 'Extrahiere Materialien...' : 'Materialliste hier ablegen'}
               </p>
-              <p className="dropzone-hint">Ziehen Sie die Datei per Drag & Drop in diesen Bereich</p>
+              <p className="dropzone-hint">Drag & Drop oder klicken zum Hochladen</p>
+              <p className="dropzone-formats">PDF, EML, MSG, HTML oder Bild</p>
             </div>
             
             {materials.map((material, index) => (
