@@ -904,6 +904,11 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                                               {material.quantity} {material.unit || ''}
                                             </span>
                                           )}
+                                          {material.price && (
+                                            <span className="material-price">
+                                              CHF {parseFloat(material.price).toFixed(2)}
+                                            </span>
+                                          )}
                                         </div>
                                       ))}
                                     </div>
