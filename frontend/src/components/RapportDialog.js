@@ -362,6 +362,66 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
           </div>
         </div>
       </DialogContent>
+
+      {/* Review Dialog for Extracted Materials */}
+      <Dialog open={showReviewDialog} onOpenChange={setShowReviewDialog}>
+        <DialogContent className="rapport-dialog">
+          <DialogHeader>
+            <DialogTitle>Extrahierte Materialien überprüfen</DialogTitle>
+          </DialogHeader>
+          
+          <div className="rapport-content">
+            <p style={{ marginBottom: '1rem', color: '#64748b' }}>
+              Bitte überprüfen und korrigieren Sie die extrahierten Daten vor dem Hinzufügen.
+            </p>
+            
+            {extractedMaterials.map((material, index) => (
+              <div key={index} className="material-entry" style={{ marginBottom: '1rem' }}>
+                <Input
+                  placeholder="Material"
+                  value={material.material || ''}
+                  onChange={(e) => updateExtractedMaterial(index, 'material', e.target.value)}
+                />
+                <Input
+                  type="number"
+                  step="0.01"
+                  placeholder="Menge"
+                  value={material.quantity || ''}
+                  onChange={(e) => updateExtractedMaterial(index, 'quantity', e.target.value)}
+                />
+                <Input
+                  placeholder="Einheit"
+                  value={material.unit || ''}
+                  onChange={(e) => updateExtractedMaterial(index, 'unit', e.target.value)}
+                />
+                <Input
+                  type="number"
+                  step="0.01"
+                  placeholder="Preis (CHF)"
+                  value={material.price || ''}
+                  onChange={(e) => updateExtractedMaterial(index, 'price', e.target.value)}
+                />
+                <Button variant="ghost" size="sm" onClick={() => removeExtractedMaterial(index)}>
+                  <Trash2 size={14} />
+                </Button>
+              </div>
+            ))}
+            
+            {extractedMaterials.length === 0 && (
+              <div className="empty-message">Keine Materialien extrahiert</div>
+            )}
+            
+            <div className="dialog-actions" style={{ marginTop: '1.5rem', gap: '0.5rem', display: 'flex' }}>
+              <Button variant="outline" onClick={() => setShowReviewDialog(false)}>
+                Abbrechen
+              </Button>
+              <Button onClick={confirmExtractedMaterials} disabled={extractedMaterials.length === 0}>
+                <Plus size={16} /> Materialien hinzufügen
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </Dialog>
   );
 }
