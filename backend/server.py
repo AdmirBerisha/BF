@@ -177,6 +177,33 @@ class MaterialPoolItem(BaseModel):
     last_updated: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
+    tenant_id: Optional[str] = None  # Multi-tenancy support
+
+class Tenant(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str  # Company/Firm name
+    is_active: bool = True  # Can be deactivated by owner
+    subscription_status: str = "trial"  # trial, active, suspended, cancelled
+    subscription_expires: Optional[datetime] = None
+    owner_notes: Optional[str] = None  # Notes from platform owner
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_by: Optional[str] = None  # Owner user ID who created this tenant
+
+class Comment(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    order_id: str
+    tenant_id: str
+    user_id: str
+    username: str  # Denormalized for quick display
+    text: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    is_deleted: bool = False
+
+
 # Helper functions
 def verify_password(plain_password, hashed_password):
     return pwd_context.verify(plain_password, hashed_password)
