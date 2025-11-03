@@ -634,6 +634,11 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                         data-testid={`order-summary-${order.id}`}
                       >
                         <div className="order-summary-content">
+                          <div className="status-icon-column">
+                            <span className="status-icon" data-testid={`status-icon-${order.id}`}>
+                              {getStatusInfo(order.status).icon}
+                            </span>
+                          </div>
                           <div className="order-summary-field">
                             <span className="field-label">Ref.:</span>
                             <strong data-testid="internal-reference">{order.internal_reference}</strong>
