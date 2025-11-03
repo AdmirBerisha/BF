@@ -312,6 +312,21 @@ body {
   flex-wrap: wrap;
 }
 
+.status-icon-column {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: fit-content;
+}
+
+.status-icon {
+  font-size: 1.5rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .order-summary-field {
   display: flex;
   align-items: center;
