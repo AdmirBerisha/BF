@@ -1535,10 +1535,14 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                               size="lg"
                               onClick={() => openRapportDialog(order)}
                               className="rapport-button"
+                              disabled={order.status === 'verrechnet'}
                             >
                               <Edit size={20} />
                               <span>Rapport bearbeiten</span>
                             </Button>
+                            {order.status === 'verrechnet' && (
+                              <p className="rapport-disabled-hint">Verrechnete Aufträge können nicht bearbeitet werden</p>
+                            )}
                           </div>
                           
                           <div className="order-actions">
