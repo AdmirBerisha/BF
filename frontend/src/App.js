@@ -904,6 +904,11 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                                         return (
                                         <div key={idx} className="rapport-entry-item">
                                           <span className="material-name">{material.material}</span>
+                                          {material.article_number && (
+                                            <span className="material-article">
+                                              Art.Nr.: {material.article_number}
+                                            </span>
+                                          )}
                                           {material.quantity && (
                                             <span className="material-quantity">
                                               {material.quantity} {material.unit || ''}
