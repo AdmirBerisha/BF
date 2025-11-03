@@ -1172,12 +1172,14 @@ async def extract_materials_from_file(
                 import base64
                 base64_content = base64.b64encode(text.encode('utf-8')).decode('utf-8')
                 media_type = 'text/plain'
+                logging.info(f"Extracted {len(text)} characters from HTML")
             except Exception as e:
                 logging.error(f"Error parsing HTML file: {e}")
                 import base64
                 base64_content = base64.b64encode(file_content).decode('utf-8')
                 media_type = 'text/plain'
         else:
+            logging.info(f"Processing regular file: {file.filename}")
             # Regular image/PDF file
             import base64
             base64_content = base64.b64encode(file_content).decode('utf-8')
