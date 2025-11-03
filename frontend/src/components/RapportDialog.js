@@ -458,6 +458,7 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
             {/* Column Headers */}
             {extractedMaterials.length > 0 && (
               <div className="material-header">
+                <span>Artikelnr.</span>
                 <span>Material</span>
                 <span>Menge</span>
                 <span>Einheit</span>
@@ -474,6 +475,11 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
               
               return (
               <div key={index} className="material-entry" style={{ marginBottom: '1rem' }}>
+                <Input
+                  placeholder="Art.Nr."
+                  value={material.article_number || ''}
+                  onChange={(e) => updateExtractedMaterial(index, 'article_number', e.target.value)}
+                />
                 <Input
                   placeholder="Material"
                   value={material.material || ''}
