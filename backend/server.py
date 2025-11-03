@@ -1225,19 +1225,27 @@ WICHTIG:
 - Preise mit genau 2 Dezimalstellen"""
 
         # Call LLM - different approach for text vs. image
+        logging.info(f"Calling LLM with media_type: {media_type}")
+        
         if media_type == 'text/plain':
+            # For email body text, decode base64 back to text
+            import base64
+            text_content = base64.b64decode(base64_content).decode('utf-8', errors='ignore')
+            logging.info(f"Text content length: {len(text_content)} characters")
+            
             # For email body text, use text-only prompt
             response = client.messages.create(
                 model=os.environ.get('LLM_MODEL', 'gpt-4o'),
                 messages=[
                     {
                         "role": "user",
-                        "content": f"{prompt}\n\nE-Mail-Text:\n{base64_content}"
+                        "content": f"{prompt}\n\nText-Inhalt:\n{text_content}"
                     }
                 ],
                 max_tokens=2000
             )
         else:
+            logging.info(f"Using vision mode for {media_type}")
             # For images/PDFs, use vision capability
             response = client.messages.create(
                 model=os.environ.get('LLM_MODEL', 'gpt-4o'),
