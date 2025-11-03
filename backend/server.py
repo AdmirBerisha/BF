@@ -1054,25 +1054,104 @@ async def extract_materials_from_file(
     file: UploadFile = File(...),
     current_user: User = Depends(get_current_user)
 ):
-    """Extract materials from uploaded image or PDF using LLM"""
+    """Extract materials from uploaded image, PDF or Outlook email using LLM"""
     try:
         # Read file content
         file_content = await file.read()
         
-        # Convert to base64 for LLM
-        import base64
-        base64_content = base64.b64encode(file_content).decode('utf-8')
-        
-        # Determine media type
-        media_type = file.content_type or 'image/jpeg'
-        if file.filename.lower().endswith('.pdf'):
-            media_type = 'application/pdf'
-        elif file.filename.lower().endswith('.png'):
-            media_type = 'image/png'
-        elif file.filename.lower().endswith(('.jpg', '.jpeg')):
-            media_type = 'image/jpeg'
-        elif file.filename.lower().endswith('.heic'):
-            media_type = 'image/heic'
+        # Handle Outlook email files (.eml, .msg)
+        if file.filename.lower().endswith('.eml'):
+            # Parse EML file
+            import email
+            from email import policy
+            msg = email.message_from_bytes(file_content, policy=policy.default)
+            
+            # Try to extract from email body first
+            body = ""
+            if msg.is_multipart():
+                for part in msg.walk():
+                    if part.get_content_type() == "text/plain":
+                        body += part.get_payload(decode=True).decode('utf-8', errors='ignore')
+            else:
+                body = msg.get_payload(decode=True).decode('utf-8', errors='ignore')
+            
+            # Check if email has attachments (images/PDFs)
+            attachments_to_process = []
+            if msg.is_multipart():
+                for part in msg.walk():
+                    content_type = part.get_content_type()
+                    if content_type in ['image/jpeg', 'image/png', 'image/jpg', 'application/pdf']:
+                        attachment_data = part.get_payload(decode=True)
+                        attachments_to_process.append({
+                            'data': attachment_data,
+                            'type': content_type
+                        })
+            
+            # Process first attachment if available, otherwise use body
+            if attachments_to_process:
+                import base64
+                base64_content = base64.b64encode(attachments_to_process[0]['data']).decode('utf-8')
+                media_type = attachments_to_process[0]['type']
+            else:
+                # Use email body text directly
+                import base64
+                base64_content = base64.b64encode(body.encode('utf-8')).decode('utf-8')
+                media_type = 'text/plain'
+                
+        elif file.filename.lower().endswith('.msg'):
+            # For .msg files, we need extract-msg library
+            # Convert to text/extract attachments
+            try:
+                import extract_msg
+                msg = extract_msg.Message(file_content)
+                body = msg.body or ""
+                
+                # Check for attachments
+                attachments_to_process = []
+                for attachment in msg.attachments:
+                    if hasattr(attachment, 'data'):
+                        # Determine type from filename
+                        att_name = attachment.longFilename or attachment.shortFilename or ''
+                        if att_name.lower().endswith(('.jpg', '.jpeg', '.png')):
+                            attachments_to_process.append({
+                                'data': attachment.data,
+                                'type': 'image/jpeg'
+                            })
+                        elif att_name.lower().endswith('.pdf'):
+                            attachments_to_process.append({
+                                'data': attachment.data,
+                                'type': 'application/pdf'
+                            })
+                
+                # Process first attachment if available
+                if attachments_to_process:
+                    import base64
+                    base64_content = base64.b64encode(attachments_to_process[0]['data']).decode('utf-8')
+                    media_type = attachments_to_process[0]['type']
+                else:
+                    import base64
+                    base64_content = base64.b64encode(body.encode('utf-8')).decode('utf-8')
+                    media_type = 'text/plain'
+            except ImportError:
+                # Fallback if extract-msg not available
+                import base64
+                base64_content = base64.b64encode(file_content).decode('utf-8')
+                media_type = 'application/octet-stream'
+        else:
+            # Regular image/PDF file
+            import base64
+            base64_content = base64.b64encode(file_content).decode('utf-8')
+            
+            # Determine media type
+            media_type = file.content_type or 'image/jpeg'
+            if file.filename.lower().endswith('.pdf'):
+                media_type = 'application/pdf'
+            elif file.filename.lower().endswith('.png'):
+                media_type = 'image/png'
+            elif file.filename.lower().endswith(('.jpg', '.jpeg')):
+                media_type = 'image/jpeg'
+            elif file.filename.lower().endswith('.heic'):
+                media_type = 'image/heic'
         
         # Get LLM client
         from emergentintegrations import create_llm_client
