@@ -72,6 +72,46 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
 
   const removeMaterial = (index) => {
     const updated = materials.filter((_, i) => i !== index);
+
+
+  const searchMaterialPool = async (query, index) => {
+    if (!query || query.length < 2) {
+      setMaterialSuggestions([]);
+      setShowMaterialSuggestions(null);
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API}/materials/pool/search?q=${encodeURIComponent(query)}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setMaterialSuggestions(response.data);
+      setShowMaterialSuggestions(index);
+    } catch (error) {
+      console.error('Error searching material pool:', error);
+    }
+  };
+
+  const selectMaterialFromPool = (index, materialData) => {
+    const updated = [...materials];
+    updated[index] = {
+      ...updated[index],
+      material: materialData.material_name,
+      article_number: materialData.article_number,
+      price: materialData.price,
+      unit: materialData.unit || updated[index].unit
+    };
+    setMaterials(updated);
+    setShowMaterialSuggestions(null);
+    setMaterialSuggestions([]);
+  };
+
+  const handleMaterialNameChange = (index, value) => {
+    updateMaterial(index, 'material', value);
+    searchMaterialPool(value, index);
+  };
+
     setMaterials(updated);
   };
 
