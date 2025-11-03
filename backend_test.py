@@ -791,6 +791,17 @@ Customer
                 
             headers = {'Authorization': f'Bearer {self.auth_token}'}
             
+            # Clear all existing reports first
+            response = requests.get(f"{self.api_url}/orders", headers=headers, timeout=10)
+            if response.status_code == 200:
+                orders = response.json()
+                order = next((o for o in orders if o.get('id') == order_id), None)
+                if order:
+                    # Delete existing reports
+                    for report in order.get('reports', []):
+                        requests.delete(f"{self.api_url}/orders/{order_id}/reports/{report['id']}", 
+                                      headers=headers, timeout=10)
+            
             # First, set order to "offen" status
             requests.put(f"{self.api_url}/orders/{order_id}/status", 
                         params={"status": "offen"}, headers=headers, timeout=10)
@@ -799,12 +810,11 @@ Customer
             from datetime import datetime, timedelta
             future_date = (datetime.now() + timedelta(days=7)).strftime('%Y-%m-%d')
             
-            # Add a report with date and time (should trigger offen -> terminiert)
+            # Add a report with ONLY date and time (no work_performed) - should trigger offen -> terminiert
             report_data = {
                 "date": future_date,
-                "time": "09:00",
-                "work_performed": "",
-                "hours_spent": None
+                "time": "09:00"
+                # Explicitly not including work_performed or hours_spent
             }
             
             response = requests.post(f"{self.api_url}/orders/{order_id}/reports", 
@@ -815,17 +825,23 @@ Customer
                 return False
             
             # Check if status changed to "terminiert"
-            success, order_data = self.test_verify_order_with_reports(order_id)
-            if not success or not order_data:
-                self.log_test("Automatic Status Transitions", False, "Failed to get order data")
+            response = requests.get(f"{self.api_url}/orders", headers=headers, timeout=10)
+            if response.status_code != 200:
+                self.log_test("Automatic Status Transitions", False, "Failed to get order data after schedule")
+                return False
+            
+            orders = response.json()
+            order_data = next((o for o in orders if o.get('id') == order_id), None)
+            if not order_data:
+                self.log_test("Automatic Status Transitions", False, "Order not found after schedule")
                 return False
             
             status_after_schedule = order_data.get('status')
             
-            # Add work performed (should trigger terminiert -> in_bearbeitung)
+            # Now add work performed (should trigger terminiert -> in_bearbeitung)
             work_report_data = {
                 "date": future_date,
-                "time": "09:30",
+                "time": "10:00",
                 "work_performed": "Beginn der Arbeiten - Materialien vorbereitet",
                 "hours_spent": 0.5
             }
@@ -838,9 +854,15 @@ Customer
                 return False
             
             # Check final status
-            success, final_order_data = self.test_verify_order_with_reports(order_id)
-            if not success or not final_order_data:
+            response = requests.get(f"{self.api_url}/orders", headers=headers, timeout=10)
+            if response.status_code != 200:
                 self.log_test("Automatic Status Transitions", False, "Failed to get final order data")
+                return False
+            
+            orders = response.json()
+            final_order_data = next((o for o in orders if o.get('id') == order_id), None)
+            if not final_order_data:
+                self.log_test("Automatic Status Transitions", False, "Order not found in final check")
                 return False
             
             final_status = final_order_data.get('status')
@@ -848,6 +870,7 @@ Customer
             # Verify transitions
             success = (status_after_schedule == "terminiert" and final_status == "in_bearbeitung")
             details = f"Status progression: offen -> {status_after_schedule} -> {final_status}"
+            details += f" (Future date: {future_date})"
             
             if success:
                 details += " (Correct automatic transitions)"
