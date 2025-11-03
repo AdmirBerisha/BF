@@ -1246,6 +1246,153 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
         order={selectedOrder}
         onUpdate={handleRapportUpdate}
       />
+
+      {/* Manual Order Creation Dialog */}
+      <Dialog open={showManualOrderDialog} onOpenChange={setShowManualOrderDialog}>
+        <DialogContent className="manual-order-dialog">
+          <DialogHeader>
+            <DialogTitle>Auftrag manuell erstellen</DialogTitle>
+            <DialogDescription>
+              Erstellen Sie einen neuen Auftrag manuell. Geben Sie die Auftragsdetails ein.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleManualOrderSubmit} className="manual-order-form">
+            <div className="form-group">
+              <Label htmlFor="manual-client">Auftraggeber (Kunde) *</Label>
+              <div className="autocomplete-wrapper">
+                <Input
+                  id="manual-client"
+                  value={manualOrderData.client}
+                  onChange={(e) => handleClientInputChange(e.target.value)}
+                  required
+                  placeholder="Kunde eingeben..."
+                />
+                {showCustomerSuggestions && customerSuggestions.length > 0 && (
+                  <div className="autocomplete-suggestions">
+                    {customerSuggestions.map((customer) => (
+                      <div
+                        key={customer.id}
+                        className="autocomplete-item"
+                        onClick={() => selectCustomer(customer.name)}
+                      >
+                        {customer.name}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+            
+            <div className="form-row">
+              <div className="form-group">
+                <Label htmlFor="manual-property">Liegenschaft</Label>
+                <Input
+                  id="manual-property"
+                  value={manualOrderData.property_name}
+                  onChange={(e) => setManualOrderData({ ...manualOrderData, property_name: e.target.value })}
+                  placeholder="Liegenschaft..."
+                />
+              </div>
+              <div className="form-group">
+                <Label htmlFor="manual-location">Ort</Label>
+                <Input
+                  id="manual-location"
+                  value={manualOrderData.location}
+                  onChange={(e) => setManualOrderData({ ...manualOrderData, location: e.target.value })}
+                  placeholder="Ort..."
+                />
+              </div>
+            </div>
+
+            <div className="form-row">
+              <div className="form-group">
+                <Label htmlFor="manual-object">Objekt</Label>
+                <Input
+                  id="manual-object"
+                  value={manualOrderData.object_info}
+                  onChange={(e) => setManualOrderData({ ...manualOrderData, object_info: e.target.value })}
+                  placeholder="Objekt..."
+                />
+              </div>
+              <div className="form-group">
+                <Label htmlFor="manual-contact">Kontaktperson</Label>
+                <Input
+                  id="manual-contact"
+                  value={manualOrderData.contact_person}
+                  onChange={(e) => setManualOrderData({ ...manualOrderData, contact_person: e.target.value })}
+                  placeholder="Kontaktperson..."
+                />
+              </div>
+            </div>
+
+            <div className="form-group">
+              <Label htmlFor="manual-job">Auftragsbeschreibung</Label>
+              <textarea
+                id="manual-job"
+                value={manualOrderData.job_description}
+                onChange={(e) => setManualOrderData({ ...manualOrderData, job_description: e.target.value })}
+                placeholder="Beschreibung..."
+                rows={3}
+                className="textarea-input"
+              />
+            </div>
+
+            <div className="form-group">
+              <Label htmlFor="manual-billing">Rechnungsadresse</Label>
+              <textarea
+                id="manual-billing"
+                value={manualOrderData.billing_address}
+                onChange={(e) => setManualOrderData({ ...manualOrderData, billing_address: e.target.value })}
+                placeholder="Rechnungsadresse..."
+                rows={2}
+                className="textarea-input"
+              />
+            </div>
+
+            <div className="form-row">
+              <div className="form-group">
+                <Label htmlFor="manual-total">Kostendach</Label>
+                <Input
+                  id="manual-total"
+                  value={manualOrderData.total_amount}
+                  onChange={(e) => setManualOrderData({ ...manualOrderData, total_amount: e.target.value })}
+                  placeholder="z.B. CHF 5'000"
+                />
+              </div>
+              <div className="form-group">
+                <Label htmlFor="manual-order-num">Externe Auftragsnummer</Label>
+                <Input
+                  id="manual-order-num"
+                  value={manualOrderData.order_number}
+                  onChange={(e) => setManualOrderData({ ...manualOrderData, order_number: e.target.value })}
+                  placeholder="Auftragsnummer..."
+                />
+              </div>
+            </div>
+
+            <div className="form-group">
+              <Label htmlFor="manual-remarks">Bemerkungen</Label>
+              <textarea
+                id="manual-remarks"
+                value={manualOrderData.remarks}
+                onChange={(e) => setManualOrderData({ ...manualOrderData, remarks: e.target.value })}
+                placeholder="Bemerkungen..."
+                rows={2}
+                className="textarea-input"
+              />
+            </div>
+
+            <div className="form-actions">
+              <Button type="button" variant="outline" onClick={() => setShowManualOrderDialog(false)}>
+                Abbrechen
+              </Button>
+              <Button type="submit">
+                Auftrag erstellen
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
