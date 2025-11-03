@@ -656,6 +656,70 @@ async def restore_order(order_id: str, current_user: User = Depends(get_current_
             {"$set": {
                 "archived": False,
                 "archived_at": None
+
+@api_router.patch("/orders/{order_id}/field")
+async def update_order_field(
+    order_id: str,
+    field_name: str,
+    field_value: str,
+    current_user: User = Depends(get_current_user)
+):
+    """Update a single field of an order"""
+    try:
+        # Allowed fields to update
+        allowed_fields = [
+            "client", "property_name", "location", "object_info",
+            "contact_person", "job_description", "billing_address",
+            "total_amount", "order_number", "remarks"
+        ]
+        
+        if field_name not in allowed_fields:
+            raise HTTPException(status_code=400, detail=f"Field '{field_name}' cannot be updated")
+        
+        # Update the field
+        result = await db.orders.update_one(
+            {"id": order_id},
+            {"$set": {field_name: field_value}}
+        )
+        
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Order not found")
+        
+        # If client field is updated, also update/create customer
+        if field_name == "client" and field_value:
+            existing_customer = await db.customers.find_one(
+                {"name": {"$regex": f"^{field_value}$", "$options": "i"}},
+                {"_id": 0}
+            )
+            if not existing_customer:
+                # Create new customer
+                new_customer = Customer(name=field_value)
+                customer_dict = new_customer.model_dump()
+                customer_dict['created_at'] = customer_dict['created_at'].isoformat()
+                customer_dict['updated_at'] = customer_dict['updated_at'].isoformat()
+                await db.customers.insert_one(customer_dict)
+                
+                # Update order with customer_id
+                await db.orders.update_one(
+                    {"id": order_id},
+                    {"$set": {"customer_id": new_customer.id}}
+                )
+                logging.info(f"Created new customer: {field_value}")
+            else:
+                # Update order with existing customer_id
+                await db.orders.update_one(
+                    {"id": order_id},
+                    {"$set": {"customer_id": existing_customer['id']}}
+                )
+        
+        return {"message": "Field updated successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error updating order field: {e}")
+        raise HTTPException(status_code=500, detail=f"Error updating field: {str(e)}")
+
+
             }}
         )
         if result.matched_count == 0:
