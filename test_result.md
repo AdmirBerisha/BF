@@ -257,13 +257,11 @@ metadata:
 
 test_plan:
   current_focus:
-    - "PDF generation with rapport data"
     - "Status badge display"
     - "Rapport button integration"
     - "Rapport dialog functionality"
-    - "Automatic status transitions"
   stuck_tasks: []
-  test_all: true
+  test_all: false
   test_priority: "high_first"
 
 agent_communication:
