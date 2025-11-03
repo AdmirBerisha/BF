@@ -536,6 +536,462 @@ Customer
             self.log_test("Delete Non-existent Order", False, str(e))
             return False
 
+    # ===== STATUS AND RAPPORT SYSTEM TESTS =====
+    
+    def test_add_report_to_order(self, order_id):
+        """Test adding a rapport entry to an order"""
+        try:
+            if not self.auth_token:
+                self.log_test("Add Report to Order", False, "No auth token available")
+                return False, None
+                
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            report_data = {
+                "date": "2024-01-15",
+                "time": "14:30",
+                "work_performed": "Reparatur der Wasserleitungen im Badezimmer durchgeführt",
+                "hours_spent": 3.5
+            }
+            
+            response = requests.post(f"{self.api_url}/orders/{order_id}/reports", 
+                                   json=report_data, headers=headers, timeout=10)
+            
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            report_id = None
+            
+            if success:
+                result = response.json()
+                report_id = result.get('report_id')
+                details += f", Report ID: {report_id}, Message: {result.get('message', 'N/A')}"
+            else:
+                try:
+                    error_detail = response.json().get('detail', 'No detail')
+                    details += f", Error: {error_detail}"
+                except:
+                    details += f", Raw response: {response.text[:200]}"
+            
+            self.log_test("Add Report to Order", success, details)
+            return success, report_id
+        except Exception as e:
+            self.log_test("Add Report to Order", False, str(e))
+            return False, None
+
+    def test_update_report(self, order_id, report_id):
+        """Test updating a rapport entry"""
+        try:
+            if not self.auth_token:
+                self.log_test("Update Report", False, "No auth token available")
+                return False
+                
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            updated_report_data = {
+                "date": "2024-01-15",
+                "time": "15:00",
+                "work_performed": "Reparatur der Wasserleitungen im Badezimmer abgeschlossen und getestet",
+                "hours_spent": 4.0
+            }
+            
+            response = requests.put(f"{self.api_url}/orders/{order_id}/reports/{report_id}", 
+                                  json=updated_report_data, headers=headers, timeout=10)
+            
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            
+            if success:
+                result = response.json()
+                details += f", Message: {result.get('message', 'N/A')}"
+            else:
+                try:
+                    error_detail = response.json().get('detail', 'No detail')
+                    details += f", Error: {error_detail}"
+                except:
+                    details += f", Raw response: {response.text[:200]}"
+            
+            self.log_test("Update Report", success, details)
+            return success
+        except Exception as e:
+            self.log_test("Update Report", False, str(e))
+            return False
+
+    def test_add_material_to_order(self, order_id):
+        """Test adding material to an order"""
+        try:
+            if not self.auth_token:
+                self.log_test("Add Material to Order", False, "No auth token available")
+                return False, None
+                
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            material_data = {
+                "material": "Kupferrohr 15mm",
+                "quantity": 5.0,
+                "unit": "Meter"
+            }
+            
+            response = requests.post(f"{self.api_url}/orders/{order_id}/materials", 
+                                   json=material_data, headers=headers, timeout=10)
+            
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            material_id = None
+            
+            if success:
+                result = response.json()
+                material_id = result.get('material_id')
+                details += f", Material ID: {material_id}, Message: {result.get('message', 'N/A')}"
+            else:
+                try:
+                    error_detail = response.json().get('detail', 'No detail')
+                    details += f", Error: {error_detail}"
+                except:
+                    details += f", Raw response: {response.text[:200]}"
+            
+            self.log_test("Add Material to Order", success, details)
+            return success, material_id
+        except Exception as e:
+            self.log_test("Add Material to Order", False, str(e))
+            return False, None
+
+    def test_update_material(self, order_id, material_id):
+        """Test updating material"""
+        try:
+            if not self.auth_token:
+                self.log_test("Update Material", False, "No auth token available")
+                return False
+                
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            updated_material_data = {
+                "material": "Kupferrohr 15mm (verstärkt)",
+                "quantity": 6.0,
+                "unit": "Meter"
+            }
+            
+            response = requests.put(f"{self.api_url}/orders/{order_id}/materials/{material_id}", 
+                                  json=updated_material_data, headers=headers, timeout=10)
+            
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            
+            if success:
+                result = response.json()
+                details += f", Message: {result.get('message', 'N/A')}"
+            else:
+                try:
+                    error_detail = response.json().get('detail', 'No detail')
+                    details += f", Error: {error_detail}"
+                except:
+                    details += f", Raw response: {response.text[:200]}"
+            
+            self.log_test("Update Material", success, details)
+            return success
+        except Exception as e:
+            self.log_test("Update Material", False, str(e))
+            return False
+
+    def test_update_order_status(self, order_id, status):
+        """Test updating order status"""
+        try:
+            if not self.auth_token:
+                self.log_test(f"Update Order Status to {status}", False, "No auth token available")
+                return False
+                
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            response = requests.put(f"{self.api_url}/orders/{order_id}/status", 
+                                  params={"status": status}, headers=headers, timeout=10)
+            
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            
+            if success:
+                result = response.json()
+                details += f", Message: {result.get('message', 'N/A')}"
+            else:
+                try:
+                    error_detail = response.json().get('detail', 'No detail')
+                    details += f", Error: {error_detail}"
+                except:
+                    details += f", Raw response: {response.text[:200]}"
+            
+            self.log_test(f"Update Order Status to {status}", success, details)
+            return success
+        except Exception as e:
+            self.log_test(f"Update Order Status to {status}", False, str(e))
+            return False
+
+    def test_invalid_status_update(self, order_id):
+        """Test updating order status with invalid value"""
+        try:
+            if not self.auth_token:
+                self.log_test("Invalid Status Update", False, "No auth token available")
+                return False
+                
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            response = requests.put(f"{self.api_url}/orders/{order_id}/status", 
+                                  params={"status": "invalid_status"}, headers=headers, timeout=10)
+            
+            success = response.status_code == 400
+            details = f"Status: {response.status_code}"
+            
+            if success:
+                details += ", Correctly rejected invalid status"
+            else:
+                details += ", Should have returned 400 for invalid status"
+            
+            self.log_test("Invalid Status Update", success, details)
+            return success
+        except Exception as e:
+            self.log_test("Invalid Status Update", False, str(e))
+            return False
+
+    def test_verify_order_with_reports(self, order_id):
+        """Test getting order to verify reports and materials were added"""
+        try:
+            if not self.auth_token:
+                self.log_test("Verify Order with Reports", False, "No auth token available")
+                return False, None
+                
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            response = requests.get(f"{self.api_url}/orders", headers=headers, timeout=10)
+            
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            order_data = None
+            
+            if success:
+                orders = response.json()
+                # Find our specific order
+                order_data = next((order for order in orders if order.get('id') == order_id), None)
+                if order_data:
+                    reports_count = len(order_data.get('reports', []))
+                    materials_count = len(order_data.get('materials', []))
+                    current_status = order_data.get('status', 'unknown')
+                    details += f", Reports: {reports_count}, Materials: {materials_count}, Status: {current_status}"
+                else:
+                    details += ", Order not found in response"
+                    success = False
+            else:
+                try:
+                    error_detail = response.json().get('detail', 'No detail')
+                    details += f", Error: {error_detail}"
+                except:
+                    details += f", Raw response: {response.text[:200]}"
+            
+            self.log_test("Verify Order with Reports", success, details)
+            return success, order_data
+        except Exception as e:
+            self.log_test("Verify Order with Reports", False, str(e))
+            return False, None
+
+    def test_automatic_status_transitions(self, order_id):
+        """Test automatic status transitions based on rapport data"""
+        try:
+            if not self.auth_token:
+                self.log_test("Automatic Status Transitions", False, "No auth token available")
+                return False
+                
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            
+            # First, set order to "offen" status
+            requests.put(f"{self.api_url}/orders/{order_id}/status", 
+                        params={"status": "offen"}, headers=headers, timeout=10)
+            
+            # Add a report with date and time (should trigger offen -> terminiert)
+            report_data = {
+                "date": "2024-01-20",
+                "time": "09:00",
+                "work_performed": "",
+                "hours_spent": None
+            }
+            
+            response = requests.post(f"{self.api_url}/orders/{order_id}/reports", 
+                                   json=report_data, headers=headers, timeout=10)
+            
+            if response.status_code != 200:
+                self.log_test("Automatic Status Transitions", False, "Failed to add scheduled report")
+                return False
+            
+            # Check if status changed to "terminiert"
+            success, order_data = self.test_verify_order_with_reports(order_id)
+            if not success or not order_data:
+                self.log_test("Automatic Status Transitions", False, "Failed to get order data")
+                return False
+            
+            status_after_schedule = order_data.get('status')
+            
+            # Add work performed (should trigger terminiert -> in_bearbeitung)
+            work_report_data = {
+                "date": "2024-01-20",
+                "time": "09:30",
+                "work_performed": "Beginn der Arbeiten - Materialien vorbereitet",
+                "hours_spent": 0.5
+            }
+            
+            response = requests.post(f"{self.api_url}/orders/{order_id}/reports", 
+                                   json=work_report_data, headers=headers, timeout=10)
+            
+            if response.status_code != 200:
+                self.log_test("Automatic Status Transitions", False, "Failed to add work report")
+                return False
+            
+            # Check final status
+            success, final_order_data = self.test_verify_order_with_reports(order_id)
+            if not success or not final_order_data:
+                self.log_test("Automatic Status Transitions", False, "Failed to get final order data")
+                return False
+            
+            final_status = final_order_data.get('status')
+            
+            # Verify transitions
+            success = (status_after_schedule == "terminiert" and final_status == "in_bearbeitung")
+            details = f"Status progression: offen -> {status_after_schedule} -> {final_status}"
+            
+            if success:
+                details += " (Correct automatic transitions)"
+            else:
+                details += " (Incorrect transitions)"
+            
+            self.log_test("Automatic Status Transitions", success, details)
+            return success
+        except Exception as e:
+            self.log_test("Automatic Status Transitions", False, str(e))
+            return False
+
+    def test_pdf_generation_with_rapport(self, order_id):
+        """Test PDF generation for order with rapport data"""
+        try:
+            if not self.auth_token:
+                self.log_test("PDF Generation with Rapport", False, "No auth token available")
+                return False
+                
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            response = requests.get(f"{self.api_url}/orders/{order_id}/pdf", 
+                                  headers=headers, timeout=30)
+            
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            
+            if success:
+                content_type = response.headers.get('content-type', '')
+                content_length = len(response.content)
+                details += f", Content-Type: {content_type}, Size: {content_length} bytes"
+                
+                # Verify it's actually a PDF
+                if content_type == 'application/pdf' and response.content.startswith(b'%PDF'):
+                    details += ", Valid PDF content"
+                else:
+                    success = False
+                    details += ", Invalid PDF content"
+            else:
+                try:
+                    error_detail = response.json().get('detail', 'No detail')
+                    details += f", Error: {error_detail}"
+                except:
+                    details += f", Raw response: {response.text[:200]}"
+            
+            self.log_test("PDF Generation with Rapport", success, details)
+            return success
+        except Exception as e:
+            self.log_test("PDF Generation with Rapport", False, str(e))
+            return False
+
+    def test_pdf_generation_without_rapport(self, order_id):
+        """Test PDF generation for order without rapport data"""
+        try:
+            if not self.auth_token:
+                self.log_test("PDF Generation without Rapport", False, "No auth token available")
+                return False
+                
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            response = requests.get(f"{self.api_url}/orders/{order_id}/pdf", 
+                                  headers=headers, timeout=30)
+            
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            
+            if success:
+                content_type = response.headers.get('content-type', '')
+                content_length = len(response.content)
+                details += f", Content-Type: {content_type}, Size: {content_length} bytes"
+                
+                # Verify it's actually a PDF
+                if content_type == 'application/pdf' and response.content.startswith(b'%PDF'):
+                    details += ", Valid PDF content (empty template)"
+                else:
+                    success = False
+                    details += ", Invalid PDF content"
+            else:
+                try:
+                    error_detail = response.json().get('detail', 'No detail')
+                    details += f", Error: {error_detail}"
+                except:
+                    details += f", Raw response: {response.text[:200]}"
+            
+            self.log_test("PDF Generation without Rapport", success, details)
+            return success
+        except Exception as e:
+            self.log_test("PDF Generation without Rapport", False, str(e))
+            return False
+
+    def test_delete_report(self, order_id, report_id):
+        """Test deleting a rapport entry"""
+        try:
+            if not self.auth_token:
+                self.log_test("Delete Report", False, "No auth token available")
+                return False
+                
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            response = requests.delete(f"{self.api_url}/orders/{order_id}/reports/{report_id}", 
+                                     headers=headers, timeout=10)
+            
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            
+            if success:
+                result = response.json()
+                details += f", Message: {result.get('message', 'N/A')}"
+            else:
+                try:
+                    error_detail = response.json().get('detail', 'No detail')
+                    details += f", Error: {error_detail}"
+                except:
+                    details += f", Raw response: {response.text[:200]}"
+            
+            self.log_test("Delete Report", success, details)
+            return success
+        except Exception as e:
+            self.log_test("Delete Report", False, str(e))
+            return False
+
+    def test_delete_material(self, order_id, material_id):
+        """Test deleting material"""
+        try:
+            if not self.auth_token:
+                self.log_test("Delete Material", False, "No auth token available")
+                return False
+                
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            response = requests.delete(f"{self.api_url}/orders/{order_id}/materials/{material_id}", 
+                                     headers=headers, timeout=10)
+            
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            
+            if success:
+                result = response.json()
+                details += f", Message: {result.get('message', 'N/A')}"
+            else:
+                try:
+                    error_detail = response.json().get('detail', 'No detail')
+                    details += f", Error: {error_detail}"
+                except:
+                    details += f", Raw response: {response.text[:200]}"
+            
+            self.log_test("Delete Material", success, details)
+            return success
+        except Exception as e:
+            self.log_test("Delete Material", False, str(e))
+            return False
+
     def run_all_tests(self):
         """Run all API tests"""
         print(f"🚀 Starting API tests for {self.base_url}")
