@@ -136,6 +136,7 @@ class OrderCreate(BaseModel):
     total_amount: Optional[str] = None
     order_number: Optional[str] = None
     remarks: Optional[str] = None
+    internal_notes: Optional[str] = None
     filename: Optional[str] = None
 
 class Supplier(BaseModel):
