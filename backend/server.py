@@ -1182,30 +1182,44 @@ WICHTIG:
 - Menge als Dezimalzahl (z.B. 2.5)
 - Preise mit genau 2 Dezimalstellen"""
 
-        # Call LLM with vision capability
-        response = client.messages.create(
-            model=os.environ.get('LLM_MODEL', 'gpt-4o'),
-            messages=[
-                {
-                    "role": "user",
-                    "content": [
-                        {
-                            "type": "image",
-                            "source": {
-                                "type": "base64",
-                                "media_type": media_type,
-                                "data": base64_content
+        # Call LLM - different approach for text vs. image
+        if media_type == 'text/plain':
+            # For email body text, use text-only prompt
+            response = client.messages.create(
+                model=os.environ.get('LLM_MODEL', 'gpt-4o'),
+                messages=[
+                    {
+                        "role": "user",
+                        "content": f"{prompt}\n\nE-Mail-Text:\n{base64_content}"
+                    }
+                ],
+                max_tokens=2000
+            )
+        else:
+            # For images/PDFs, use vision capability
+            response = client.messages.create(
+                model=os.environ.get('LLM_MODEL', 'gpt-4o'),
+                messages=[
+                    {
+                        "role": "user",
+                        "content": [
+                            {
+                                "type": "image",
+                                "source": {
+                                    "type": "base64",
+                                    "media_type": media_type,
+                                    "data": base64_content
+                                }
+                            },
+                            {
+                                "type": "text",
+                                "text": prompt
                             }
-                        },
-                        {
-                            "type": "text",
-                            "text": prompt
-                        }
-                    ]
-                }
-            ],
-            max_tokens=2000
-        )
+                        ]
+                    }
+                ],
+                max_tokens=2000
+            )
         
         # Parse LLM response
         response_text = response.content[0].text.strip()
