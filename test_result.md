@@ -101,3 +101,156 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+user_problem_statement: |
+  User requested implementation of a Status and Rapport System for CraftAid order management application with:
+  1. Status tracking (Offen, Terminiert, In Bearbeitung, Erledigt) with visual indicators
+  2. Automatic status transitions based on rapport data entry
+  3. Mobile-optimized Rapport Dialog showing order context
+  4. Multiple rapport entries per order with date, time, work performed, hours
+  5. Global material list for entire order
+  6. PDF generation to include rapport data when available
+  7. Highlighted "Rapport bearbeiten" button in order detail view
+
+backend:
+  - task: "PDF generation with rapport data"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Updated PDF generation function (lines 688-850) to populate rapport section with actual reports and materials data when available. If no data exists, shows empty template. Reports show date/time/work/hours, materials show name/quantity/unit."
+
+  - task: "Status update endpoint"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Endpoint already exists at /api/orders/{order_id}/status (line 928). Accepts status parameter and validates against allowed statuses."
+
+  - task: "Automatic status transition logic"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Function update_order_status() exists (line 951). Implements: Offen->Terminiert when date+time set, Terminiert/Offen->In Bearbeitung when work data entered or date is today/past. Erledigt is manual only."
+
+  - task: "Reports CRUD endpoints"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Endpoints exist: POST /api/orders/{order_id}/reports (line 797), PUT /api/orders/{order_id}/reports/{report_id} (line 823), DELETE /api/orders/{order_id}/reports/{report_id} (line 848)"
+
+  - task: "Materials CRUD endpoints"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Endpoints exist: POST /api/orders/{order_id}/materials (line 867), PUT /api/orders/{order_id}/materials/{material_id} (line 888), DELETE /api/orders/{order_id}/materials/{material_id} (line 909)"
+
+frontend:
+  - task: "RapportDialog component"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/components/RapportDialog.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Component complete with order context display, multiple rapport entries, material management, and save functionality. Shows Liegenschaft, Objekt, Kontaktperson, Auftragsbeschreibung at top."
+
+  - task: "Status badge display"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Added status badge in order details (line 819) with color-coded display (Offen-red, Terminiert-orange, In Bearbeitung-yellow, Erledigt-green). Includes manual 'Als erledigt markieren' button when status is 'in_bearbeitung'."
+
+  - task: "Rapport button integration"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Added highlighted 'Rapport bearbeiten' button (line 833) in expanded order detail view. Opens RapportDialog when clicked. RapportDialog component imported and integrated (line 912)."
+
+  - task: "Status and rapport CSS styling"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/App.css"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Added comprehensive CSS for status badges (lines 587-627), rapport button (lines 630-665), and rapport dialog (lines 668-760). Includes mobile-responsive styles."
+
+  - task: "Status update functions"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Added updateOrderStatus() function (line 405), getStatusInfo() helper (line 419), openRapportDialog() and handleRapportUpdate() functions (lines 391-398)."
+
+metadata:
+  created_by: "main_agent"
+  version: "1.0"
+  test_sequence: 0
+  run_ui: false
+
+test_plan:
+  current_focus:
+    - "PDF generation with rapport data"
+    - "Status badge display"
+    - "Rapport button integration"
+    - "Rapport dialog functionality"
+    - "Automatic status transitions"
+  stuck_tasks: []
+  test_all: true
+  test_priority: "high_first"
+
+agent_communication:
+  - agent: "main"
+    message: "Completed implementation of Status and Rapport System. Backend: Updated PDF generation to include rapport data when available. Frontend: Integrated RapportDialog component, added status badges with colors/icons, implemented highlighted Rapport button in detail view, added CSS styling for all new elements. All existing API endpoints for reports/materials/status were already in place. Services restarted successfully. Ready for backend testing."
