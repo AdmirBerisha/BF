@@ -203,6 +203,9 @@ frontend:
       - working: "NA"
         agent: "main"
         comment: "Component complete with order context display, multiple rapport entries, material management, and save functionality. Shows Liegenschaft, Objekt, Kontaktperson, Auftragsbeschreibung at top."
+      - working: "NA"
+        agent: "main"
+        comment: "UPDATED: Added required field validation (lines 161-197). Datum and Uhrzeit marked as required (*). Ausgeführte Arbeiten and Stundenaufwand fields are disabled until date AND time are filled. Added placeholder text for disabled fields."
 
   - task: "Status badge display"
     implemented: true
