@@ -317,10 +317,24 @@ function App() {
   const restoreOrder = async (orderId) => {
     try {
       const token = localStorage.getItem('token');
-      await axios.post(`${API}/orders/${orderId}/restore`, {}, {
+      const response = await axios.post(`${API}/orders/${orderId}/restore`, {}, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      toast.success('Auftrag wiederhergestellt');
+      
+      const newStatus = response.data.new_status;
+      const statusText = {
+        'offen': 'Offen',
+        'terminiert': 'Terminiert',
+        'in_bearbeitung': 'In Bearbeitung'
+      }[newStatus] || newStatus;
+      
+      toast.success(`Auftrag wiederhergestellt (Status: ${statusText})`);
+      
+      // Switch to active view if not already there
+      if (currentView !== 'active') {
+        setCurrentView('active');
+      }
+      
       await fetchOrders();
     } catch (error) {
       console.error('Error restoring order:', error);
