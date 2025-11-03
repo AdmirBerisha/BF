@@ -668,7 +668,6 @@ async def restore_order(order_id: str, current_user: User = Depends(get_current_
             
             if has_work:
                 # If there's work performed, check if the date is today or past
-                from datetime import date
                 today = date.today()
                 for report in reports:
                     report_date = report.get('date')
