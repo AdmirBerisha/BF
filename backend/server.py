@@ -649,18 +649,61 @@ async def delete_order(order_id: str, current_user: User = Depends(get_current_u
 
 @api_router.post("/orders/{order_id}/restore")
 async def restore_order(order_id: str, current_user: User = Depends(get_current_user)):
-    """Restore an archived order"""
+    """Restore an archived order and recalculate status based on existing data"""
     try:
+        # First, get the order to check its current data
+        order = await db.orders.find_one({"id": order_id}, {"_id": 0})
+        if not order:
+            raise HTTPException(status_code=404, detail="Order not found")
+        
+        # Determine the correct status based on existing rapport data
+        reports = order.get('reports', [])
+        new_status = 'offen'  # Default status
+        
+        if reports:
+            # Check if any report has date and time set
+            has_date_time = any(r.get('date') and r.get('time') for r in reports)
+            # Check if any report has work performed
+            has_work = any(r.get('work_performed') for r in reports)
+            
+            if has_work:
+                # If there's work performed, check if the date is today or past
+                from datetime import date
+                today = date.today()
+                for report in reports:
+                    report_date = report.get('date')
+                    if report_date:
+                        try:
+                            # Parse date string (format: YYYY-MM-DD)
+                            report_date_obj = datetime.strptime(report_date, '%Y-%m-%d').date()
+                            if report_date_obj <= today:
+                                new_status = 'in_bearbeitung'
+                                break
+                        except:
+                            pass
+                
+                # If no past/today date found but work exists, still set to in_bearbeitung
+                if new_status == 'offen' and has_work:
+                    new_status = 'in_bearbeitung'
+            elif has_date_time:
+                # If date and time are set but no work yet, set to terminiert
+                new_status = 'terminiert'
+        
+        # Restore the order with the new status
         result = await db.orders.update_one(
             {"id": order_id},
             {"$set": {
                 "archived": False,
-                "archived_at": None
+                "archived_at": None,
+                "status": new_status
             }}
         )
+        
         if result.matched_count == 0:
             raise HTTPException(status_code=404, detail="Order not found")
-        return {"message": "Order restored successfully"}
+        
+        logging.info(f"Order {order_id} restored with status: {new_status}")
+        return {"message": "Order restored successfully", "new_status": new_status}
     except HTTPException:
         raise
     except Exception as e:
