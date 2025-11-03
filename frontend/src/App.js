@@ -1047,7 +1047,32 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                             </div>
                             <div className="detail-item">
                               <span className="detail-label">Externe Auftragsnummer</span>
-                              <span className="detail-value" data-testid="order-number">{order.order_number || 'N/A'}</span>
+                              {editingField?.orderId === order.id && editingField?.field === 'order_number' ? (
+                                <div className="field-edit-wrapper">
+                                  <Input
+                                    value={editingField.value}
+                                    onChange={(e) => setEditingField({...editingField, value: e.target.value})}
+                                    className="field-edit-input"
+                                  />
+                                  <Button size="sm" onClick={saveFieldEdit} className="field-save-btn">
+                                    <CheckCircle size={14} />
+                                  </Button>
+                                  <Button size="sm" variant="ghost" onClick={cancelEditingField} className="field-cancel-btn">
+                                    ×
+                                  </Button>
+                                </div>
+                              ) : (
+                                <div className="detail-value-with-edit">
+                                  <span className="detail-value" data-testid="order-number">{order.order_number || 'N/A'}</span>
+                                  {order.status !== 'verrechnet' && (
+                                    <Edit
+                                      size={14}
+                                      className="field-edit-icon"
+                                      onClick={() => startEditingField(order.id, 'order_number', order.order_number)}
+                                    />
+                                  )}
+                                </div>
+                              )}
                             </div>
                             <div className="detail-item">
                               <span className="detail-label">Auftraggeber</span>
