@@ -404,15 +404,23 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
                 <Input
                   type="number"
                   step="0.01"
-                  placeholder="Preis (CHF)"
+                  placeholder="Preis/Stk"
                   value={material.price || ''}
                   onChange={(e) => updateMaterial(index, 'price', e.target.value)}
+                />
+                <Input
+                  type="text"
+                  placeholder="Total"
+                  value={total}
+                  readOnly
+                  className="total-field"
                 />
                 <Button variant="ghost" size="sm" onClick={() => removeMaterial(index)}>
                   <Trash2 size={14} />
                 </Button>
               </div>
-            ))}
+              );
+            })}
             
             {materials.length === 0 && (
               <div className="empty-message">Kein Material erfasst</div>
