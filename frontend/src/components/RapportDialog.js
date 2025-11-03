@@ -159,19 +159,21 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
                 </div>
                 <div className="report-fields">
                   <div className="field-group">
-                    <Label>Datum</Label>
+                    <Label>Datum <span className="required-star">*</span></Label>
                     <Input
                       type="date"
                       value={report.date || ''}
                       onChange={(e) => updateReport(index, 'date', e.target.value)}
+                      required
                     />
                   </div>
                   <div className="field-group">
-                    <Label>Uhrzeit</Label>
+                    <Label>Uhrzeit <span className="required-star">*</span></Label>
                     <Input
                       type="time"
                       value={report.time || ''}
                       onChange={(e) => updateReport(index, 'time', e.target.value)}
+                      required
                     />
                   </div>
                   <div className="field-group full-width">
@@ -180,6 +182,8 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
                       value={report.work_performed || ''}
                       onChange={(e) => updateReport(index, 'work_performed', e.target.value)}
                       rows={3}
+                      disabled={!report.date || !report.time}
+                      placeholder={!report.date || !report.time ? "Bitte zuerst Datum und Uhrzeit eingeben" : ""}
                     />
                   </div>
                   <div className="field-group">
@@ -190,6 +194,7 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
                       value={report.hours_spent || ''}
                       onChange={(e) => updateReport(index, 'hours_spent', e.target.value)}
                       placeholder="z.B. 2.5"
+                      disabled={!report.date || !report.time}
                     />
                   </div>
                 </div>
