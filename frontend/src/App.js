@@ -1051,23 +1051,138 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                             </div>
                             <div className="detail-item">
                               <span className="detail-label">Auftraggeber</span>
-                              <span className="detail-value" data-testid="client-detail">{order.client || 'N/A'}</span>
+                              {editingField?.orderId === order.id && editingField?.field === 'client' ? (
+                                <div className="field-edit-wrapper">
+                                  <Input
+                                    value={editingField.value}
+                                    onChange={(e) => setEditingField({...editingField, value: e.target.value})}
+                                    className="field-edit-input"
+                                  />
+                                  <Button size="sm" onClick={saveFieldEdit} className="field-save-btn">
+                                    <CheckCircle size={14} />
+                                  </Button>
+                                  <Button size="sm" variant="ghost" onClick={cancelEditingField} className="field-cancel-btn">
+                                    ×
+                                  </Button>
+                                </div>
+                              ) : (
+                                <div className="detail-value-with-edit">
+                                  <span className="detail-value" data-testid="client-detail">{order.client || 'N/A'}</span>
+                                  <Edit
+                                    size={14}
+                                    className="field-edit-icon"
+                                    onClick={() => startEditingField(order.id, 'client', order.client)}
+                                  />
+                                </div>
+                              )}
                             </div>
                             <div className="detail-item">
                               <span className="detail-label">Liegenschaft</span>
-                              <span className="detail-value" data-testid="property-name-detail">{order.property_name || 'N/A'}</span>
+                              {editingField?.orderId === order.id && editingField?.field === 'property_name' ? (
+                                <div className="field-edit-wrapper">
+                                  <Input
+                                    value={editingField.value}
+                                    onChange={(e) => setEditingField({...editingField, value: e.target.value})}
+                                    className="field-edit-input"
+                                  />
+                                  <Button size="sm" onClick={saveFieldEdit} className="field-save-btn">
+                                    <CheckCircle size={14} />
+                                  </Button>
+                                  <Button size="sm" variant="ghost" onClick={cancelEditingField} className="field-cancel-btn">
+                                    ×
+                                  </Button>
+                                </div>
+                              ) : (
+                                <div className="detail-value-with-edit">
+                                  <span className="detail-value" data-testid="property-name-detail">{order.property_name || 'N/A'}</span>
+                                  <Edit
+                                    size={14}
+                                    className="field-edit-icon"
+                                    onClick={() => startEditingField(order.id, 'property_name', order.property_name)}
+                                  />
+                                </div>
+                              )}
                             </div>
                             <div className="detail-item">
                               <span className="detail-label">Ort</span>
-                              <span className="detail-value" data-testid="location">{order.location || 'N/A'}</span>
+                              {editingField?.orderId === order.id && editingField?.field === 'location' ? (
+                                <div className="field-edit-wrapper">
+                                  <Input
+                                    value={editingField.value}
+                                    onChange={(e) => setEditingField({...editingField, value: e.target.value})}
+                                    className="field-edit-input"
+                                  />
+                                  <Button size="sm" onClick={saveFieldEdit} className="field-save-btn">
+                                    <CheckCircle size={14} />
+                                  </Button>
+                                  <Button size="sm" variant="ghost" onClick={cancelEditingField} className="field-cancel-btn">
+                                    ×
+                                  </Button>
+                                </div>
+                              ) : (
+                                <div className="detail-value-with-edit">
+                                  <span className="detail-value" data-testid="location">{order.location || 'N/A'}</span>
+                                  <Edit
+                                    size={14}
+                                    className="field-edit-icon"
+                                    onClick={() => startEditingField(order.id, 'location', order.location)}
+                                  />
+                                </div>
+                              )}
                             </div>
                             <div className="detail-item">
                               <span className="detail-label">Objekt</span>
-                              <span className="detail-value" data-testid="object-info">{order.object_info || 'N/A'}</span>
+                              {editingField?.orderId === order.id && editingField?.field === 'object_info' ? (
+                                <div className="field-edit-wrapper">
+                                  <Input
+                                    value={editingField.value}
+                                    onChange={(e) => setEditingField({...editingField, value: e.target.value})}
+                                    className="field-edit-input"
+                                  />
+                                  <Button size="sm" onClick={saveFieldEdit} className="field-save-btn">
+                                    <CheckCircle size={14} />
+                                  </Button>
+                                  <Button size="sm" variant="ghost" onClick={cancelEditingField} className="field-cancel-btn">
+                                    ×
+                                  </Button>
+                                </div>
+                              ) : (
+                                <div className="detail-value-with-edit">
+                                  <span className="detail-value" data-testid="object-info">{order.object_info || 'N/A'}</span>
+                                  <Edit
+                                    size={14}
+                                    className="field-edit-icon"
+                                    onClick={() => startEditingField(order.id, 'object_info', order.object_info)}
+                                  />
+                                </div>
+                              )}
                             </div>
                             <div className="detail-item">
                               <span className="detail-label">Kontaktperson</span>
-                              <span className="detail-value" data-testid="contact-person">{order.contact_person || 'N/A'}</span>
+                              {editingField?.orderId === order.id && editingField?.field === 'contact_person' ? (
+                                <div className="field-edit-wrapper">
+                                  <Input
+                                    value={editingField.value}
+                                    onChange={(e) => setEditingField({...editingField, value: e.target.value})}
+                                    className="field-edit-input"
+                                  />
+                                  <Button size="sm" onClick={saveFieldEdit} className="field-save-btn">
+                                    <CheckCircle size={14} />
+                                  </Button>
+                                  <Button size="sm" variant="ghost" onClick={cancelEditingField} className="field-cancel-btn">
+                                    ×
+                                  </Button>
+                                </div>
+                              ) : (
+                                <div className="detail-value-with-edit">
+                                  <span className="detail-value" data-testid="contact-person">{order.contact_person || 'N/A'}</span>
+                                  <Edit
+                                    size={14}
+                                    className="field-edit-icon"
+                                    onClick={() => startEditingField(order.id, 'contact_person', order.contact_person)}
+                                  />
+                                </div>
+                              )}
                             </div>
                             <div className="detail-item">
                               <span className="detail-label">Kostendach</span>
