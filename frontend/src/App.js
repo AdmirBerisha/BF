@@ -41,7 +41,7 @@ function App() {
     } else {
       checkIfNeedsRegistration();
     }
-  }, [showArchived]);
+  }, [currentView]);
 
   const checkIfNeedsRegistration = async () => {
     try {
