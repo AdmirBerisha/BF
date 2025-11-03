@@ -509,6 +509,21 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
             )}
           </div>
 
+          {/* Internal Notes Section */}
+          <div className="rapport-section">
+            <div className="section-header">
+              <h3 className="section-title">📝 Interne Notizen</h3>
+              <p className="section-subtitle">Zwischeninformationen für interne Zwecke (nicht für Kunden sichtbar)</p>
+            </div>
+            <Textarea
+              placeholder="Hier interne Notizen eingeben..."
+              value={internalNotes}
+              onChange={(e) => setInternalNotes(e.target.value)}
+              rows={4}
+              className="internal-notes-textarea"
+            />
+          </div>
+
           {/* Save Button */}
           <div className="dialog-actions">
             <Button onClick={handleSave} disabled={loading} data-testid="save-rapport-button">
