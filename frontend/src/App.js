@@ -57,11 +57,21 @@ function App() {
     if (token) {
       setIsAuthenticated(true);
       fetchCurrentUser();
-      fetchOrders();
+      
+      // Fetch data based on current section
+      if (currentSection === 'orders') {
+        fetchOrders();
+      } else if (currentSection === 'suppliers') {
+        fetchSuppliers();
+      } else if (currentSection === 'customers') {
+        fetchCustomers();
+      } else if (currentSection === 'products') {
+        fetchMaterialPool();
+      }
     } else {
       checkIfNeedsRegistration();
     }
-  }, [currentView]);
+  }, [currentView, currentSection]);
 
   const checkIfNeedsRegistration = async () => {
     try {
