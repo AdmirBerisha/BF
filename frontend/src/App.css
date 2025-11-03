@@ -606,6 +606,15 @@ body {
   font-size: 0.875rem;
 }
 
+.material-grand-total {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 2px solid #0c4a6e;
+  text-align: right;
+  color: #0c4a6e;
+  font-size: 1rem;
+}
+
 .detail-value.detail-amount {
   color: #0ea5e9;
   font-weight: 600;
