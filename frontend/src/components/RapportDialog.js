@@ -72,9 +72,18 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
     setMaterials(updated);
   };
 
-  const handleMaterialFileUpload = async (event) => {
-    const file = event.target.files?.[0];
+  const handleMaterialFileUpload = async (file) => {
     if (!file) return;
+
+    // Check file type
+    const fileName = file.name.toLowerCase();
+    const validExtensions = ['.pdf', '.eml', '.msg', '.html', '.htm', '.jpg', '.jpeg', '.png', '.heic'];
+    const isValid = validExtensions.some(ext => fileName.endsWith(ext));
+    
+    if (!isValid) {
+      toast.error('Ungültiges Dateiformat. Bitte nur PDF, EML, MSG, HTML oder Bilder hochladen.');
+      return;
+    }
 
     setExtracting(true);
     try {
@@ -97,7 +106,26 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
       toast.error('Fehler beim Extrahieren der Materialien');
     } finally {
       setExtracting(false);
-      event.target.value = ''; // Reset file input
+    }
+  };
+
+  const handleDrag = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === "dragenter" || e.type === "dragover") {
+      setDragActive(true);
+    } else if (e.type === "dragleave") {
+      setDragActive(false);
+    }
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleMaterialFileUpload(e.dataTransfer.files[0]);
     }
   };
 
