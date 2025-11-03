@@ -18,6 +18,7 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
   const [extractedMaterials, setExtractedMaterials] = useState([]);
   const [showReviewDialog, setShowReviewDialog] = useState(false);
   const [extracting, setExtracting] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
 
   useEffect(() => {
     if (order) {
