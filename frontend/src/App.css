@@ -940,11 +940,13 @@ body {
   border-color: #0ea5e9;
   background-color: #e0f2fe;
   transform: scale(1.02);
+  border-style: solid;
 }
 
 .material-dropzone.extracting {
   opacity: 0.6;
   pointer-events: none;
+  cursor: not-allowed;
 }
 
 .material-dropzone .dropzone-icon {
@@ -952,15 +954,27 @@ body {
   margin-bottom: 0.75rem;
 }
 
+.material-dropzone:hover .dropzone-icon {
+  color: #0ea5e9;
+}
+
 .material-dropzone .dropzone-text {
   color: #1e293b;
   font-weight: 600;
   margin-bottom: 0.5rem;
+  font-size: 1rem;
 }
 
 .material-dropzone .dropzone-hint {
   color: #64748b;
   font-size: 0.875rem;
+  margin-bottom: 0.25rem;
+}
+
+.material-dropzone .dropzone-formats {
+  color: #94a3b8;
+  font-size: 0.75rem;
+  font-style: italic;
 }
 
 .empty-message {
