@@ -1195,9 +1195,12 @@ async def extract_materials_from_file(
             elif file.filename.lower().endswith('.heic'):
                 media_type = 'image/heic'
         
-        # Get LLM client
-        from emergentintegrations import create_llm_client
-        client = create_llm_client()
+        # Get LLM client using emergentintegrations
+        chat = LlmChat(
+            model=os.environ.get('LLM_MODEL', 'gpt-4o'),
+            api_key=os.environ.get('EMERGENT_LLM_KEY'),
+            stream=False
+        )
         
         # Prepare prompt for material extraction
         prompt = """Bitte extrahiere alle Materialien aus dieser Materialliste.
@@ -1228,48 +1231,51 @@ WICHTIG:
         logging.info(f"Calling LLM with media_type: {media_type}")
         
         if media_type == 'text/plain':
-            # For email body text, decode base64 back to text
+            # For text content, decode base64 back to text
             import base64
             text_content = base64.b64decode(base64_content).decode('utf-8', errors='ignore')
             logging.info(f"Text content length: {len(text_content)} characters")
             
-            # For email body text, use text-only prompt
-            response = client.messages.create(
-                model=os.environ.get('LLM_MODEL', 'gpt-4o'),
-                messages=[
-                    {
-                        "role": "user",
-                        "content": f"{prompt}\n\nText-Inhalt:\n{text_content}"
-                    }
-                ],
-                max_tokens=2000
-            )
+            # Use text-only message
+            user_message = UserMessage(text=f"{prompt}\n\nText-Inhalt:\n{text_content}")
+            response = await chat.send_message(user_message)
+            response_text = response.text.strip()
         else:
+            # For images/PDFs, use vision capability with file
             logging.info(f"Using vision mode for {media_type}")
-            # For images/PDFs, use vision capability
-            response = client.messages.create(
-                model=os.environ.get('LLM_MODEL', 'gpt-4o'),
-                messages=[
-                    {
-                        "role": "user",
-                        "content": [
-                            {
-                                "type": "image",
-                                "source": {
-                                    "type": "base64",
-                                    "media_type": media_type,
-                                    "data": base64_content
-                                }
-                            },
-                            {
-                                "type": "text",
-                                "text": prompt
-                            }
-                        ]
-                    }
-                ],
-                max_tokens=2000
-            )
+            
+            # Save to temp file
+            import tempfile
+            file_extension = {
+                'application/pdf': '.pdf',
+                'image/jpeg': '.jpg',
+                'image/png': '.png',
+                'image/heic': '.heic'
+            }.get(media_type, '.jpg')
+            
+            import base64
+            file_bytes = base64.b64decode(base64_content)
+            
+            with tempfile.NamedTemporaryFile(delete=False, suffix=file_extension) as temp_file:
+                temp_file.write(file_bytes)
+                temp_path = temp_file.name
+            
+            try:
+                file_obj = FileContentWithMimeType(
+                    file_path=temp_path,
+                    mime_type=media_type
+                )
+                
+                user_message = UserMessage(
+                    text=prompt,
+                    file_contents=[file_obj]
+                )
+                
+                response = await chat.send_message(user_message)
+                response_text = response.text.strip()
+            finally:
+                if os.path.exists(temp_path):
+                    os.unlink(temp_path)
         
         # Parse LLM response
         response_text = response.content[0].text.strip()
