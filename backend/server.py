@@ -1038,12 +1038,110 @@ async def delete_material(order_id: str, material_id: str, current_user: User = 
         if result.matched_count == 0:
             raise HTTPException(status_code=404, detail="Order not found")
         
+        await update_order_status(order_id)
         return {"message": "Material deleted successfully"}
-    except HTTPException:
-        raise
     except Exception as e:
         logging.error(f"Error deleting material: {e}")
         raise HTTPException(status_code=500, detail=f"Error deleting material: {str(e)}")
+
+@api_router.post("/orders/{order_id}/materials/extract")
+async def extract_materials_from_file(
+    order_id: str, 
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user)
+):
+    """Extract materials from uploaded image or PDF using LLM"""
+    try:
+        # Read file content
+        file_content = await file.read()
+        
+        # Convert to base64 for LLM
+        import base64
+        base64_content = base64.b64encode(file_content).decode('utf-8')
+        
+        # Determine media type
+        media_type = file.content_type or 'image/jpeg'
+        if file.filename.lower().endswith('.pdf'):
+            media_type = 'application/pdf'
+        elif file.filename.lower().endswith('.png'):
+            media_type = 'image/png'
+        elif file.filename.lower().endswith(('.jpg', '.jpeg')):
+            media_type = 'image/jpeg'
+        elif file.filename.lower().endswith('.heic'):
+            media_type = 'image/heic'
+        
+        # Get LLM client
+        from emergentintegrations import create_llm_client
+        client = create_llm_client()
+        
+        # Prepare prompt for material extraction
+        prompt = """Bitte extrahiere alle Materialien aus dieser Materialliste.
+
+Für jedes Material, extrahiere:
+- Material-Name oder Artikelbezeichnung
+- Menge (nur Zahlen)
+- Einheit (z.B. Stück, kg, m, Liter, etc.)
+- Preis pro Artikel in CHF (nur wenn vorhanden, sonst null)
+
+Gib die Daten als JSON-Array zurück:
+[
+  {
+    "material": "Artikelname",
+    "quantity": 5.0,
+    "unit": "Stück",
+    "price": 25.50
+  }
+]
+
+WICHTIG: 
+- Gib NUR das JSON-Array zurück, keine zusätzlichen Erklärungen
+- Wenn kein Preis angegeben ist, setze "price": null
+- Menge als Dezimalzahl (z.B. 2.5)
+- Preise mit genau 2 Dezimalstellen"""
+
+        # Call LLM with vision capability
+        response = client.messages.create(
+            model=os.environ.get('LLM_MODEL', 'gpt-4o'),
+            messages=[
+                {
+                    "role": "user",
+                    "content": [
+                        {
+                            "type": "image",
+                            "source": {
+                                "type": "base64",
+                                "media_type": media_type,
+                                "data": base64_content
+                            }
+                        },
+                        {
+                            "type": "text",
+                            "text": prompt
+                        }
+                    ]
+                }
+            ],
+            max_tokens=2000
+        )
+        
+        # Parse LLM response
+        response_text = response.content[0].text.strip()
+        
+        # Clean up response (remove markdown code blocks if present)
+        if response_text.startswith('```'):
+            response_text = response_text.split('\n', 1)[1]
+            response_text = response_text.rsplit('\n```', 1)[0]
+        
+        # Parse JSON
+        import json
+        materials_data = json.loads(response_text)
+        
+        # Return extracted materials for review
+        return {"materials": materials_data}
+        
+    except Exception as e:
+        logging.error(f"Error extracting materials: {e}")
+        raise HTTPException(status_code=500, detail=f"Error extracting materials: {str(e)}")
 
 @api_router.put("/orders/{order_id}/status")
 async def update_status(order_id: str, status: str, current_user: User = Depends(get_current_user)):
