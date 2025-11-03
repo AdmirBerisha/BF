@@ -1196,11 +1196,15 @@ async def extract_materials_from_file(
                 media_type = 'image/heic'
         
         # Get LLM client using emergentintegrations
+        api_key = os.environ.get('EMERGENT_LLM_KEY')
+        if not api_key:
+            raise HTTPException(status_code=500, detail="API key not configured")
+        
         chat = LlmChat(
-            model=os.environ.get('LLM_MODEL', 'gpt-4o'),
-            api_key=os.environ.get('EMERGENT_LLM_KEY'),
-            stream=False
-        )
+            api_key=api_key,
+            session_id=f"material-extraction-{uuid.uuid4()}",
+            system_message="You are an assistant that extracts material lists from documents. Extract material name, quantity, unit, and price (in CHF) when available. Return data in JSON format."
+        ).with_model("gemini", "gemini-2.0-flash")
         
         # Prepare prompt for material extraction
         prompt = """Bitte extrahiere alle Materialien aus dieser Materialliste.
