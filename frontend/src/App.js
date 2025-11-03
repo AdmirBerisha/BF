@@ -1221,7 +1221,32 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                             </div>
                             <div className="detail-item">
                               <span className="detail-label">Kostendach</span>
-                              <span className="detail-value detail-amount" data-testid="total-amount">{order.total_amount || 'N/A'}</span>
+                              {editingField?.orderId === order.id && editingField?.field === 'total_amount' ? (
+                                <div className="field-edit-wrapper">
+                                  <Input
+                                    value={editingField.value}
+                                    onChange={(e) => setEditingField({...editingField, value: e.target.value})}
+                                    className="field-edit-input"
+                                  />
+                                  <Button size="sm" onClick={saveFieldEdit} className="field-save-btn">
+                                    <CheckCircle size={14} />
+                                  </Button>
+                                  <Button size="sm" variant="ghost" onClick={cancelEditingField} className="field-cancel-btn">
+                                    ×
+                                  </Button>
+                                </div>
+                              ) : (
+                                <div className="detail-value-with-edit">
+                                  <span className="detail-value detail-amount" data-testid="total-amount">{order.total_amount || 'N/A'}</span>
+                                  {order.status !== 'verrechnet' && (
+                                    <Edit
+                                      size={14}
+                                      className="field-edit-icon"
+                                      onClick={() => startEditingField(order.id, 'total_amount', order.total_amount)}
+                                    />
+                                  )}
+                                </div>
+                              )}
                             </div>
                             <div className="detail-item detail-clickable" onClick={() => viewOriginalFile(order)}>
                               <span className="detail-label">Quelldatei</span>
