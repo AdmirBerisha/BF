@@ -21,6 +21,7 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
   const [dragActive, setDragActive] = useState(false);
   const [materialSuggestions, setMaterialSuggestions] = useState([]);
   const [showMaterialSuggestions, setShowMaterialSuggestions] = useState(null); // index of material being edited
+  const [internalNotes, setInternalNotes] = useState('');
 
   useEffect(() => {
     if (order) {
