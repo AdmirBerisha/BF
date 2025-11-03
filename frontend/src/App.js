@@ -868,6 +868,50 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                               <span className="detail-label">Bemerkungen</span>
                               <span className="detail-value detail-multiline" data-testid="remarks">{order.remarks || 'N/A'}</span>
                             </div>
+
+                            {/* Rapport Overview */}
+                            {(order.reports?.length > 0 || order.materials?.length > 0) && (
+                              <div className="detail-item full-width rapport-overview">
+                                <span className="detail-label rapport-label">Rapportierte Arbeiten</span>
+                                <div className="rapport-summary">
+                                  {order.reports && order.reports.length > 0 && (
+                                    <div className="rapport-reports">
+                                      <strong>Termine:</strong>
+                                      {order.reports.map((report, idx) => (
+                                        <div key={idx} className="rapport-entry-item">
+                                          <span className="rapport-date">
+                                            {report.date ? new Date(report.date).toLocaleDateString('de-CH') : 'N/A'}
+                                            {report.time && `, ${report.time} Uhr`}
+                                          </span>
+                                          {report.work_performed && (
+                                            <span className="rapport-work">→ {report.work_performed}</span>
+                                          )}
+                                          {report.hours_spent && (
+                                            <span className="rapport-hours">({report.hours_spent} Std.)</span>
+                                          )}
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
+                                  {order.materials && order.materials.length > 0 && (
+                                    <div className="rapport-materials">
+                                      <strong>Material:</strong>
+                                      {order.materials.map((material, idx) => (
+                                        <div key={idx} className="rapport-entry-item">
+                                          <span className="material-name">{material.material}</span>
+                                          {material.quantity && (
+                                            <span className="material-quantity">
+                                              {material.quantity} {material.unit || ''}
+                                            </span>
+                                          )}
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+
                             <div className="detail-item full-width">
                               <span className="detail-label">Status</span>
                               <div className="status-container">
