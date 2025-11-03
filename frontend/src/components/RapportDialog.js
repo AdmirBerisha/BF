@@ -27,6 +27,7 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
     if (order) {
       setReports(order.reports || []);
       setMaterials(order.materials || []);
+      setInternalNotes(order.internal_notes || '');
     }
   }, [order]);
 
