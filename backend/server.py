@@ -1234,6 +1234,7 @@ async def extract_materials_from_file(
 
 Für jedes Material, extrahiere:
 - Material-Name oder Artikelbezeichnung
+- Artikelnummer (externe Produkt-/Artikelnummer des Lieferanten, falls vorhanden)
 - Menge (nur Zahlen)
 - Einheit (z.B. Stück, kg, m, Liter, etc.)
 - Preis pro Artikel in CHF (nur wenn vorhanden, sonst null)
@@ -1242,6 +1243,7 @@ Gib die Daten als JSON-Array zurück:
 [
   {
     "material": "Artikelname",
+    "article_number": "325692",
     "quantity": 5.0,
     "unit": "Stück",
     "price": 25.50
@@ -1250,9 +1252,11 @@ Gib die Daten als JSON-Array zurück:
 
 WICHTIG: 
 - Gib NUR das JSON-Array zurück, keine zusätzlichen Erklärungen
+- Wenn keine Artikelnummer vorhanden ist, setze "article_number": null
 - Wenn kein Preis angegeben ist, setze "price": null
 - Menge als Dezimalzahl (z.B. 2.5)
-- Preise mit genau 2 Dezimalstellen"""
+- Preise mit genau 2 Dezimalstellen
+- Artikelnummer: nur die Nummer, ohne Lieferanten-ID (z.B. "325692", nicht "02 - 325692")"""
 
         # Call LLM - different approach for text vs. image
         logging.info(f"Calling LLM with media_type: {media_type}")
