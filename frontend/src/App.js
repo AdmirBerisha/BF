@@ -766,12 +766,12 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                               size="sm"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                showArchived ? restoreOrder(order.id) : deleteOrder(order.id);
+                                currentView === 'archived' ? restoreOrder(order.id) : deleteOrder(order.id);
                               }}
-                              className={`action-button-compact ${showArchived ? 'restore-button' : 'delete-button'}`}
-                              title={showArchived ? "Auftrag wiederherstellen" : "Auftrag archivieren"}
+                              className={`action-button-compact ${currentView === 'archived' ? 'restore-button' : 'delete-button'}`}
+                              title={currentView === 'archived' ? "Auftrag wiederherstellen" : "Auftrag archivieren"}
                             >
-                              {showArchived ? <RotateCcw size={16} /> : <Trash2 size={16} />}
+                              {currentView === 'archived' ? <RotateCcw size={16} /> : <Trash2 size={16} />}
                             </Button>
                           </div>
                           <div 
