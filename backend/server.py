@@ -1048,7 +1048,7 @@ async def delete_material(order_id: str, material_id: str, current_user: User = 
 async def update_status(order_id: str, status: str, current_user: User = Depends(get_current_user)):
     """Update order status"""
     try:
-        valid_statuses = ["offen", "terminiert", "in_bearbeitung", "erledigt"]
+        valid_statuses = ["offen", "terminiert", "in_bearbeitung", "erledigt", "verrechnet"]
         if status not in valid_statuses:
             raise HTTPException(status_code=400, detail="Invalid status")
         
