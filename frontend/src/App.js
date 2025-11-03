@@ -73,9 +73,21 @@ function App() {
       const token = localStorage.getItem('token');
       const response = await axios.get(`${API}/orders`, {
         headers: { Authorization: `Bearer ${token}` },
-        params: { archived: showArchived }
+        params: { archived: currentView === 'archived' }
       });
-      setOrders(response.data);
+      
+      // Filter orders based on current view
+      let filteredOrders = response.data;
+      if (currentView === 'active') {
+        // Active: not archived and not erledigt
+        filteredOrders = response.data.filter(order => !order.archived && order.status !== 'erledigt');
+      } else if (currentView === 'billing') {
+        // Billing: not archived and status = erledigt
+        filteredOrders = response.data.filter(order => !order.archived && order.status === 'erledigt');
+      }
+      // archived view returns already filtered data from backend
+      
+      setOrders(filteredOrders);
     } catch (error) {
       console.error('Error fetching orders:', error);
       if (error.response?.status === 401) {
