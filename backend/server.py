@@ -1101,8 +1101,10 @@ async def extract_materials_from_file(
                 import base64
                 base64_content = base64.b64encode(body.encode('utf-8')).decode('utf-8')
                 media_type = 'text/plain'
+                logging.info("Using EML body text")
                 
         elif file.filename.lower().endswith('.msg'):
+            logging.info("Processing MSG file")
             # For .msg files, we need extract-msg library
             # Convert to text/extract attachments
             try:
