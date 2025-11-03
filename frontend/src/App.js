@@ -428,12 +428,18 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
     }
   };
 
-  const getStatusInfo = (status) => {
+  const getStatusInfo = (status, isArchived = false) => {
+    // If archived, show black icon
+    if (isArchived) {
+      return { label: 'Archiviert', color: 'status-archived', icon: '⚫' };
+    }
+    
     const statusMap = {
       'offen': { label: 'Offen', color: 'status-offen', icon: '🔴' },
       'terminiert': { label: 'Terminiert', color: 'status-terminiert', icon: '🟠' },
       'in_bearbeitung': { label: 'In Bearbeitung', color: 'status-in-bearbeitung', icon: '🟡' },
-      'erledigt': { label: 'Erledigt', color: 'status-erledigt', icon: '🟢' }
+      'erledigt': { label: 'Erledigt', color: 'status-erledigt', icon: '🟢' },
+      'verrechnet': { label: 'Verrechnet', color: 'status-verrechnet', icon: '🔵' }
     };
     return statusMap[status] || statusMap['offen'];
   };
