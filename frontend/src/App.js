@@ -459,7 +459,7 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
           <CardHeader>
             <div className="login-header">
               <FileText className="login-icon" size={40} />
-              <CardTitle className="login-title">Auftragsextraktionssystem</CardTitle>
+              <CardTitle className="login-title">Craftman</CardTitle>
             </div>
             <CardDescription>
               {isRegistering ? 'Erstellen Sie Ihr Konto' : 'Anmelden, um auf Ihre Aufträge zuzugreifen'}
