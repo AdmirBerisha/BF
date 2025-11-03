@@ -793,13 +793,13 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
             content.append(work_table)
             content.append(Spacer(1, 3*mm))
             
-            # Empty labor table
-            labor_header = [['Datum', 'Arbeitsaufwand', 'Mengeneinheit', 'Stundenaufwand']]
-            labor_rows = [['', '', 'Stunden', ''],
-                          ['', '', 'Stunden', ''],
-                          ['', '', 'Stunden', '']]
+            # Empty labor table - simplified without "Arbeitsaufwand" column
+            labor_header = [['Datum', 'Mengeneinheit', 'Stundenaufwand']]
+            labor_rows = [['', 'Stunden', ''],
+                          ['', 'Stunden', ''],
+                          ['', 'Stunden', '']]
             
-            labor_table = Table(labor_header + labor_rows, colWidths=[35*mm, 75*mm, 35*mm, 35*mm])
+            labor_table = Table(labor_header + labor_rows, colWidths=[60*mm, 60*mm, 60*mm])
             labor_table.setStyle(TableStyle([
                 ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
                 ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
