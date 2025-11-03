@@ -1005,12 +1005,12 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                               data-testid={`delete-button-detail-${order.id}`}
                               variant="outline"
                               size="sm"
-                              onClick={() => showArchived ? restoreOrder(order.id) : deleteOrder(order.id)}
-                              className={`action-btn-inline ${showArchived ? 'restore-btn-inline' : 'delete-btn-inline'}`}
-                              title={showArchived ? "Auftrag wiederherstellen" : "Auftrag archivieren"}
+                              onClick={() => currentView === 'archived' ? restoreOrder(order.id) : deleteOrder(order.id)}
+                              className={`action-btn-inline ${currentView === 'archived' ? 'restore-btn-inline' : 'delete-btn-inline'}`}
+                              title={currentView === 'archived' ? "Auftrag wiederherstellen" : "Auftrag archivieren"}
                             >
-                              {showArchived ? <RotateCcw size={16} /> : <Trash2 size={16} />}
-                              <span>{showArchived ? 'Wiederherstellen' : 'Löschen'}</span>
+                              {currentView === 'archived' ? <RotateCcw size={16} /> : <Trash2 size={16} />}
+                              <span>{currentView === 'archived' ? 'Wiederherstellen' : 'Löschen'}</span>
                             </Button>
                           </div>
                         </div>
