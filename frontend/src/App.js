@@ -72,28 +72,15 @@ function App() {
     }
   }, [currentView, currentSection]);
 
-  const checkIfNeedsRegistration = async () => {
-    try {
-      // Try to login with a test to see if any users exist
-      await axios.post(`${API}/login`, { username: 'test', password: 'test' });
-    } catch (error) {
-      // If we get 401, it means the endpoint works but credentials are wrong
-      // This suggests users might exist
-      if (error.response?.status === 401) {
-        setIsRegistering(false);
-      }
-    }
-  };
-
   const fetchCurrentUser = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await axios.get(`${API}/me`, {
+      const response = await axios.get(`${API}/users/me`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      setCurrentUser(response.data.username);
+      setCurrentUser(response.data);
     } catch (error) {
-      console.error('Error fetching user:', error);
+      console.error('Error fetching current user:', error);
     }
   };
 
