@@ -257,6 +257,9 @@ frontend:
       - working: "NA"
         agent: "main"
         comment: "Added comprehensive CSS for status badges (lines 587-627), rapport button (lines 630-665), and rapport dialog (lines 668-760). Includes mobile-responsive styles."
+      - working: "NA"
+        agent: "main"
+        comment: "UPDATED: Added CSS for status icon in summary (lines 316-327), required field star styling, disabled field styling (lines 741-750), and reorganized status-container for vertical layout with status-actions (lines 590-597)."
 
   - task: "Status update functions"
     implemented: true
