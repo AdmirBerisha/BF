@@ -1257,15 +1257,93 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                             </div>
                             <div className="detail-item full-width">
                               <span className="detail-label">Auftragsbeschreibung</span>
-                              <span className="detail-value detail-multiline" data-testid="job-description">{order.job_description || 'N/A'}</span>
+                              {editingField?.orderId === order.id && editingField?.field === 'job_description' ? (
+                                <div className="field-edit-wrapper">
+                                  <textarea
+                                    value={editingField.value}
+                                    onChange={(e) => setEditingField({...editingField, value: e.target.value})}
+                                    className="field-edit-textarea"
+                                    rows={3}
+                                  />
+                                  <Button size="sm" onClick={saveFieldEdit} className="field-save-btn">
+                                    <CheckCircle size={14} />
+                                  </Button>
+                                  <Button size="sm" variant="ghost" onClick={cancelEditingField} className="field-cancel-btn">
+                                    ×
+                                  </Button>
+                                </div>
+                              ) : (
+                                <div className="detail-value-with-edit">
+                                  <span className="detail-value detail-multiline" data-testid="job-description">{order.job_description || 'N/A'}</span>
+                                  {order.status !== 'verrechnet' && (
+                                    <Edit
+                                      size={14}
+                                      className="field-edit-icon"
+                                      onClick={() => startEditingField(order.id, 'job_description', order.job_description)}
+                                    />
+                                  )}
+                                </div>
+                              )}
                             </div>
                             <div className="detail-item full-width">
                               <span className="detail-label">Rechnungsadresse</span>
-                              <span className="detail-value detail-multiline" data-testid="billing-address">{order.billing_address || 'N/A'}</span>
+                              {editingField?.orderId === order.id && editingField?.field === 'billing_address' ? (
+                                <div className="field-edit-wrapper">
+                                  <textarea
+                                    value={editingField.value}
+                                    onChange={(e) => setEditingField({...editingField, value: e.target.value})}
+                                    className="field-edit-textarea"
+                                    rows={2}
+                                  />
+                                  <Button size="sm" onClick={saveFieldEdit} className="field-save-btn">
+                                    <CheckCircle size={14} />
+                                  </Button>
+                                  <Button size="sm" variant="ghost" onClick={cancelEditingField} className="field-cancel-btn">
+                                    ×
+                                  </Button>
+                                </div>
+                              ) : (
+                                <div className="detail-value-with-edit">
+                                  <span className="detail-value detail-multiline" data-testid="billing-address">{order.billing_address || 'N/A'}</span>
+                                  {order.status !== 'verrechnet' && (
+                                    <Edit
+                                      size={14}
+                                      className="field-edit-icon"
+                                      onClick={() => startEditingField(order.id, 'billing_address', order.billing_address)}
+                                    />
+                                  )}
+                                </div>
+                              )}
                             </div>
                             <div className="detail-item full-width">
                               <span className="detail-label">Bemerkungen</span>
-                              <span className="detail-value detail-multiline" data-testid="remarks">{order.remarks || 'N/A'}</span>
+                              {editingField?.orderId === order.id && editingField?.field === 'remarks' ? (
+                                <div className="field-edit-wrapper">
+                                  <textarea
+                                    value={editingField.value}
+                                    onChange={(e) => setEditingField({...editingField, value: e.target.value})}
+                                    className="field-edit-textarea"
+                                    rows={2}
+                                  />
+                                  <Button size="sm" onClick={saveFieldEdit} className="field-save-btn">
+                                    <CheckCircle size={14} />
+                                  </Button>
+                                  <Button size="sm" variant="ghost" onClick={cancelEditingField} className="field-cancel-btn">
+                                    ×
+                                  </Button>
+                                </div>
+                              ) : (
+                                <div className="detail-value-with-edit">
+                                  <span className="detail-value detail-multiline" data-testid="remarks">{order.remarks || 'N/A'}</span>
+                                  {order.status !== 'verrechnet' && (
+                                    <Edit
+                                      size={14}
+                                      className="field-edit-icon"
+                                      onClick={() => startEditingField(order.id, 'remarks', order.remarks)}
+                                    />
+                                  )}
+                                </div>
+                              )}
                             </div>
 
                             {/* Rapport Overview */}
