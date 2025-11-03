@@ -1368,8 +1368,137 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
               )}
             </CardContent>
           </Card>
-        </main>
-      </div>
+        </>
+      )}
+
+      {/* Suppliers Section */}
+      {currentSection === 'suppliers' && (
+        <Card className="section-card">
+          <CardHeader>
+            <CardTitle>Lieferanten ({suppliers.length})</CardTitle>
+            <CardDescription>Verwalten Sie Ihre Lieferanten</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {suppliers.length === 0 ? (
+              <div className="empty-state">
+                <Files size={64} className="empty-icon" />
+                <p className="empty-text">Keine Lieferanten gefunden</p>
+                <p className="empty-hint">Lieferanten werden automatisch aus hochgeladenen Materiallisten gelernt</p>
+              </div>
+            ) : (
+              <div className="data-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Lieferantenname</th>
+                      <th>Erstellt am</th>
+                      <th>Zuletzt aktualisiert</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {suppliers.map((supplier) => (
+                      <tr key={supplier.id}>
+                        <td className="supplier-name">{supplier.name}</td>
+                        <td>{new Date(supplier.created_at).toLocaleDateString('de-CH')}</td>
+                        <td>{new Date(supplier.updated_at).toLocaleDateString('de-CH')}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Products/Material Pool Section */}
+      {currentSection === 'products' && (
+        <Card className="section-card">
+          <CardHeader>
+            <CardTitle>Materialpool ({materialPool.length})</CardTitle>
+            <CardDescription>Alle gelernten Materialien mit aktuellen Preisen</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {materialPool.length === 0 ? (
+              <div className="empty-state">
+                <Archive size={64} className="empty-icon" />
+                <p className="empty-text">Kein Material im Pool</p>
+                <p className="empty-hint">Materialien werden automatisch aus hochgeladenen Listen gelernt</p>
+              </div>
+            ) : (
+              <div className="data-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Artikelnummer</th>
+                      <th>Materialname</th>
+                      <th>Preis (CHF)</th>
+                      <th>Einheit</th>
+                      <th>Lieferant</th>
+                      <th>Zuletzt aktualisiert</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {materialPool.map((material) => (
+                      <tr key={material.id}>
+                        <td className="article-number">{material.article_number}</td>
+                        <td>{material.material_name}</td>
+                        <td className="price">CHF {parseFloat(material.price).toFixed(2)}</td>
+                        <td>{material.unit || '-'}</td>
+                        <td>{material.supplier_name || '-'}</td>
+                        <td>{new Date(material.last_updated).toLocaleDateString('de-CH')}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Customers Section */}
+      {currentSection === 'customers' && (
+        <Card className="section-card">
+          <CardHeader>
+            <CardTitle>Kunden ({customers.length})</CardTitle>
+            <CardDescription>Alle Auftraggeber (automatisch gelernt aus Aufträgen)</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {customers.length === 0 ? (
+              <div className="empty-state">
+                <UserIcon size={64} className="empty-icon" />
+                <p className="empty-text">Keine Kunden gefunden</p>
+                <p className="empty-hint">Kunden werden automatisch aus dem Auftraggeber-Feld gelernt</p>
+              </div>
+            ) : (
+              <div className="data-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Kundenname</th>
+                      <th>Kontaktinfo</th>
+                      <th>Erstellt am</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {customers.map((customer) => (
+                      <tr key={customer.id}>
+                        <td className="customer-name">{customer.name}</td>
+                        <td>{customer.contact_info || '-'}</td>
+                        <td>{new Date(customer.created_at).toLocaleDateString('de-CH')}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+    </main>
+  </div>
+</div>
 
       {/* Rapport Dialog */}
       <RapportDialog
