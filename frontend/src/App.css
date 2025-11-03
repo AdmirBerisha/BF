@@ -917,7 +917,7 @@ body {
 
 .material-entry {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr 1fr 1fr auto;
+  grid-template-columns: 1fr 2fr 0.8fr 0.8fr 1fr 1fr auto;
   gap: 0.75rem;
   align-items: center;
   margin-bottom: 0.75rem;
@@ -925,7 +925,7 @@ body {
 
 .material-header {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr 1fr 1fr auto;
+  grid-template-columns: 1fr 2fr 0.8fr 0.8fr 1fr 1fr auto;
   gap: 0.75rem;
   padding: 0.5rem 0;
   font-weight: 600;
