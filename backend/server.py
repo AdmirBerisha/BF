@@ -1306,34 +1306,42 @@ async def extract_materials_from_file(
             system_message="You are an assistant that extracts material lists from documents. Extract material name, quantity, unit, and price (in CHF) when available. Return data in JSON format."
         ).with_model("gemini", "gemini-2.0-flash")
         
-        # Prepare prompt for material extraction
-        prompt = """Bitte extrahiere alle Materialien aus dieser Materialliste.
+        # Prepare prompt for material and supplier extraction
+        prompt = """Bitte extrahiere folgende Informationen aus dieser Materialliste oder Dokument:
+
+1. **Lieferant**: Name des Lieferanten (falls im Dokument ersichtlich, z.B. in Kopf- oder Fusszeile, Logo, Adresse)
+2. **Lieferanten-ID**: Die zweistellige Lieferanten-ID (z.B. "02", "15") aus den Artikelnummern (Format "XX - XXXXXX")
+3. **Materialien**: Alle aufgelisteten Materialien mit Details
 
 Für jedes Material, extrahiere:
 - Material-Name oder Artikelbezeichnung
-- Artikelnummer (externe Produkt-/Artikelnummer des Lieferanten, falls vorhanden)
+- Artikelnummer im Format "XX - XXXXXX" (Lieferanten-ID - Artikel-ID, falls vorhanden)
 - Menge (nur Zahlen)
 - Einheit (z.B. Stück, kg, m, Liter, etc.)
 - Preis pro Artikel in CHF (nur wenn vorhanden, sonst null)
 
-Gib die Daten als JSON-Array zurück:
-[
-  {
-    "material": "Artikelname",
-    "article_number": "325692",
-    "quantity": 5.0,
-    "unit": "Stück",
-    "price": 25.50
-  }
-]
+Gib die Daten als JSON zurück:
+{
+  "supplier_name": "Lieferantenname oder null",
+  "supplier_id_from_articles": "02 oder null",
+  "materials": [
+    {
+      "material": "Artikelname",
+      "article_number": "02 - 325692",
+      "quantity": 5.0,
+      "unit": "Stück",
+      "price": 25.50
+    }
+  ]
+}
 
 WICHTIG: 
-- Gib NUR das JSON-Array zurück, keine zusätzlichen Erklärungen
+- Gib NUR das JSON zurück, keine zusätzlichen Erklärungen
 - Wenn keine Artikelnummer vorhanden ist, setze "article_number": null
 - Wenn kein Preis angegeben ist, setze "price": null
 - Menge als Dezimalzahl (z.B. 2.5)
 - Preise mit genau 2 Dezimalstellen
-- Artikelnummer: nur die Nummer, ohne Lieferanten-ID (z.B. "325692", nicht "02 - 325692")"""
+- Artikelnummer: vollständiges Format "XX - XXXXXX" beibehalten, wenn vorhanden"""
 
         # Call LLM - different approach for text vs. image
         logging.info(f"Calling LLM with media_type: {media_type}")
