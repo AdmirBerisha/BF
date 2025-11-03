@@ -178,8 +178,7 @@ function App() {
   const handleAuth = async (e) => {
     e.preventDefault();
     try {
-      const endpoint = isRegistering ? '/register' : '/login';
-      const response = await axios.post(`${API}${endpoint}`, {
+      const response = await axios.post(`${API}/login`, {
         username,
         password
       });
@@ -187,11 +186,11 @@ function App() {
       localStorage.setItem('token', response.data.access_token);
       setIsAuthenticated(true);
       setCurrentUser(username);
-      toast.success(isRegistering ? 'Konto erfolgreich erstellt!' : 'Erfolgreich angemeldet!');
+      toast.success('Erfolgreich angemeldet!');
       fetchOrders();
     } catch (error) {
       console.error('Auth error:', error);
-      toast.error(error.response?.data?.detail || 'Authentication failed');
+      toast.error(error.response?.data?.detail || 'Anmeldung fehlgeschlagen');
     }
   };
 
