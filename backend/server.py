@@ -777,8 +777,13 @@ async def create_manual_order(order_create: OrderCreate, current_user: User = De
 async def get_orders(current_user: User = Depends(get_current_user), archived: bool = False):
     """Get all extracted orders (active or archived)"""
     try:
-        # Filter based on archived status
+        # Filter based on archived status AND tenant_id
         query = {"archived": archived}
+        
+        # Non-owner users only see their tenant's orders
+        if not current_user.is_owner and current_user.tenant_id:
+            query["tenant_id"] = current_user.tenant_id
+        
         orders = await db.orders.find(query, {"_id": 0}).sort("date_received", -1).to_list(1000)
         
         for order in orders:
