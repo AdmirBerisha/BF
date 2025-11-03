@@ -461,27 +461,16 @@ async def register(user_data: UserRegister):
 @api_router.post("/login", response_model=Token)
 async def login(user_data: UserLogin):
     """Login and get access token"""
-    print(f"DEBUG: Login attempt for username: {user_data.username}")
     user = await db.users.find_one({"username": user_data.username}, {"_id": 0})
     
     if not user:
-        print(f"DEBUG: User not found: {user_data.username}")
         raise HTTPException(status_code=401, detail="Incorrect username or password")
-    
-    print(f"DEBUG: User found: {user.get('username')}, has hashed_password: {'hashed_password' in user}")
     
     # Check if user is active
     if not user.get('is_active', True):
-        print(f"DEBUG: User is not active")
         raise HTTPException(status_code=403, detail="User account is deactivated")
     
-    password_valid = verify_password(user_data.password, user['hashed_password'])
-    print(f"DEBUG: Password verification result: {password_valid}")
-    print(f"DEBUG: Provided password: {user_data.password[:3]}...{user_data.password[-3:]}")
-    print(f"DEBUG: Stored hash: {user['hashed_password'][:30]}...")
-    
-    if not password_valid:
-        print(f"DEBUG: Password verification failed")
+    if not verify_password(user_data.password, user['hashed_password']):
         raise HTTPException(status_code=401, detail="Incorrect username or password")
     
     # Include role, tenant_id, and is_owner in token
