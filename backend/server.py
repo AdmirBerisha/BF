@@ -698,16 +698,23 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
         
         # If there are reports, display them with actual data
         if reports:
-            # Ausgeführte Arbeiten - combine all work performed from reports
+            # Ausgeführte Arbeiten - combine all work performed from reports, each on new line
             all_work = []
             for idx, report in enumerate(reports):
-                if report.get('work_performed'):
-                    date_str = report.get('date', 'N/A')
-                    time_str = report.get('time', '')
-                    datetime_label = f"{date_str}"
-                    if time_str:
-                        datetime_label += f" {time_str}"
-                    all_work.append(f"[{datetime_label}] {report.get('work_performed')}")
+                date_str = report.get('date', 'N/A')
+                time_str = report.get('time', '')
+                work_performed = report.get('work_performed', '')
+                
+                # Build datetime label
+                datetime_label = f"{date_str}"
+                if time_str:
+                    datetime_label += f" {time_str}"
+                
+                # Add work entry with date/time prefix (even if work is empty, to show the entry exists)
+                if work_performed:
+                    all_work.append(f"[{datetime_label}] {work_performed}")
+                else:
+                    all_work.append(f"[{datetime_label}] (keine Arbeiten erfasst)")
             
             work_text = '\n\n'.join(all_work) if all_work else ''
             
@@ -731,24 +738,21 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
             content.append(work_table)
             content.append(Spacer(1, 3*mm))
             
-            # Arbeitsaufwand table with actual report data
-            labor_header = [['Datum', 'Arbeitsaufwand', 'Mengeneinheit', 'Stundenaufwand']]
+            # Simplified labor table without "Arbeitsaufwand" column - only Datum, Mengeneinheit, Stundenaufwand
+            labor_header = [['Datum', 'Mengeneinheit', 'Stundenaufwand']]
             labor_rows = []
             
             for report in reports:
                 date_val = report.get('date', '')
-                time_val = report.get('time', '')
-                work_performed = report.get('work_performed') or ''
-                work_val = work_performed[:50] + ('...' if len(work_performed) > 50 else '')  # Truncate long text
                 hours_val = str(report.get('hours_spent', '')) if report.get('hours_spent') else ''
                 
-                labor_rows.append([date_val, work_val, 'Stunden', hours_val])
+                labor_rows.append([date_val, 'Stunden', hours_val])
             
             # Add empty rows to reach at least 3 rows
             while len(labor_rows) < 3:
-                labor_rows.append(['', '', 'Stunden', ''])
+                labor_rows.append(['', 'Stunden', ''])
             
-            labor_table = Table(labor_header + labor_rows, colWidths=[35*mm, 75*mm, 35*mm, 35*mm])
+            labor_table = Table(labor_header + labor_rows, colWidths=[60*mm, 60*mm, 60*mm])
             labor_table.setStyle(TableStyle([
                 ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
                 ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
