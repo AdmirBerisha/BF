@@ -521,9 +521,9 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
           <div className="header-content">
             <div className="logo-section">
               <FileText className="logo-icon" size={32} />
-              <h1 className="title">Auftragsextraktionssystem</h1>
+              <h1 className="title">Craftman</h1>
             </div>
-            <p className="subtitle">Extrahieren Sie strukturierte Informationen aus Ihren Auftrags-PDFs und E-Mails</p>
+            <p className="subtitle">Verwalten Sie Ihre Aufträge, Rapporte und Abrechnungen effizient</p>
           </div>
           <div className="header-actions">
             <div className="user-info">
