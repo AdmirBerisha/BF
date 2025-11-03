@@ -817,23 +817,80 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                               <span className="detail-label">Bemerkungen</span>
                               <span className="detail-value detail-multiline" data-testid="remarks">{order.remarks || 'N/A'}</span>
                             </div>
-                            <div className="detail-item">
+                            <div className="detail-item full-width">
                               <span className="detail-label">Status</span>
                               <div className="status-container">
                                 <span className={`status-badge ${getStatusInfo(order.status).color}`} data-testid={`status-${order.id}`}>
                                   {getStatusInfo(order.status).icon} {getStatusInfo(order.status).label}
                                 </span>
-                                {order.status === 'in_bearbeitung' && (
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => updateOrderStatus(order.id, 'erledigt')}
-                                    className="status-action-btn"
-                                    title="Als erledigt markieren"
-                                  >
-                                    Als erledigt markieren
-                                  </Button>
-                                )}
+                                <div className="status-actions">
+                                  {order.status === 'offen' && (
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => updateOrderStatus(order.id, 'terminiert')}
+                                      className="status-action-btn"
+                                      title="Status zu Terminiert ändern"
+                                    >
+                                      → Terminiert
+                                    </Button>
+                                  )}
+                                  {order.status === 'terminiert' && (
+                                    <>
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => updateOrderStatus(order.id, 'offen')}
+                                        className="status-action-btn"
+                                        title="Zurück zu Offen"
+                                      >
+                                        ← Offen
+                                      </Button>
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => updateOrderStatus(order.id, 'in_bearbeitung')}
+                                        className="status-action-btn"
+                                        title="Status zu In Bearbeitung ändern"
+                                      >
+                                        → In Bearbeitung
+                                      </Button>
+                                    </>
+                                  )}
+                                  {order.status === 'in_bearbeitung' && (
+                                    <>
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => updateOrderStatus(order.id, 'terminiert')}
+                                        className="status-action-btn"
+                                        title="Zurück zu Terminiert"
+                                      >
+                                        ← Terminiert
+                                      </Button>
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => updateOrderStatus(order.id, 'erledigt')}
+                                        className="status-action-btn"
+                                        title="Als erledigt markieren"
+                                      >
+                                        → Erledigt
+                                      </Button>
+                                    </>
+                                  )}
+                                  {order.status === 'erledigt' && (
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => updateOrderStatus(order.id, 'in_bearbeitung')}
+                                      className="status-action-btn"
+                                      title="Zurück zu In Bearbeitung"
+                                    >
+                                      ← In Bearbeitung
+                                    </Button>
+                                  )}
+                                </div>
                               </div>
                             </div>
                           </div>
