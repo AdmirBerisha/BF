@@ -57,7 +57,15 @@ class User(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     username: str
     hashed_password: str
+    tenant_id: Optional[str] = None  # None for Owner, else Tenant ID
+    role: str = "handwerker"  # handwerker, buero, admin, owner
+    is_owner: bool = False  # True only for platform owner
+    full_name: Optional[str] = None
+    email: Optional[str] = None
+    is_active: bool = True
+    permissions: Optional[dict] = None  # Custom permissions override
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_by: Optional[str] = None  # User ID who created this user
 
 class UserLogin(BaseModel):
     username: str
