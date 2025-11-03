@@ -211,6 +211,122 @@ class Comment(BaseModel):
 def verify_password(plain_password, hashed_password):
     return pwd_context.verify(plain_password, hashed_password)
 
+
+# Role-based permissions
+ROLE_PERMISSIONS = {
+    "handwerker": {
+        "view_active": True,
+        "view_billing": False,
+        "view_invoiced": False,
+        "view_archived": False,
+        "edit_rapport": True,
+        "edit_fields": True,
+        "edit_materials": True,
+        "view_customers": False,
+        "view_suppliers": False,
+        "view_products": False,
+        "manage_users": False,
+        "manage_tenants": False,
+    },
+    "buero": {
+        "view_active": True,
+        "view_billing": True,
+        "view_invoiced": True,
+        "view_archived": True,
+        "edit_rapport": True,
+        "edit_fields": True,
+        "edit_materials": True,
+        "edit_status": True,
+        "create_orders": True,
+        "view_customers": True,
+        "view_suppliers": True,
+        "view_products": True,
+        "manage_users": False,
+        "manage_tenants": False,
+    },
+    "admin": {
+        "view_active": True,
+        "view_billing": True,
+        "view_invoiced": True,
+        "view_archived": True,
+        "edit_rapport": True,
+        "edit_fields": True,
+        "edit_materials": True,
+        "edit_status": True,
+        "create_orders": True,
+        "archive_orders": True,
+        "view_customers": True,
+        "edit_customers": True,
+        "view_suppliers": True,
+        "edit_suppliers": True,
+        "view_products": True,
+        "edit_products": True,
+        "manage_users": True,
+        "manage_tenants": False,
+    },
+    "owner": {
+        # Owner has all permissions
+        "view_active": True,
+        "view_billing": True,
+        "view_invoiced": True,
+        "view_archived": True,
+        "edit_rapport": True,
+        "edit_fields": True,
+        "edit_materials": True,
+        "edit_status": True,
+        "create_orders": True,
+        "archive_orders": True,
+        "view_customers": True,
+        "edit_customers": True,
+        "view_suppliers": True,
+        "edit_suppliers": True,
+        "view_products": True,
+        "edit_products": True,
+        "manage_users": True,
+        "manage_tenants": True,
+        "view_all_tenants": True,
+    }
+}
+
+def get_user_permissions(user: User) -> dict:
+    """Get effective permissions for a user"""
+    if user.is_owner:
+        return ROLE_PERMISSIONS["owner"]
+    
+    # Start with role-based permissions
+    permissions = ROLE_PERMISSIONS.get(user.role, ROLE_PERMISSIONS["handwerker"]).copy()
+    
+    # Override with custom permissions if set
+    if user.permissions:
+        permissions.update(user.permissions)
+    
+    return permissions
+
+def check_permission(user: User, permission: str) -> bool:
+    """Check if user has specific permission"""
+    permissions = get_user_permissions(user)
+    return permissions.get(permission, False)
+
+async def get_current_user_with_tenant(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    """Get current user and validate tenant access"""
+    user = await get_current_user(credentials)
+    
+    # Owner can access everything
+    if user.is_owner:
+        return user
+    
+    # Regular users must have tenant_id
+    if not user.tenant_id:
+        raise HTTPException(status_code=403, detail="User not assigned to any tenant")
+    
+    # Check if tenant is active
+    tenant = await db.tenants.find_one({"id": user.tenant_id}, {"_id": 0})
+    if not tenant or not tenant.get("is_active"):
+        raise HTTPException(status_code=403, detail="Tenant is not active")
+    
+    return user
+
+
 def get_password_hash(password):
     return pwd_context.hash(password)
 
