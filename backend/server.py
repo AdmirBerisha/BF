@@ -705,10 +705,20 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
                 time_str = report.get('time', '')
                 work_performed = report.get('work_performed', '')
                 
+                # Format date from YYYY-MM-DD to DD.MM.YYYY
+                try:
+                    date_obj = datetime.strptime(date_str, '%Y-%m-%d')
+                    formatted_date = date_obj.strftime('%d.%m.%Y')
+                except:
+                    formatted_date = date_str
+                
+                # Format time from HH:MM to HH:MM Uhr
+                formatted_time = f"{time_str} Uhr" if time_str else ""
+                
                 # Build datetime label
-                datetime_label = f"{date_str}"
-                if time_str:
-                    datetime_label += f" {time_str}"
+                datetime_label = formatted_date
+                if formatted_time:
+                    datetime_label += f", {formatted_time}"
                 
                 # Add work entry with date/time prefix (even if work is empty, to show the entry exists)
                 if work_performed:
