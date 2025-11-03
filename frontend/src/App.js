@@ -333,7 +333,7 @@ function App() {
 
   const copyOrderDetails = (order) => {
     const details = `Interne Ref.: ${order.internal_reference}
-Empfangsdatum: ${new Date(order.date_received).toLocaleDateString()}
+Empfangsdatum: ${new Date(order.date_received).toLocaleDateString('de-CH')}
 Auftraggeber: ${order.client || 'N/A'}
 Liegenschaft: ${order.property_name || 'N/A'}
 Ort: ${order.location || 'N/A'}
