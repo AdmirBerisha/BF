@@ -47,6 +47,10 @@ function App() {
   });
   const [customerSuggestions, setCustomerSuggestions] = useState([]);
   const [showCustomerSuggestions, setShowCustomerSuggestions] = useState(false);
+  const [suppliers, setSuppliers] = useState([]);
+  const [customers, setCustomers] = useState([]);
+  const [materialPool, setMaterialPool] = useState([]);
+  const [editingField, setEditingField] = useState(null); // {orderId: '', field: '', value: ''}
 
   useEffect(() => {
     const token = localStorage.getItem('token');
