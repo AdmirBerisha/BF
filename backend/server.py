@@ -92,6 +92,7 @@ class OrderMaterial(BaseModel):
     material: str
     quantity: Optional[float] = None
     unit: Optional[str] = None
+    price: Optional[float] = None  # Price per item in CHF
 
 class Order(BaseModel):
     model_config = ConfigDict(extra="ignore")
