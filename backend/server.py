@@ -1273,18 +1273,27 @@ WICHTIG:
         
         # Parse LLM response
         response_text = response.content[0].text.strip()
+        logging.info(f"LLM response length: {len(response_text)} characters")
+        logging.info(f"LLM response preview: {response_text[:200]}...")
         
         # Clean up response (remove markdown code blocks if present)
         if response_text.startswith('```'):
             response_text = response_text.split('\n', 1)[1]
             response_text = response_text.rsplit('\n```', 1)[0]
+            logging.info("Removed markdown code blocks")
         
         # Parse JSON
         import json
         materials_data = json.loads(response_text)
+        logging.info(f"Successfully extracted {len(materials_data)} materials")
         
         # Return extracted materials for review
         return {"materials": materials_data}
+        
+    except json.JSONDecodeError as e:
+        logging.error(f"JSON parsing error: {e}")
+        logging.error(f"Response text was: {response_text}")
+        raise HTTPException(status_code=500, detail="Fehler beim Parsen der extrahierten Daten")
         
     except Exception as e:
         logging.error(f"Error extracting materials: {e}")
