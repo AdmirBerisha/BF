@@ -135,6 +135,36 @@ class OrderCreate(BaseModel):
     remarks: Optional[str] = None
     filename: Optional[str] = None
 
+class Supplier(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class Customer(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str
+    contact_info: Optional[str] = None  # Can store phone, email, address, etc.
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class MaterialPoolItem(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    material_name: str
+    article_number: str  # Format: "XX - XXXXXX" (supplier_id - article_id)
+    price: float  # CHF
+    unit: Optional[str] = None
+    supplier_id: Optional[str] = None  # Reference to Supplier
+    supplier_name: Optional[str] = None  # Denormalized for quick access
+    last_updated: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
 # Helper functions
 def verify_password(plain_password, hashed_password):
     return pwd_context.verify(plain_password, hashed_password)
