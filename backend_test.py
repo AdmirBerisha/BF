@@ -873,9 +873,14 @@ Customer
             details += f" (Future date: {future_date})"
             
             if success:
-                details += " (Correct automatic transitions)"
+                details += " ✅ Correct automatic transitions"
             else:
-                details += " (Incorrect transitions)"
+                details += " ❌ Incorrect transitions"
+                # Add debug info
+                reports = final_order_data.get('reports', [])
+                details += f" | Reports: {len(reports)}"
+                for i, r in enumerate(reports):
+                    details += f" | R{i}: date={r.get('date')}, work={bool(r.get('work_performed'))}"
             
             self.log_test("Automatic Status Transitions", success, details)
             return success
