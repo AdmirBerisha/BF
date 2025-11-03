@@ -646,7 +646,7 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
               <CardTitle className="login-title">Craftman</CardTitle>
             </div>
             <CardDescription>
-              {isRegistering ? 'Erstellen Sie Ihr Konto' : 'Anmelden, um auf Ihre Aufträge zuzugreifen'}
+              Anmelden, um auf Ihre Aufträge zuzugreifen
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -680,16 +680,7 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                 type="submit"
                 className="auth-button"
               >
-                {isRegistering ? 'Konto erstellen' : 'Anmelden'}
-              </Button>
-              <Button
-                data-testid="toggle-auth-mode"
-                type="button"
-                variant="ghost"
-                onClick={() => setIsRegistering(!isRegistering)}
-                className="toggle-button"
-              >
-                {isRegistering ? 'Haben Sie bereits ein Konto? Anmelden' : 'Benötigen Sie ein Konto? Registrieren'}
+                Anmelden
               </Button>
             </form>
           </CardContent>
