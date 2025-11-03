@@ -531,6 +531,16 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
               <span>{currentUser}</span>
             </div>
             <Button 
+              data-testid="toggle-active-button" 
+              variant={currentView === 'active' ? "default" : "outline"} 
+              size="sm" 
+              onClick={() => setCurrentView('active')} 
+              className="action-btn"
+            >
+              <FileText size={16} />
+              Aktiv
+            </Button>
+            <Button 
               data-testid="toggle-billing-button" 
               variant={currentView === 'billing' ? "default" : "outline"} 
               size="sm" 
@@ -541,6 +551,16 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
               Abrechnen
             </Button>
             <Button 
+              data-testid="toggle-invoiced-button" 
+              variant={currentView === 'invoiced' ? "default" : "outline"} 
+              size="sm" 
+              onClick={() => setCurrentView('invoiced')} 
+              className="action-btn"
+            >
+              <Archive size={16} />
+              Verrechnet
+            </Button>
+            <Button 
               data-testid="toggle-archive-button" 
               variant={currentView === 'archived' ? "default" : "outline"} 
               size="sm" 
@@ -549,16 +569,6 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
             >
               <Archive size={16} />
               Archiv
-            </Button>
-            <Button 
-              data-testid="toggle-active-button" 
-              variant={currentView === 'active' ? "default" : "outline"} 
-              size="sm" 
-              onClick={() => setCurrentView('active')} 
-              className="action-btn"
-            >
-              <FileText size={16} />
-              Aktiv
             </Button>
             <Dialog open={showPasswordDialog} onOpenChange={setShowPasswordDialog}>
               <DialogTrigger asChild>
