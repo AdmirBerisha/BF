@@ -1406,11 +1406,85 @@ WICHTIG:
         # Parse JSON
         import json
         try:
-            materials_data = json.loads(response_text)
-            logging.info(f"Successfully extracted {len(materials_data)} materials")
+            extraction_data = json.loads(response_text)
+            logging.info(f"Successfully extracted data from document")
             
-            # Return extracted materials for review
-            return {"materials": materials_data}
+            # Extract supplier and materials
+            supplier_name = extraction_data.get('supplier_name')
+            supplier_id_from_articles = extraction_data.get('supplier_id_from_articles')
+            materials_data = extraction_data.get('materials', [])
+            
+            logging.info(f"Extracted {len(materials_data)} materials, supplier: {supplier_name}")
+            
+            # Learning System: Save/update supplier if found
+            supplier_id = None
+            if supplier_name and supplier_name.lower() != 'null':
+                existing_supplier = await db.suppliers.find_one(
+                    {"name": {"$regex": f"^{supplier_name}$", "$options": "i"}},
+                    {"_id": 0}
+                )
+                if existing_supplier:
+                    supplier_id = existing_supplier['id']
+                    logging.info(f"Found existing supplier: {supplier_name} with ID {supplier_id}")
+                else:
+                    # Create new supplier
+                    new_supplier = Supplier(name=supplier_name)
+                    supplier_dict = new_supplier.model_dump()
+                    supplier_dict['created_at'] = supplier_dict['created_at'].isoformat()
+                    supplier_dict['updated_at'] = supplier_dict['updated_at'].isoformat()
+                    await db.suppliers.insert_one(supplier_dict)
+                    supplier_id = new_supplier.id
+                    logging.info(f"Created new supplier: {supplier_name} with ID {supplier_id}")
+            
+            # Learning System: Add materials to pool and update prices
+            for material in materials_data:
+                article_number = material.get('article_number')
+                price = material.get('price')
+                
+                if article_number and price is not None:
+                    # Check if material exists in pool
+                    existing_material = await db.material_pool.find_one(
+                        {"article_number": article_number},
+                        {"_id": 0}
+                    )
+                    
+                    if existing_material:
+                        # Update price if different (newer price from uploaded document is always correct)
+                        if existing_material.get('price') != price:
+                            logging.info(f"Updating price for {article_number}: {existing_material.get('price')} CHF -> {price} CHF")
+                            await db.material_pool.update_one(
+                                {"article_number": article_number},
+                                {"$set": {
+                                    "price": price,
+                                    "last_updated": datetime.now(timezone.utc).isoformat(),
+                                    "material_name": material.get('material', ''),
+                                    "unit": material.get('unit'),
+                                    "supplier_id": supplier_id,
+                                    "supplier_name": supplier_name
+                                }}
+                            )
+                    else:
+                        # Add new material to pool
+                        new_material = MaterialPoolItem(
+                            material_name=material.get('material', ''),
+                            article_number=article_number,
+                            price=price,
+                            unit=material.get('unit'),
+                            supplier_id=supplier_id,
+                            supplier_name=supplier_name
+                        )
+                        material_dict = new_material.model_dump()
+                        material_dict['created_at'] = material_dict['created_at'].isoformat()
+                        material_dict['last_updated'] = material_dict['last_updated'].isoformat()
+                        await db.material_pool.insert_one(material_dict)
+                        logging.info(f"Added new material to pool: {article_number} - {material.get('material')}")
+            
+            # Return extracted data including supplier info for review
+            return {
+                "supplier_name": supplier_name,
+                "supplier_id": supplier_id,
+                "materials": materials_data
+            }
         except json.JSONDecodeError as e:
             logging.error(f"JSON parsing error: {e}")
             logging.error(f"Response text was: {response_text}")
