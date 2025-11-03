@@ -1103,7 +1103,11 @@ async def extract_materials_from_file(
             # Convert to text/extract attachments
             try:
                 import extract_msg
-                msg = extract_msg.Message(file_content)
+                import io
+                
+                # Create BytesIO object from file content
+                msg_file = io.BytesIO(file_content)
+                msg = extract_msg.Message(msg_file)
                 body = msg.body or ""
                 
                 # Check for attachments
@@ -1132,11 +1136,39 @@ async def extract_materials_from_file(
                     import base64
                     base64_content = base64.b64encode(body.encode('utf-8')).decode('utf-8')
                     media_type = 'text/plain'
-            except ImportError:
-                # Fallback if extract-msg not available
+            except Exception as e:
+                logging.error(f"Error parsing .msg file: {e}")
+                # Fallback: try to extract text content
                 import base64
                 base64_content = base64.b64encode(file_content).decode('utf-8')
-                media_type = 'application/octet-stream'
+                media_type = 'text/plain'
+                
+        elif file.filename.lower().endswith(('.html', '.htm')):
+            # For HTML files, extract text content
+            try:
+                from bs4 import BeautifulSoup
+                html_content = file_content.decode('utf-8', errors='ignore')
+                soup = BeautifulSoup(html_content, 'html.parser')
+                
+                # Remove script and style elements
+                for script in soup(["script", "style"]):
+                    script.decompose()
+                
+                # Get text
+                text = soup.get_text()
+                # Clean up whitespace
+                lines = (line.strip() for line in text.splitlines())
+                chunks = (phrase.strip() for line in lines for phrase in line.split("  "))
+                text = '\n'.join(chunk for chunk in chunks if chunk)
+                
+                import base64
+                base64_content = base64.b64encode(text.encode('utf-8')).decode('utf-8')
+                media_type = 'text/plain'
+            except Exception as e:
+                logging.error(f"Error parsing HTML file: {e}")
+                import base64
+                base64_content = base64.b64encode(file_content).decode('utf-8')
+                media_type = 'text/plain'
         else:
             # Regular image/PDF file
             import base64
