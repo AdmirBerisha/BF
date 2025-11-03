@@ -448,10 +448,22 @@ async def login(user_data: UserLogin):
     if not user:
         raise HTTPException(status_code=401, detail="Incorrect username or password")
     
+    # Check if user is active
+    if not user.get('is_active', True):
+        raise HTTPException(status_code=403, detail="User account is deactivated")
+    
     if not verify_password(user_data.password, user['hashed_password']):
         raise HTTPException(status_code=401, detail="Incorrect username or password")
     
-    access_token = create_access_token(data={"sub": user['username']})
+    # Include role, tenant_id, and is_owner in token
+    token_data = {
+        "sub": user['username'],
+        "role": user.get('role', 'handwerker'),
+        "tenant_id": user.get('tenant_id'),
+        "is_owner": user.get('is_owner', False)
+    }
+    
+    access_token = create_access_token(data=token_data)
     return Token(access_token=access_token, token_type="bearer")
 
 @api_router.post("/change-password")
