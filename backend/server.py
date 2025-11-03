@@ -1032,7 +1032,7 @@ async def update_status(order_id: str, status: str, current_user: User = Depends
         raise HTTPException(status_code=500, detail=f"Error updating status: {str(e)}")
 
 async def update_order_status(order_id: str):
-    """Automatically update order status based on reports"""
+    """Automatically update order status based on reports (bidirectional)"""
     try:
         order = await db.orders.find_one({"id": order_id}, {"_id": 0})
         if not order:
@@ -1041,38 +1041,53 @@ async def update_order_status(order_id: str):
         current_status = order.get('status', 'offen')
         reports = order.get('reports', [])
         
-        # Don't change if already erledigt
+        # Don't auto-change if already erledigt (can only be changed manually)
         if current_status == 'erledigt':
             return
         
-        # Check if any report has date and time -> terminiert
-        has_scheduled = any(r.get('date') and r.get('time') for r in reports)
+        # Determine the correct status based on report data
+        new_status = 'offen'  # Default starting point
         
-        # Check if any report has work performed or hours -> in_bearbeitung
-        has_work_data = any(r.get('work_performed') or r.get('hours_spent') for r in reports)
+        # Check report conditions
+        has_scheduled = False  # Has date AND time
+        has_work_data = False  # Has work_performed or hours_spent
+        has_current_or_past = False  # Has date today or in past
         
-        # Check if scheduled date is today or past
         from datetime import date
         today = date.today()
-        has_current_or_past = False
+        
         for r in reports:
-            if r.get('date'):
+            # Check if report has both date and time
+            if r.get('date') and r.get('time'):
+                has_scheduled = True
+                
+                # Check if date is today or past
                 try:
                     report_date = datetime.strptime(r['date'], '%Y-%m-%d').date()
                     if report_date <= today:
                         has_current_or_past = True
-                        break
                 except:
                     pass
+            
+            # Check if report has work data
+            if r.get('work_performed') or r.get('hours_spent'):
+                has_work_data = True
         
-        new_status = current_status
-        
-        if current_status == 'offen' and has_scheduled:
+        # Determine status based on conditions (forward and backward)
+        if not reports or (not has_scheduled and not has_work_data):
+            # No reports or no meaningful data → offen
+            new_status = 'offen'
+        elif has_scheduled and not has_work_data and not has_current_or_past:
+            # Has date+time but no work and future date → terminiert
+            new_status = 'terminiert'
+        elif has_work_data or has_current_or_past:
+            # Has work data OR date is today/past → in_bearbeitung
+            new_status = 'in_bearbeitung'
+        elif has_scheduled:
+            # Fallback: has date+time → terminiert
             new_status = 'terminiert'
         
-        if current_status in ['offen', 'terminiert'] and (has_work_data or has_current_or_past):
-            new_status = 'in_bearbeitung'
-        
+        # Update status if changed
         if new_status != current_status:
             await db.orders.update_one(
                 {"id": order_id},
