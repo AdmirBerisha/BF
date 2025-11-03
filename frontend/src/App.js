@@ -1601,7 +1601,7 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                       <tr key={customer.id}>
                         <td className="customer-name">{customer.name}</td>
                         <td>{customer.contact_info || '-'}</td>
-                        <td>{new Date(customer.created_at).toLocaleDateString('de-CH')}</td>
+                        <td>{new Date(customer.created_at).toLocaleDateString('de-CH', { year: 'numeric', month: '2-digit', day: '2-digit' })}</td>
                       </tr>
                     ))}
                   </tbody>
