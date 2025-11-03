@@ -795,9 +795,13 @@ Customer
             requests.put(f"{self.api_url}/orders/{order_id}/status", 
                         params={"status": "offen"}, headers=headers, timeout=10)
             
+            # Use a future date to avoid immediate transition to in_bearbeitung
+            from datetime import datetime, timedelta
+            future_date = (datetime.now() + timedelta(days=7)).strftime('%Y-%m-%d')
+            
             # Add a report with date and time (should trigger offen -> terminiert)
             report_data = {
-                "date": "2024-01-20",
+                "date": future_date,
                 "time": "09:00",
                 "work_performed": "",
                 "hours_spent": None
@@ -820,7 +824,7 @@ Customer
             
             # Add work performed (should trigger terminiert -> in_bearbeitung)
             work_report_data = {
-                "date": "2024-01-20",
+                "date": future_date,
                 "time": "09:30",
                 "work_performed": "Beginn der Arbeiten - Materialien vorbereitet",
                 "hours_spent": 0.5
