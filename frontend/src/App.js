@@ -687,7 +687,7 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                         <div className="order-summary-content">
                           <div className="status-icon-column">
                             <span className="status-icon" data-testid={`status-icon-${order.id}`}>
-                              {getStatusInfo(order.status).icon}
+                              {getStatusInfo(order.status, order.archived).icon}
                             </span>
                           </div>
                           <div className="order-summary-field">
