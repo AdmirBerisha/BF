@@ -54,6 +54,7 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
     const newMaterial = {
       id: `temp-${Date.now()}`,
       material: '',
+      article_number: '',
       quantity: '',
       unit: '',
       price: '',
