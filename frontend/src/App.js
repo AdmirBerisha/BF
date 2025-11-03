@@ -666,8 +666,8 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
 
           <Card className="orders-card" data-testid="orders-card">
             <CardHeader>
-              <CardTitle>Extrahierte Aufträge ({orders.length})</CardTitle>
-              <CardDescription>Sehen und verwalten Sie Ihre extrahierten Auftragsinformationen</CardDescription>
+              <CardTitle>Auftragsübersicht ({orders.length})</CardTitle>
+              <CardDescription>Verwalten Sie Ihre Aufträge, Rapporte und Abrechnungen</CardDescription>
             </CardHeader>
             <CardContent>
               {orders.length === 0 ? (
