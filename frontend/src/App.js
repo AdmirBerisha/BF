@@ -927,6 +927,21 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                                         </div>
                                         );
                                       })}
+                                      {(() => {
+                                        const grandTotal = order.materials.reduce((sum, material) => {
+                                          const quantity = parseFloat(material.quantity) || 0;
+                                          const price = parseFloat(material.price) || 0;
+                                          return sum + (quantity * price);
+                                        }, 0);
+                                        if (grandTotal > 0) {
+                                          return (
+                                            <div className="material-grand-total">
+                                              <strong>Gesamttotal Material: CHF {grandTotal.toFixed(2)}</strong>
+                                            </div>
+                                          );
+                                        }
+                                        return null;
+                                      })()}
                                     </div>
                                   )}
                                 </div>
