@@ -293,9 +293,28 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
           <div className="rapport-section">
             <div className="section-header">
               <h3>Material</h3>
-              <Button size="sm" onClick={addMaterial} data-testid="add-material-button">
-                <Plus size={16} /> Material hinzufügen
-              </Button>
+              <div className="material-actions">
+                <input
+                  type="file"
+                  id="material-file-upload"
+                  accept="image/*,.pdf"
+                  style={{ display: 'none' }}
+                  onChange={handleMaterialFileUpload}
+                  disabled={extracting}
+                />
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => document.getElementById('material-file-upload').click()}
+                  disabled={extracting}
+                  data-testid="upload-material-button"
+                >
+                  <Upload size={16} /> {extracting ? 'Extrahiere...' : 'Liste hochladen'}
+                </Button>
+                <Button size="sm" onClick={addMaterial} data-testid="add-material-button">
+                  <Plus size={16} /> Material hinzufügen
+                </Button>
+              </div>
             </div>
             
             {materials.map((material, index) => (
@@ -307,6 +326,7 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
                 />
                 <Input
                   type="number"
+                  step="0.01"
                   placeholder="Menge"
                   value={material.quantity || ''}
                   onChange={(e) => updateMaterial(index, 'quantity', e.target.value)}
@@ -315,6 +335,13 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
                   placeholder="Einheit"
                   value={material.unit || ''}
                   onChange={(e) => updateMaterial(index, 'unit', e.target.value)}
+                />
+                <Input
+                  type="number"
+                  step="0.01"
+                  placeholder="Preis (CHF)"
+                  value={material.price || ''}
+                  onChange={(e) => updateMaterial(index, 'price', e.target.value)}
                 />
                 <Button variant="ghost" size="sm" onClick={() => removeMaterial(index)}>
                   <Trash2 size={14} />
