@@ -218,6 +218,21 @@ frontend:
       - working: "NA"
         agent: "main"
         comment: "Added status badge in order details (line 819) with color-coded display (Offen-red, Terminiert-orange, In Bearbeitung-yellow, Erledigt-green). Includes manual 'Als erledigt markieren' button when status is 'in_bearbeitung'."
+      - working: "NA"
+        agent: "main"
+        comment: "UPDATED: Added status icon in collapsed order summary view (line 639) positioned at far left. Shows only emoji icon (🔴🟠🟡🟢) for quick status identification. Enhanced detail view status section (lines 821-870) with bidirectional manual status change buttons for all transitions."
+
+  - task: "Manual status change controls"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "NEW TASK: Added comprehensive manual status change buttons in detail view. Offen→Terminiert, Terminiert↔Offen/In Bearbeitung, In Bearbeitung↔Terminiert/Erledigt, Erledigt→In Bearbeitung. All transitions are available for manual override."
 
   - task: "Rapport button integration"
     implemented: true
