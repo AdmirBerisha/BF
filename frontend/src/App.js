@@ -426,6 +426,71 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
     fetchOrders();
   };
 
+
+  const searchCustomers = async (query) => {
+    if (!query || query.length < 2) {
+      setCustomerSuggestions([]);
+      setShowCustomerSuggestions(false);
+      return;
+    }
+    
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API}/customers/search?q=${encodeURIComponent(query)}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setCustomerSuggestions(response.data);
+      setShowCustomerSuggestions(true);
+    } catch (error) {
+      console.error('Error searching customers:', error);
+    }
+  };
+
+  const handleManualOrderSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const token = localStorage.getItem('token');
+      
+      // Create order
+      await axios.post(`${API}/orders/manual`, {
+        ...manualOrderData,
+        date_received: new Date().toISOString()
+      }, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      toast.success('Auftrag erfolgreich erstellt!');
+      setShowManualOrderDialog(false);
+      setManualOrderData({
+        client: '',
+        property_name: '',
+        location: '',
+        object_info: '',
+        contact_person: '',
+        job_description: '',
+        billing_address: '',
+        total_amount: '',
+        order_number: '',
+        remarks: ''
+      });
+      fetchOrders();
+    } catch (error) {
+      console.error('Error creating manual order:', error);
+      toast.error('Fehler beim Erstellen des Auftrags');
+    }
+  };
+
+  const handleClientInputChange = (value) => {
+    setManualOrderData({ ...manualOrderData, client: value });
+    searchCustomers(value);
+  };
+
+  const selectCustomer = (customerName) => {
+    setManualOrderData({ ...manualOrderData, client: customerName });
+    setShowCustomerSuggestions(false);
+    setCustomerSuggestions([]);
+  };
+
   const updateOrderStatus = async (orderId, newStatus) => {
     try {
       const token = localStorage.getItem('token');
