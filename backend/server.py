@@ -107,6 +107,7 @@ class Order(BaseModel):
     model_config = ConfigDict(extra="ignore")
     
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    tenant_id: str  # Multi-tenancy - which company/firm this belongs to
     internal_reference: str
     date_received: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     client: Optional[str] = None
