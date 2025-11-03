@@ -1170,6 +1170,191 @@ body {
   color: #0ea5e9;
 }
 
+
+/* Main Layout with Sidebar */
+.main-layout {
+  display: flex;
+  min-height: calc(100vh - 180px);
+}
+
+/* Sidebar Styles */
+.sidebar {
+  width: 240px;
+  background: white;
+  border-right: 1px solid #e2e8f0;
+  padding: 1.5rem 0.75rem;
+  flex-shrink: 0;
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.sidebar-btn {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  border-radius: 8px;
+  transition: all 0.2s ease;
+}
+
+.sidebar-btn:hover {
+  background-color: #f0f9ff;
+  color: #0ea5e9;
+}
+
+.sidebar-btn[data-state="active"], .sidebar-btn.active {
+  background-color: #0ea5e9;
+  color: white;
+}
+
+.main-content {
+  flex: 1;
+  padding: 1.5rem;
+  overflow-y: auto;
+}
+
+/* Section Card */
+.section-card {
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+/* Data Table Styles */
+.data-table {
+  overflow-x: auto;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+}
+
+.data-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.data-table thead {
+  background-color: #f8fafc;
+}
+
+.data-table th {
+  padding: 0.875rem 1rem;
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: #475569;
+  border-bottom: 2px solid #e2e8f0;
+}
+
+.data-table td {
+  padding: 0.875rem 1rem;
+  font-size: 0.875rem;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.data-table tbody tr:hover {
+  background-color: #f8fafc;
+}
+
+.data-table .supplier-name,
+.data-table .customer-name {
+  font-weight: 600;
+  color: #0c4a6e;
+}
+
+.data-table .article-number {
+  font-family: 'Courier New', monospace;
+  color: #64748b;
+  font-size: 0.8125rem;
+}
+
+.data-table .price {
+  font-weight: 600;
+  color: #065f46;
+}
+
+/* Field Editing Styles */
+.detail-value-with-edit {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1;
+}
+
+.field-edit-icon {
+  color: #64748b;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s ease, color 0.2s ease;
+}
+
+.detail-item:hover .field-edit-icon {
+  opacity: 1;
+}
+
+.field-edit-icon:hover {
+  color: #0ea5e9;
+}
+
+.field-edit-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1;
+}
+
+.field-edit-input {
+  flex: 1;
+  height: 32px;
+  font-size: 0.875rem;
+}
+
+.field-save-btn {
+  height: 32px;
+  padding: 0 0.75rem;
+  background-color: #0ea5e9;
+  color: white;
+}
+
+.field-save-btn:hover {
+  background-color: #0284c7;
+}
+
+.field-cancel-btn {
+  height: 32px;
+  padding: 0 0.5rem;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+/* Responsive adjustments */
+@media (max-width: 1024px) {
+  .main-layout {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 1rem;
+  }
+
+  .sidebar-nav {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+
+  .sidebar-btn {
+    min-width: 140px;
+  }
+}
+
+
 .autocomplete-item:not(:last-child) {
   border-bottom: 1px solid #f1f5f9;
 
