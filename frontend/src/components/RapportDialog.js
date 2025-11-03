@@ -276,6 +276,13 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
         }
       }
       
+      // Save internal notes
+      await axios.patch(
+        `${API}/orders/${order.id}/field?field_name=internal_notes&field_value=${encodeURIComponent(internalNotes)}`,
+        {},
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      
       toast.success('Rapport gespeichert!');
       onUpdate();
       onOpenChange(false);
