@@ -1277,8 +1277,7 @@ WICHTIG:
                 if os.path.exists(temp_path):
                     os.unlink(temp_path)
         
-        # Parse LLM response
-        response_text = response.content[0].text.strip()
+        
         logging.info(f"LLM response length: {len(response_text)} characters")
         logging.info(f"LLM response preview: {response_text[:200]}...")
         
@@ -1290,20 +1289,22 @@ WICHTIG:
         
         # Parse JSON
         import json
-        materials_data = json.loads(response_text)
-        logging.info(f"Successfully extracted {len(materials_data)} materials")
-        
-        # Return extracted materials for review
-        return {"materials": materials_data}
-        
-    except json.JSONDecodeError as e:
-        logging.error(f"JSON parsing error: {e}")
-        logging.error(f"Response text was: {response_text}")
-        raise HTTPException(status_code=500, detail="Fehler beim Parsen der extrahierten Daten")
+        try:
+            materials_data = json.loads(response_text)
+            logging.info(f"Successfully extracted {len(materials_data)} materials")
+            
+            # Return extracted materials for review
+            return {"materials": materials_data}
+        except json.JSONDecodeError as e:
+            logging.error(f"JSON parsing error: {e}")
+            logging.error(f"Response text was: {response_text}")
+            raise HTTPException(status_code=500, detail="Fehler beim Parsen der extrahierten Daten")
         
     except Exception as e:
         logging.error(f"Error extracting materials: {e}")
-        raise HTTPException(status_code=500, detail=f"Error extracting materials: {str(e)}")
+        import traceback
+        logging.error(traceback.format_exc())
+        raise HTTPException(status_code=500, detail=f"Fehler beim Extrahieren der Materialien: {str(e)}")
 
 @api_router.put("/orders/{order_id}/status")
 async def update_status(order_id: str, status: str, current_user: User = Depends(get_current_user)):
