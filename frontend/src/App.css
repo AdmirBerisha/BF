@@ -646,6 +646,18 @@ body {
   border: 1px solid #86efac;
 }
 
+.status-verrechnet {
+  background-color: #dbeafe;
+  color: #1e40af;
+  border: 1px solid #93c5fd;
+}
+
+.status-archived {
+  background-color: #e5e7eb;
+  color: #374151;
+  border: 1px solid #9ca3af;
+}
+
 .status-action-btn {
   font-size: 0.75rem;
   padding: 0.25rem 0.5rem;
@@ -655,6 +667,15 @@ body {
 
 .status-action-btn:hover {
   background-color: #f0f9ff;
+}
+
+.status-action-primary {
+  color: #1e40af;
+  font-weight: 600;
+}
+
+.status-action-primary:hover {
+  background-color: #dbeafe;
 }
 
 /* Rapport Button Styles */
