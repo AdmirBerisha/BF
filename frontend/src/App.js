@@ -1561,7 +1561,7 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                         <td className="price">CHF {parseFloat(material.price).toFixed(2)}</td>
                         <td>{material.unit || '-'}</td>
                         <td>{material.supplier_name || '-'}</td>
-                        <td>{new Date(material.last_updated).toLocaleDateString('de-CH')}</td>
+                        <td>{new Date(material.last_updated).toLocaleDateString('de-CH', { year: 'numeric', month: '2-digit', day: '2-digit' })}</td>
                       </tr>
                     ))}
                   </tbody>
