@@ -552,6 +552,35 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
     setCustomerSuggestions([]);
   };
 
+
+  const startEditingField = (orderId, fieldName, currentValue) => {
+    setEditingField({ orderId, field: fieldName, value: currentValue || '' });
+  };
+
+  const cancelEditingField = () => {
+    setEditingField(null);
+  };
+
+  const saveFieldEdit = async () => {
+    if (!editingField) return;
+    
+    try {
+      const token = localStorage.getItem('token');
+      await axios.patch(
+        `${API}/orders/${editingField.orderId}/field?field_name=${editingField.field}&field_value=${encodeURIComponent(editingField.value)}`,
+        {},
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      toast.success('Feld aktualisiert!');
+      setEditingField(null);
+      fetchOrders();
+    } catch (error) {
+      console.error('Error updating field:', error);
+      toast.error('Fehler beim Aktualisieren des Feldes');
+    }
+  };
+
+
   const updateOrderStatus = async (orderId, newStatus) => {
     try {
       const token = localStorage.getItem('token');
