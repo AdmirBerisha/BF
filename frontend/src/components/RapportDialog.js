@@ -365,7 +365,24 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
               <p className="dropzone-formats">PDF, EML, MSG, HTML oder Bild</p>
             </div>
             
-            {materials.map((material, index) => (
+            {/* Material Column Headers */}
+            {materials.length > 0 && (
+              <div className="material-header">
+                <span>Material</span>
+                <span>Menge</span>
+                <span>Einheit</span>
+                <span>Preis/Stk (CHF)</span>
+                <span>Total (CHF)</span>
+                <span></span>
+              </div>
+            )}
+            
+            {materials.map((material, index) => {
+              const quantity = parseFloat(material.quantity) || 0;
+              const price = parseFloat(material.price) || 0;
+              const total = quantity && price ? (quantity * price).toFixed(2) : '';
+              
+              return (
               <div key={material.id} className="material-entry">
                 <Input
                   placeholder="Material"
