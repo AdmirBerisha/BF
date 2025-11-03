@@ -115,63 +115,78 @@ user_problem_statement: |
 backend:
   - task: "PDF generation with rapport data"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Updated PDF generation function (lines 688-850) to populate rapport section with actual reports and materials data when available. If no data exists, shows empty template. Reports show date/time/work/hours, materials show name/quantity/unit."
+      - working: true
+        agent: "testing"
+        comment: "✅ PDF generation tested successfully. Fixed bug with None work_performed values causing 'NoneType' object is not subscriptable error. Both scenarios tested: PDF with rapport data (includes actual reports/materials) and PDF without rapport data (shows empty template). Generated PDFs are valid with correct content-type and proper formatting."
 
   - task: "Status update endpoint"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Endpoint already exists at /api/orders/{order_id}/status (line 928). Accepts status parameter and validates against allowed statuses."
+      - working: true
+        agent: "testing"
+        comment: "✅ Status update endpoint fully functional. Successfully tested all valid statuses (offen, terminiert, in_bearbeitung, erledigt). Correctly rejects invalid status values with 400 error. PUT /api/orders/{order_id}/status working as expected."
 
   - task: "Automatic status transition logic"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Function update_order_status() exists (line 951). Implements: Offen->Terminiert when date+time set, Terminiert/Offen->In Bearbeitung when work data entered or date is today/past. Erledigt is manual only."
+      - working: true
+        agent: "testing"
+        comment: "✅ Automatic status transitions working perfectly. Verified: offen → terminiert (when date+time added), terminiert → in_bearbeitung (when work_performed added). Logic correctly handles future dates vs current/past dates. Status transitions trigger automatically when reports are added/updated."
 
   - task: "Reports CRUD endpoints"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "medium"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Endpoints exist: POST /api/orders/{order_id}/reports (line 797), PUT /api/orders/{order_id}/reports/{report_id} (line 823), DELETE /api/orders/{order_id}/reports/{report_id} (line 848)"
+      - working: true
+        agent: "testing"
+        comment: "✅ All rapport CRUD operations working correctly. POST creates reports with date/time/work_performed/hours_spent. PUT updates existing reports. DELETE removes reports. All endpoints return proper responses and trigger automatic status updates when appropriate."
 
   - task: "Materials CRUD endpoints"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "medium"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Endpoints exist: POST /api/orders/{order_id}/materials (line 867), PUT /api/orders/{order_id}/materials/{material_id} (line 888), DELETE /api/orders/{order_id}/materials/{material_id} (line 909)"
+      - working: true
+        agent: "testing"
+        comment: "✅ All material CRUD operations working correctly. POST creates materials with material/quantity/unit fields. PUT updates existing materials. DELETE removes materials. All endpoints handle German material names and units properly."
 
 frontend:
   - task: "RapportDialog component"
