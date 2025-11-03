@@ -72,6 +72,29 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
     try {
       const token = localStorage.getItem('token');
       
+      // Get original reports and materials from order to detect deletions
+      const originalReportIds = (order.reports || []).map(r => r.id);
+      const originalMaterialIds = (order.materials || []).map(m => m.id);
+      
+      const currentReportIds = reports.map(r => r.id).filter(id => !id.startsWith('temp-'));
+      const currentMaterialIds = materials.map(m => m.id).filter(id => !id.startsWith('temp-'));
+      
+      // Delete removed reports
+      const deletedReportIds = originalReportIds.filter(id => !currentReportIds.includes(id));
+      for (const reportId of deletedReportIds) {
+        await axios.delete(`${API}/orders/${order.id}/reports/${reportId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      }
+      
+      // Delete removed materials
+      const deletedMaterialIds = originalMaterialIds.filter(id => !currentMaterialIds.includes(id));
+      for (const materialId of deletedMaterialIds) {
+        await axios.delete(`${API}/orders/${order.id}/materials/${materialId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      }
+      
       // Save all reports
       for (const report of reports) {
         const reportData = {
