@@ -120,6 +120,52 @@ function App() {
     }
   };
 
+  const fetchSuppliers = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API}/suppliers`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setSuppliers(response.data);
+    } catch (error) {
+      console.error('Error fetching suppliers:', error);
+      if (error.response?.status === 401) {
+        handleLogout();
+      }
+    }
+  };
+
+  const fetchCustomers = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API}/customers`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setCustomers(response.data);
+    } catch (error) {
+      console.error('Error fetching customers:', error);
+      if (error.response?.status === 401) {
+        handleLogout();
+      }
+    }
+  };
+
+  const fetchMaterialPool = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API}/materials/pool`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setMaterialPool(response.data);
+    } catch (error) {
+      console.error('Error fetching material pool:', error);
+      if (error.response?.status === 401) {
+        handleLogout();
+      }
+    }
+  };
+
+
   const handleAuth = async (e) => {
     e.preventDefault();
     try {
