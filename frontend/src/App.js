@@ -31,6 +31,21 @@ function App() {
   const [currentView, setCurrentView] = useState('active'); // 'active', 'billing', 'invoiced', 'archived'
   const [rapportDialogOpen, setRapportDialogOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [showManualOrderDialog, setShowManualOrderDialog] = useState(false);
+  const [manualOrderData, setManualOrderData] = useState({
+    client: '',
+    property_name: '',
+    location: '',
+    object_info: '',
+    contact_person: '',
+    job_description: '',
+    billing_address: '',
+    total_amount: '',
+    order_number: '',
+    remarks: ''
+  });
+  const [customerSuggestions, setCustomerSuggestions] = useState([]);
+  const [showCustomerSuggestions, setShowCustomerSuggestions] = useState(false);
 
   useEffect(() => {
     const token = localStorage.getItem('token');
