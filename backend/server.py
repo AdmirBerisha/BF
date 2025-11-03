@@ -112,6 +112,7 @@ class Order(BaseModel):
     total_amount: Optional[str] = None
     order_number: Optional[str] = None
     remarks: Optional[str] = None
+    internal_notes: Optional[str] = None  # Internal notes (not for customer, not in PDF)
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     filename: Optional[str] = None
     original_file_data: Optional[str] = None
