@@ -79,11 +79,14 @@ function App() {
       // Filter orders based on current view
       let filteredOrders = response.data;
       if (currentView === 'active') {
-        // Active: not archived and not erledigt
-        filteredOrders = response.data.filter(order => !order.archived && order.status !== 'erledigt');
+        // Active: not archived and not erledigt and not verrechnet
+        filteredOrders = response.data.filter(order => !order.archived && order.status !== 'erledigt' && order.status !== 'verrechnet');
       } else if (currentView === 'billing') {
         // Billing: not archived and status = erledigt
         filteredOrders = response.data.filter(order => !order.archived && order.status === 'erledigt');
+      } else if (currentView === 'invoiced') {
+        // Invoiced: not archived and status = verrechnet
+        filteredOrders = response.data.filter(order => !order.archived && order.status === 'verrechnet');
       }
       // archived view returns already filtered data from backend
       
