@@ -744,6 +744,18 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
             </CardContent>
           </Card>
 
+          <div className="manual-order-section">
+            <Button
+              onClick={() => setShowManualOrderDialog(true)}
+              variant="outline"
+              size="lg"
+              className="manual-order-btn"
+            >
+              <FileText size={20} />
+              Auftrag manuell erstellen
+            </Button>
+          </div>
+
           <Card className="orders-card" data-testid="orders-card">
             <CardHeader>
               <CardTitle>Auftragsübersicht ({orders.length})</CardTitle>
