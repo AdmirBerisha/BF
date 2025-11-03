@@ -67,8 +67,6 @@ function App() {
       } else if (currentSection === 'products') {
         fetchMaterialPool();
       }
-    } else {
-      checkIfNeedsRegistration();
     }
   }, [currentView, currentSection]);
 
