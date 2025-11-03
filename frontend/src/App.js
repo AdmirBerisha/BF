@@ -931,14 +931,38 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                                     </>
                                   )}
                                   {order.status === 'erledigt' && (
+                                    <>
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => updateOrderStatus(order.id, 'in_bearbeitung')}
+                                        className="status-action-btn"
+                                        title="Zurück zu In Bearbeitung"
+                                      >
+                                        ← In Bearbeitung
+                                      </Button>
+                                      {currentView === 'billing' && (
+                                        <Button
+                                          variant="ghost"
+                                          size="sm"
+                                          onClick={() => updateOrderStatus(order.id, 'verrechnet')}
+                                          className="status-action-btn status-action-primary"
+                                          title="Als verrechnet markieren"
+                                        >
+                                          → Verrechnet
+                                        </Button>
+                                      )}
+                                    </>
+                                  )}
+                                  {order.status === 'verrechnet' && (
                                     <Button
                                       variant="ghost"
                                       size="sm"
-                                      onClick={() => updateOrderStatus(order.id, 'in_bearbeitung')}
+                                      onClick={() => updateOrderStatus(order.id, 'erledigt')}
                                       className="status-action-btn"
-                                      title="Zurück zu In Bearbeitung"
+                                      title="Zurück zu Erledigt"
                                     >
-                                      ← In Bearbeitung
+                                      ← Erledigt
                                     </Button>
                                   )}
                                 </div>
