@@ -1077,8 +1077,8 @@ async def update_order_status(order_id: str):
         current_status = order.get('status', 'offen')
         reports = order.get('reports', [])
         
-        # Don't auto-change if already erledigt (can only be changed manually)
-        if current_status == 'erledigt':
+        # Don't auto-change if already erledigt or verrechnet (can only be changed manually)
+        if current_status in ['erledigt', 'verrechnet']:
             return
         
         # Determine the correct status based on report data
