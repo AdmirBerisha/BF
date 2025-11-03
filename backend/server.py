@@ -1414,6 +1414,177 @@ WICHTIG:
         logging.error(traceback.format_exc())
         raise HTTPException(status_code=500, detail=f"Fehler beim Extrahieren der Materialien: {str(e)}")
 
+
+# ===== Supplier Management Endpoints =====
+@api_router.post("/suppliers")
+async def create_supplier(supplier: Supplier, current_user: User = Depends(get_current_user)):
+    """Create a new supplier"""
+    try:
+        # Check if supplier already exists
+        existing = await db.suppliers.find_one({"name": supplier.name}, {"_id": 0})
+        if existing:
+            return Supplier(**existing)
+        
+        supplier_dict = supplier.model_dump()
+        supplier_dict['created_at'] = supplier_dict['created_at'].isoformat()
+        supplier_dict['updated_at'] = supplier_dict['updated_at'].isoformat()
+        
+        await db.suppliers.insert_one(supplier_dict)
+        return supplier
+    except Exception as e:
+        logging.error(f"Error creating supplier: {e}")
+        raise HTTPException(status_code=500, detail=f"Error creating supplier: {str(e)}")
+
+@api_router.get("/suppliers")
+async def get_suppliers(current_user: User = Depends(get_current_user)):
+    """Get all suppliers"""
+    try:
+        suppliers = await db.suppliers.find({}, {"_id": 0}).to_list(1000)
+        return suppliers
+    except Exception as e:
+        logging.error(f"Error fetching suppliers: {e}")
+        raise HTTPException(status_code=500, detail=f"Error fetching suppliers: {str(e)}")
+
+@api_router.get("/suppliers/search")
+async def search_suppliers(q: str, current_user: User = Depends(get_current_user)):
+    """Search suppliers by name (autocomplete)"""
+    try:
+        suppliers = await db.suppliers.find(
+            {"name": {"$regex": q, "$options": "i"}},
+            {"_id": 0}
+        ).limit(10).to_list(10)
+        return suppliers
+    except Exception as e:
+        logging.error(f"Error searching suppliers: {e}")
+        raise HTTPException(status_code=500, detail=f"Error searching suppliers: {str(e)}")
+
+# ===== Customer Management Endpoints =====
+@api_router.post("/customers")
+async def create_customer(customer: Customer, current_user: User = Depends(get_current_user)):
+    """Create a new customer"""
+    try:
+        # Check if customer already exists
+        existing = await db.customers.find_one({"name": customer.name}, {"_id": 0})
+        if existing:
+            return Customer(**existing)
+        
+        customer_dict = customer.model_dump()
+        customer_dict['created_at'] = customer_dict['created_at'].isoformat()
+        customer_dict['updated_at'] = customer_dict['updated_at'].isoformat()
+        
+        await db.customers.insert_one(customer_dict)
+        return customer
+    except Exception as e:
+        logging.error(f"Error creating customer: {e}")
+        raise HTTPException(status_code=500, detail=f"Error creating customer: {str(e)}")
+
+@api_router.get("/customers")
+async def get_customers(current_user: User = Depends(get_current_user)):
+    """Get all customers"""
+    try:
+        customers = await db.customers.find({}, {"_id": 0}).to_list(1000)
+        return customers
+    except Exception as e:
+        logging.error(f"Error fetching customers: {e}")
+        raise HTTPException(status_code=500, detail=f"Error fetching customers: {str(e)}")
+
+@api_router.get("/customers/search")
+async def search_customers(q: str, current_user: User = Depends(get_current_user)):
+    """Search customers by name (autocomplete)"""
+    try:
+        customers = await db.customers.find(
+            {"name": {"$regex": q, "$options": "i"}},
+            {"_id": 0}
+        ).limit(10).to_list(10)
+        return customers
+    except Exception as e:
+        logging.error(f"Error searching customers: {e}")
+        raise HTTPException(status_code=500, detail=f"Error searching customers: {str(e)}")
+
+# ===== Material Pool Management Endpoints =====
+@api_router.post("/materials/pool")
+async def add_to_material_pool(material: MaterialPoolItem, current_user: User = Depends(get_current_user)):
+    """Add or update material in the pool"""
+    try:
+        # Check if material with same article number exists
+        existing = await db.material_pool.find_one(
+            {"article_number": material.article_number},
+            {"_id": 0}
+        )
+        
+        if existing:
+            # Update price if different
+            if existing.get('price') != material.price:
+                logging.info(f"Updating price for article {material.article_number}: {existing.get('price')} -> {material.price}")
+                await db.material_pool.update_one(
+                    {"article_number": material.article_number},
+                    {"$set": {
+                        "price": material.price,
+                        "last_updated": datetime.now(timezone.utc).isoformat(),
+                        "material_name": material.material_name,
+                        "unit": material.unit,
+                        "supplier_id": material.supplier_id,
+                        "supplier_name": material.supplier_name
+                    }}
+                )
+            return {"message": "Material updated", "id": existing.get('id')}
+        
+        # Add new material
+        material_dict = material.model_dump()
+        material_dict['created_at'] = material_dict['created_at'].isoformat()
+        material_dict['last_updated'] = material_dict['last_updated'].isoformat()
+        
+        await db.material_pool.insert_one(material_dict)
+        return {"message": "Material added", "id": material.id}
+    except Exception as e:
+        logging.error(f"Error adding material to pool: {e}")
+        raise HTTPException(status_code=500, detail=f"Error adding material to pool: {str(e)}")
+
+@api_router.get("/materials/pool")
+async def get_material_pool(current_user: User = Depends(get_current_user)):
+    """Get all materials in the pool"""
+    try:
+        materials = await db.material_pool.find({}, {"_id": 0}).to_list(10000)
+        return materials
+    except Exception as e:
+        logging.error(f"Error fetching material pool: {e}")
+        raise HTTPException(status_code=500, detail=f"Error fetching material pool: {str(e)}")
+
+@api_router.get("/materials/pool/search")
+async def search_material_pool(q: str, current_user: User = Depends(get_current_user)):
+    """Search materials in pool by name or article number (autocomplete)"""
+    try:
+        # Search by material name or article number
+        materials = await db.material_pool.find(
+            {"$or": [
+                {"material_name": {"$regex": q, "$options": "i"}},
+                {"article_number": {"$regex": q, "$options": "i"}}
+            ]},
+            {"_id": 0}
+        ).limit(10).to_list(10)
+        return materials
+    except Exception as e:
+        logging.error(f"Error searching material pool: {e}")
+        raise HTTPException(status_code=500, detail=f"Error searching material pool: {str(e)}")
+
+@api_router.get("/materials/pool/by-article/{article_number}")
+async def get_material_by_article(article_number: str, current_user: User = Depends(get_current_user)):
+    """Get material by article number"""
+    try:
+        material = await db.material_pool.find_one(
+            {"article_number": article_number},
+            {"_id": 0}
+        )
+        if not material:
+            raise HTTPException(status_code=404, detail="Material not found")
+        return material
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error fetching material: {e}")
+        raise HTTPException(status_code=500, detail=f"Error fetching material: {str(e)}")
+
+
 @api_router.put("/orders/{order_id}/status")
 async def update_status(order_id: str, status: str, current_user: User = Depends(get_current_user)):
     """Update order status"""
