@@ -580,6 +580,12 @@ body {
   flex: 1;
 }
 
+.material-article {
+  color: #64748b;
+  font-size: 0.8rem;
+  font-style: italic;
+}
+
 .material-quantity {
   color: #64748b;
   font-weight: 500;
