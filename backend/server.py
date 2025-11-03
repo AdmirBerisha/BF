@@ -311,6 +311,20 @@ async def get_current_user_with_tenant(credentials: HTTPAuthorizationCredentials
     """Get current user and validate tenant access"""
     user = await get_current_user(credentials)
     
+
+
+def get_tenant_filter(user: User) -> dict:
+    """Get MongoDB filter for tenant isolation"""
+    if user.is_owner:
+        # Owner sees everything
+        return {}
+    elif user.tenant_id:
+        # Regular user sees only their tenant
+        return {"tenant_id": user.tenant_id}
+    else:
+        # No tenant = see nothing
+        return {"tenant_id": "___INVALID___"}
+
     # Owner can access everything
     if user.is_owner:
         return user
