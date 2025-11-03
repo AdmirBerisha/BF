@@ -801,8 +801,50 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
           </div>
         </header>
 
-        <main className="main-content">
-          <Card className="upload-card" data-testid="upload-card">
+        <div className="main-layout">
+          {/* Sidebar Navigation */}
+          <aside className="sidebar">
+            <nav className="sidebar-nav">
+              <Button
+                variant={currentSection === 'orders' ? 'default' : 'ghost'}
+                className="sidebar-btn"
+                onClick={() => setCurrentSection('orders')}
+              >
+                <FileText size={20} />
+                <span>Aufträge</span>
+              </Button>
+              <Button
+                variant={currentSection === 'suppliers' ? 'default' : 'ghost'}
+                className="sidebar-btn"
+                onClick={() => setCurrentSection('suppliers')}
+              >
+                <Files size={20} />
+                <span>Lieferanten</span>
+              </Button>
+              <Button
+                variant={currentSection === 'products' ? 'default' : 'ghost'}
+                className="sidebar-btn"
+                onClick={() => setCurrentSection('products')}
+              >
+                <Archive size={20} />
+                <span>Produkte</span>
+              </Button>
+              <Button
+                variant={currentSection === 'customers' ? 'default' : 'ghost'}
+                className="sidebar-btn"
+                onClick={() => setCurrentSection('customers')}
+              >
+                <UserIcon size={20} />
+                <span>Kunden</span>
+              </Button>
+            </nav>
+          </aside>
+
+          <main className="main-content">
+            {/* Orders Section */}
+            {currentSection === 'orders' && (
+              <>
+                <Card className="upload-card" data-testid="upload-card">
             <CardHeader>
               <CardTitle>Auftragsdokument hochladen</CardTitle>
               <CardDescription>Ziehen Sie Ihre PDF- oder EML-Datei per Drag & Drop oder klicken Sie zum Durchsuchen</CardDescription>
