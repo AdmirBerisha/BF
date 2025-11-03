@@ -871,8 +871,8 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                             <div className="detail-item full-width">
                               <span className="detail-label">Status</span>
                               <div className="status-container">
-                                <span className={`status-badge ${getStatusInfo(order.status).color}`} data-testid={`status-${order.id}`}>
-                                  {getStatusInfo(order.status).icon} {getStatusInfo(order.status).label}
+                                <span className={`status-badge ${getStatusInfo(order.status, order.archived).color}`} data-testid={`status-${order.id}`}>
+                                  {getStatusInfo(order.status, order.archived).icon} {getStatusInfo(order.status, order.archived).label}
                                 </span>
                                 <div className="status-actions">
                                   {order.status === 'offen' && (
