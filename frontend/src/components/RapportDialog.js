@@ -297,7 +297,7 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
                 <input
                   type="file"
                   id="material-file-upload"
-                  accept="image/*,.pdf,.eml,.msg"
+                  accept="image/*,.pdf,.eml,.msg,.html,.htm"
                   style={{ display: 'none' }}
                   onChange={handleMaterialFileUpload}
                   disabled={extracting}
