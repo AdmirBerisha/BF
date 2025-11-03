@@ -656,6 +656,16 @@ async def restore_order(order_id: str, current_user: User = Depends(get_current_
             {"$set": {
                 "archived": False,
                 "archived_at": None
+            }}
+        )
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Order not found")
+        return {"message": "Order restored successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error restoring order: {e}")
+        raise HTTPException(status_code=500, detail=f"Error restoring order: {str(e)}")
 
 @api_router.patch("/orders/{order_id}/field")
 async def update_order_field(
