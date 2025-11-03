@@ -738,7 +738,8 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
             for report in reports:
                 date_val = report.get('date', '')
                 time_val = report.get('time', '')
-                work_val = report.get('work_performed', '')[:50] + ('...' if len(report.get('work_performed', '')) > 50 else '')  # Truncate long text
+                work_performed = report.get('work_performed') or ''
+                work_val = work_performed[:50] + ('...' if len(work_performed) > 50 else '')  # Truncate long text
                 hours_val = str(report.get('hours_spent', '')) if report.get('hours_spent') else ''
                 
                 labor_rows.append([date_val, work_val, 'Stunden', hours_val])
