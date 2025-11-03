@@ -556,6 +556,55 @@ Email Body:
         logging.error(f"Error extracting order: {e}")
         raise HTTPException(status_code=500, detail=f"Error extracting order: {str(e)}")
 
+
+@api_router.post("/orders/manual", response_model=Order)
+async def create_manual_order(order_create: OrderCreate, current_user: User = Depends(get_current_user)):
+    """Create an order manually"""
+    try:
+        # Generate internal reference if not provided
+        internal_ref = await get_next_reference_number()
+        
+        # Learning System: Save/update customer if client name provided
+        customer_id = None
+        if order_create.client:
+            existing_customer = await db.customers.find_one(
+                {"name": {"$regex": f"^{order_create.client}$", "$options": "i"}},
+                {"_id": 0}
+            )
+            if existing_customer:
+                customer_id = existing_customer['id']
+                logging.info(f"Found existing customer: {order_create.client}")
+            else:
+                # Create new customer
+                new_customer = Customer(name=order_create.client)
+                customer_dict = new_customer.model_dump()
+                customer_dict['created_at'] = customer_dict['created_at'].isoformat()
+                customer_dict['updated_at'] = customer_dict['updated_at'].isoformat()
+                await db.customers.insert_one(customer_dict)
+                customer_id = new_customer.id
+                logging.info(f"Created new customer: {order_create.client}")
+        
+        # Create order object
+        order_obj = Order(
+            internal_reference=internal_ref,
+            **order_create.model_dump(),
+            customer_id=customer_id
+        )
+        
+        # Convert to dict and serialize datetime to ISO string for MongoDB
+        doc = order_obj.model_dump()
+        doc['created_at'] = doc['created_at'].isoformat()
+        doc['date_received'] = doc['date_received'].isoformat()
+        
+        # Save to MongoDB
+        await db.orders.insert_one(doc)
+        
+        return order_obj
+    except Exception as e:
+        logging.error(f"Error creating manual order: {e}")
+        raise HTTPException(status_code=500, detail=f"Error creating manual order: {str(e)}")
+
+
 @api_router.get("/orders", response_model=List[Order])
 async def get_orders(current_user: User = Depends(get_current_user), archived: bool = False):
     """Get all extracted orders (active or archived)"""
