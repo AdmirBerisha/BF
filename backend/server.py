@@ -851,14 +851,16 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
             
             content.append(labor_table)
         
-        content.append(Spacer(1, 4*mm))
+        content.append(Spacer(1, 3*mm))
         
-        # Material table with actual data including price per item and total
-        material_header = [['Material', 'Menge', 'Einheit', 'Preis/Stk (CHF)', 'Total (CHF)']]
+        # Material table with actual data including article number, price per item and total
+        # Narrower columns for quantity, unit, price, total to save space
+        material_header = [['Artikelnr.', 'Material', 'Mge.', 'Einh.', 'Preis/Stk', 'Total']]
         material_rows = []
         
         if materials_list:
             for material in materials_list:
+                art_num = str(material.get('article_number', '')) if material.get('article_number') else ''
                 mat_name = str(material.get('material', ''))
                 mat_qty = material.get('quantity', 0)
                 mat_qty_str = str(mat_qty) if mat_qty else ''
@@ -879,27 +881,32 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
                     except:
                         pass
                 
-                material_rows.append([mat_name, mat_qty_str, mat_unit, mat_price_str, mat_total_str])
+                # Use Paragraph for word wrapping in material name
+                mat_name_para = Paragraph(mat_name, cell_style)
+                
+                material_rows.append([art_num, mat_name_para, mat_qty_str, mat_unit, mat_price_str, mat_total_str])
         
-        # Add empty rows to reach at least 4 rows
-        while len(material_rows) < 4:
-            material_rows.append(['', '', '', '', ''])
+        # Add empty rows to reach at least 3 rows (reduced from 4 for tighter layout)
+        while len(material_rows) < 3:
+            material_rows.append(['', '', '', '', '', ''])
         
-        material_table = Table(material_header + material_rows, colWidths=[55*mm, 25*mm, 30*mm, 35*mm, 35*mm])
+        # Tighter column widths: article number, material (gets most space), then narrow columns for numbers
+        material_table = Table(material_header + material_rows, colWidths=[25*mm, 60*mm, 18*mm, 20*mm, 25*mm, 25*mm])
         material_table.setStyle(TableStyle([
             ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
             ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
-            ('FONTSIZE', (0, 0), (-1, -1), 9),
+            ('FONTSIZE', (0, 0), (-1, -1), 8),  # Slightly smaller font for tighter layout
             ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
             ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#475569')),
             ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
-            ('ALIGN', (3, 1), (3, -1), 'RIGHT'),  # Right-align price column
-            ('ALIGN', (4, 1), (4, -1), 'RIGHT'),  # Right-align total column
-            ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-            ('LEFTPADDING', (0, 0), (-1, -1), 3),
-            ('RIGHTPADDING', (0, 0), (-1, -1), 3),
-            ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
-            ('TOPPADDING', (0, 0), (-1, -1), 6),
+            ('ALIGN', (2, 1), (2, -1), 'CENTER'),  # Center-align quantity
+            ('ALIGN', (4, 1), (4, -1), 'RIGHT'),   # Right-align price column
+            ('ALIGN', (5, 1), (5, -1), 'RIGHT'),   # Right-align total column
+            ('VALIGN', (0, 0), (-1, -1), 'TOP'),   # Top-align for word wrapping
+            ('LEFTPADDING', (0, 0), (-1, -1), 2),  # Reduced padding
+            ('RIGHTPADDING', (0, 0), (-1, -1), 2), # Reduced padding
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 4),# Reduced padding
+            ('TOPPADDING', (0, 0), (-1, -1), 4),   # Reduced padding
             ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#cbd5e1')),
         ]))
         
