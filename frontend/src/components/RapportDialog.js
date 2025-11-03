@@ -71,6 +71,62 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
     setMaterials(updated);
   };
 
+  const handleMaterialFileUpload = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setExtracting(true);
+    try {
+      const token = localStorage.getItem('token');
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await axios.post(`${API}/orders/${order.id}/materials/extract`, formData, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+
+      setExtractedMaterials(response.data.materials || []);
+      setShowReviewDialog(true);
+      toast.success('Materialien extrahiert! Bitte überprüfen Sie die Daten.');
+    } catch (error) {
+      console.error('Error extracting materials:', error);
+      toast.error('Fehler beim Extrahieren der Materialien');
+    } finally {
+      setExtracting(false);
+      event.target.value = ''; // Reset file input
+    }
+  };
+
+  const updateExtractedMaterial = (index, field, value) => {
+    const updated = [...extractedMaterials];
+    updated[index][field] = value;
+    setExtractedMaterials(updated);
+  };
+
+  const removeExtractedMaterial = (index) => {
+    const updated = extractedMaterials.filter((_, i) => i !== index);
+    setExtractedMaterials(updated);
+  };
+
+  const confirmExtractedMaterials = () => {
+    // Add extracted materials to existing materials list
+    const materialsToAdd = extractedMaterials.map(mat => ({
+      id: `temp-${Date.now()}-${Math.random()}`,
+      material: mat.material || '',
+      quantity: mat.quantity || '',
+      unit: mat.unit || '',
+      price: mat.price || '',
+    }));
+    
+    setMaterials([...materials, ...materialsToAdd]);
+    setExtractedMaterials([]);
+    setShowReviewDialog(false);
+    toast.success(`${materialsToAdd.length} Materialien hinzugefügt`);
+  };
+
   const handleSave = async () => {
     setLoading(true);
     try {
