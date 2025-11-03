@@ -102,6 +102,7 @@ class Order(BaseModel):
     internal_reference: str
     date_received: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     client: Optional[str] = None
+    customer_id: Optional[str] = None  # Reference to Customer in database
     property_name: Optional[str] = None
     location: Optional[str] = None
     object_info: Optional[str] = None
@@ -116,9 +117,10 @@ class Order(BaseModel):
     original_file_data: Optional[str] = None
     archived: bool = False
     archived_at: Optional[datetime] = None
-    status: str = "offen"  # offen, terminiert, in_bearbeitung, erledigt
+    status: str = "offen"  # offen, terminiert, in_bearbeitung, erledigt, verrechnet
     reports: List[OrderReport] = []
     materials: List[OrderMaterial] = []
+    supplier_id: Optional[str] = None  # Reference to Supplier (for material lists)
 
 class OrderCreate(BaseModel):
     internal_reference: str
