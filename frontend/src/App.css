@@ -591,6 +591,15 @@ body {
   margin-left: auto;
 }
 
+.material-total {
+  color: #065f46;
+  font-weight: 700;
+  background-color: #d1fae5;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.875rem;
+}
+
 .detail-value.detail-amount {
   color: #0ea5e9;
   font-weight: 600;
