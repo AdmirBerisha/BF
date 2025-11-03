@@ -1024,6 +1024,410 @@ Customer
             self.log_test("Delete Material", False, str(e))
             return False
 
+    # ===== ENHANCED BIDIRECTIONAL STATUS TRANSITION TESTS =====
+    
+    def get_order_status(self, order_id):
+        """Helper method to get current order status"""
+        try:
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            response = requests.get(f"{self.api_url}/orders", headers=headers, timeout=10)
+            if response.status_code == 200:
+                orders = response.json()
+                order = next((o for o in orders if o.get('id') == order_id), None)
+                if order:
+                    return order.get('status'), order.get('reports', [])
+            return None, []
+        except:
+            return None, []
+    
+    def clear_all_reports(self, order_id):
+        """Helper method to clear all reports from an order"""
+        try:
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            response = requests.get(f"{self.api_url}/orders", headers=headers, timeout=10)
+            if response.status_code == 200:
+                orders = response.json()
+                order = next((o for o in orders if o.get('id') == order_id), None)
+                if order:
+                    for report in order.get('reports', []):
+                        requests.delete(f"{self.api_url}/orders/{order_id}/reports/{report['id']}", 
+                                      headers=headers, timeout=10)
+            return True
+        except:
+            return False
+
+    def test_bidirectional_backward_transitions(self, order_id):
+        """Test backward status transitions based on report data removal"""
+        try:
+            if not self.auth_token:
+                self.log_test("Bidirectional Backward Transitions", False, "No auth token available")
+                return False
+                
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            
+            # Step 1: Clear all reports and set to offen
+            self.clear_all_reports(order_id)
+            requests.put(f"{self.api_url}/orders/{order_id}/status", 
+                        params={"status": "offen"}, headers=headers, timeout=10)
+            
+            from datetime import datetime, timedelta
+            future_date = (datetime.now() + timedelta(days=5)).strftime('%Y-%m-%d')
+            
+            # Step 2: Add report with date+time (should go offen → terminiert)
+            report_data = {
+                "date": future_date,
+                "time": "14:00"
+            }
+            
+            response = requests.post(f"{self.api_url}/orders/{order_id}/reports", 
+                                   json=report_data, headers=headers, timeout=10)
+            if response.status_code != 200:
+                self.log_test("Bidirectional Backward Transitions", False, "Failed to add scheduled report")
+                return False
+            
+            report_id = response.json().get('report_id')
+            status_after_schedule, _ = self.get_order_status(order_id)
+            
+            # Step 3: Add work_performed (should go terminiert → in_bearbeitung)
+            work_report_data = {
+                "date": future_date,
+                "time": "15:00",
+                "work_performed": "Arbeiten begonnen - Rohrleitungen inspiziert",
+                "hours_spent": 2.0
+            }
+            
+            response = requests.post(f"{self.api_url}/orders/{order_id}/reports", 
+                                   json=work_report_data, headers=headers, timeout=10)
+            if response.status_code != 200:
+                self.log_test("Bidirectional Backward Transitions", False, "Failed to add work report")
+                return False
+            
+            work_report_id = response.json().get('report_id')
+            status_after_work, _ = self.get_order_status(order_id)
+            
+            # Step 4: Remove work_performed from work report (should go back to terminiert)
+            updated_report = {
+                "date": future_date,
+                "time": "15:00"
+                # No work_performed or hours_spent
+            }
+            
+            response = requests.put(f"{self.api_url}/orders/{order_id}/reports/{work_report_id}", 
+                                  json=updated_report, headers=headers, timeout=10)
+            if response.status_code != 200:
+                self.log_test("Bidirectional Backward Transitions", False, "Failed to clear work from report")
+                return False
+            
+            status_after_clear_work, _ = self.get_order_status(order_id)
+            
+            # Step 5: Delete all reports (should go back to offen)
+            requests.delete(f"{self.api_url}/orders/{order_id}/reports/{report_id}", 
+                          headers=headers, timeout=10)
+            requests.delete(f"{self.api_url}/orders/{order_id}/reports/{work_report_id}", 
+                          headers=headers, timeout=10)
+            
+            status_after_delete_all, _ = self.get_order_status(order_id)
+            
+            # Verify the complete bidirectional flow
+            expected_flow = ["terminiert", "in_bearbeitung", "terminiert", "offen"]
+            actual_flow = [status_after_schedule, status_after_work, status_after_clear_work, status_after_delete_all]
+            
+            success = actual_flow == expected_flow
+            details = f"Status flow: offen → {' → '.join(actual_flow)}"
+            details += f" | Expected: offen → {' → '.join(expected_flow)}"
+            
+            if success:
+                details += " ✅ Correct bidirectional transitions"
+            else:
+                details += " ❌ Incorrect bidirectional flow"
+            
+            self.log_test("Bidirectional Backward Transitions", success, details)
+            return success
+            
+        except Exception as e:
+            self.log_test("Bidirectional Backward Transitions", False, str(e))
+            return False
+
+    def test_manual_status_changes_all_directions(self, order_id):
+        """Test manual status changes in all directions"""
+        try:
+            if not self.auth_token:
+                self.log_test("Manual Status Changes All Directions", False, "No auth token available")
+                return False
+                
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            
+            # Test all possible manual transitions
+            test_transitions = [
+                ("erledigt", "in_bearbeitung"),  # erledigt → in_bearbeitung
+                ("in_bearbeitung", "terminiert"),  # in_bearbeitung → terminiert  
+                ("terminiert", "offen"),  # terminiert → offen
+                ("offen", "terminiert"),  # offen → terminiert (forward)
+                ("terminiert", "in_bearbeitung"),  # terminiert → in_bearbeitung (forward)
+                ("in_bearbeitung", "erledigt")  # in_bearbeitung → erledigt (forward)
+            ]
+            
+            results = []
+            for from_status, to_status in test_transitions:
+                # Set initial status
+                response = requests.put(f"{self.api_url}/orders/{order_id}/status", 
+                                      params={"status": from_status}, headers=headers, timeout=10)
+                if response.status_code != 200:
+                    results.append(f"{from_status}→{to_status}: Failed to set initial status")
+                    continue
+                
+                # Change to target status
+                response = requests.put(f"{self.api_url}/orders/{order_id}/status", 
+                                      params={"status": to_status}, headers=headers, timeout=10)
+                
+                if response.status_code == 200:
+                    # Verify the status actually changed
+                    current_status, _ = self.get_order_status(order_id)
+                    if current_status == to_status:
+                        results.append(f"{from_status}→{to_status}: ✅")
+                    else:
+                        results.append(f"{from_status}→{to_status}: ❌ Status not updated")
+                else:
+                    results.append(f"{from_status}→{to_status}: ❌ HTTP {response.status_code}")
+            
+            # Check if all transitions succeeded
+            success = all("✅" in result for result in results)
+            details = " | ".join(results)
+            
+            self.log_test("Manual Status Changes All Directions", success, details)
+            return success
+            
+        except Exception as e:
+            self.log_test("Manual Status Changes All Directions", False, str(e))
+            return False
+
+    def test_status_logic_multiple_reports(self, order_id):
+        """Test status logic with multiple reports (some with work, some without)"""
+        try:
+            if not self.auth_token:
+                self.log_test("Status Logic Multiple Reports", False, "No auth token available")
+                return False
+                
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            
+            # Clear all reports and set to offen
+            self.clear_all_reports(order_id)
+            requests.put(f"{self.api_url}/orders/{order_id}/status", 
+                        params={"status": "offen"}, headers=headers, timeout=10)
+            
+            from datetime import datetime, timedelta
+            future_date1 = (datetime.now() + timedelta(days=3)).strftime('%Y-%m-%d')
+            future_date2 = (datetime.now() + timedelta(days=5)).strftime('%Y-%m-%d')
+            
+            # Add multiple reports: some with work, some without
+            reports_to_add = [
+                {
+                    "date": future_date1,
+                    "time": "09:00"
+                    # No work - just scheduled
+                },
+                {
+                    "date": future_date1,
+                    "time": "14:00"
+                    # No work - just scheduled
+                },
+                {
+                    "date": future_date2,
+                    "time": "10:00",
+                    "work_performed": "Materialien vorbereitet und Arbeitsplatz eingerichtet",
+                    "hours_spent": 1.5
+                    # Has work - should trigger in_bearbeitung
+                }
+            ]
+            
+            report_ids = []
+            for report_data in reports_to_add:
+                response = requests.post(f"{self.api_url}/orders/{order_id}/reports", 
+                                       json=report_data, headers=headers, timeout=10)
+                if response.status_code == 200:
+                    report_ids.append(response.json().get('report_id'))
+                else:
+                    self.log_test("Status Logic Multiple Reports", False, "Failed to add report")
+                    return False
+            
+            # Check status after adding mixed reports (should be in_bearbeitung due to work report)
+            status_with_mixed, reports = self.get_order_status(order_id)
+            
+            # Remove work from the work report (should go back to terminiert)
+            work_report_id = report_ids[2]  # The report with work
+            updated_report = {
+                "date": future_date2,
+                "time": "10:00"
+                # Remove work_performed and hours_spent
+            }
+            
+            response = requests.put(f"{self.api_url}/orders/{order_id}/reports/{work_report_id}", 
+                                  json=updated_report, headers=headers, timeout=10)
+            if response.status_code != 200:
+                self.log_test("Status Logic Multiple Reports", False, "Failed to update work report")
+                return False
+            
+            status_after_remove_work, _ = self.get_order_status(order_id)
+            
+            # Delete all reports (should go back to offen)
+            for report_id in report_ids:
+                requests.delete(f"{self.api_url}/orders/{order_id}/reports/{report_id}", 
+                              headers=headers, timeout=10)
+            
+            status_after_delete_all, _ = self.get_order_status(order_id)
+            
+            # Verify the logic
+            expected_progression = ["in_bearbeitung", "terminiert", "offen"]
+            actual_progression = [status_with_mixed, status_after_remove_work, status_after_delete_all]
+            
+            success = actual_progression == expected_progression
+            details = f"Multiple reports flow: {' → '.join(actual_progression)}"
+            details += f" | Expected: {' → '.join(expected_progression)}"
+            details += f" | Reports added: {len(report_ids)}"
+            
+            if success:
+                details += " ✅ Correct status logic with multiple reports"
+            else:
+                details += " ❌ Incorrect status logic"
+            
+            self.log_test("Status Logic Multiple Reports", success, details)
+            return success
+            
+        except Exception as e:
+            self.log_test("Status Logic Multiple Reports", False, str(e))
+            return False
+
+    def test_edge_case_past_date_transitions(self, order_id):
+        """Test status transitions with past dates (should trigger in_bearbeitung)"""
+        try:
+            if not self.auth_token:
+                self.log_test("Edge Case Past Date Transitions", False, "No auth token available")
+                return False
+                
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            
+            # Clear all reports and set to offen
+            self.clear_all_reports(order_id)
+            requests.put(f"{self.api_url}/orders/{order_id}/status", 
+                        params={"status": "offen"}, headers=headers, timeout=10)
+            
+            from datetime import datetime, timedelta
+            past_date = (datetime.now() - timedelta(days=2)).strftime('%Y-%m-%d')
+            today_date = datetime.now().strftime('%Y-%m-%d')
+            
+            # Add report with past date (should trigger in_bearbeitung even without work)
+            past_report_data = {
+                "date": past_date,
+                "time": "10:00"
+                # No work_performed, but past date should trigger in_bearbeitung
+            }
+            
+            response = requests.post(f"{self.api_url}/orders/{order_id}/reports", 
+                                   json=past_report_data, headers=headers, timeout=10)
+            if response.status_code != 200:
+                self.log_test("Edge Case Past Date Transitions", False, "Failed to add past date report")
+                return False
+            
+            past_report_id = response.json().get('report_id')
+            status_after_past, _ = self.get_order_status(order_id)
+            
+            # Delete past report and add today's date
+            requests.delete(f"{self.api_url}/orders/{order_id}/reports/{past_report_id}", 
+                          headers=headers, timeout=10)
+            
+            today_report_data = {
+                "date": today_date,
+                "time": "14:00"
+                # No work_performed, but today's date should trigger in_bearbeitung
+            }
+            
+            response = requests.post(f"{self.api_url}/orders/{order_id}/reports", 
+                                   json=today_report_data, headers=headers, timeout=10)
+            if response.status_code != 200:
+                self.log_test("Edge Case Past Date Transitions", False, "Failed to add today's report")
+                return False
+            
+            today_report_id = response.json().get('report_id')
+            status_after_today, _ = self.get_order_status(order_id)
+            
+            # Clean up
+            requests.delete(f"{self.api_url}/orders/{order_id}/reports/{today_report_id}", 
+                          headers=headers, timeout=10)
+            
+            # Both past and today dates should trigger in_bearbeitung
+            success = (status_after_past == "in_bearbeitung" and status_after_today == "in_bearbeitung")
+            details = f"Past date: {status_after_past}, Today date: {status_after_today}"
+            details += f" | Past date: {past_date}, Today: {today_date}"
+            
+            if success:
+                details += " ✅ Correct handling of past/current dates"
+            else:
+                details += " ❌ Incorrect date-based transitions"
+            
+            self.log_test("Edge Case Past Date Transitions", success, details)
+            return success
+            
+        except Exception as e:
+            self.log_test("Edge Case Past Date Transitions", False, str(e))
+            return False
+
+    def test_erledigt_manual_only(self, order_id):
+        """Test that erledigt status is manual only and doesn't auto-change"""
+        try:
+            if not self.auth_token:
+                self.log_test("Erledigt Manual Only", False, "No auth token available")
+                return False
+                
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            
+            # Set status to erledigt manually
+            response = requests.put(f"{self.api_url}/orders/{order_id}/status", 
+                                  params={"status": "erledigt"}, headers=headers, timeout=10)
+            if response.status_code != 200:
+                self.log_test("Erledigt Manual Only", False, "Failed to set erledigt status")
+                return False
+            
+            # Add a report with work (normally would trigger in_bearbeitung)
+            from datetime import datetime
+            today_date = datetime.now().strftime('%Y-%m-%d')
+            
+            work_report_data = {
+                "date": today_date,
+                "time": "16:00",
+                "work_performed": "Zusätzliche Arbeiten nach Fertigstellung",
+                "hours_spent": 1.0
+            }
+            
+            response = requests.post(f"{self.api_url}/orders/{order_id}/reports", 
+                                   json=work_report_data, headers=headers, timeout=10)
+            if response.status_code != 200:
+                self.log_test("Erledigt Manual Only", False, "Failed to add work report")
+                return False
+            
+            report_id = response.json().get('report_id')
+            
+            # Check that status remains erledigt (should not auto-change)
+            status_after_work, _ = self.get_order_status(order_id)
+            
+            # Clean up
+            requests.delete(f"{self.api_url}/orders/{order_id}/reports/{report_id}", 
+                          headers=headers, timeout=10)
+            
+            success = (status_after_work == "erledigt")
+            details = f"Status after adding work to erledigt order: {status_after_work}"
+            
+            if success:
+                details += " ✅ Erledigt status correctly remains manual-only"
+            else:
+                details += " ❌ Erledigt status incorrectly auto-changed"
+            
+            self.log_test("Erledigt Manual Only", success, details)
+            return success
+            
+        except Exception as e:
+            self.log_test("Erledigt Manual Only", False, str(e))
+            return False
+
     def run_all_tests(self):
         """Run all API tests"""
         print(f"🚀 Starting API tests for {self.base_url}")
