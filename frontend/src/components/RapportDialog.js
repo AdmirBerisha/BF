@@ -52,6 +52,7 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
       material: '',
       quantity: '',
       unit: '',
+      price: '',
     };
     setMaterials([...materials, newMaterial]);
   };
