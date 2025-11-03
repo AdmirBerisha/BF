@@ -1138,10 +1138,12 @@ async def extract_materials_from_file(
                     import base64
                     base64_content = base64.b64encode(attachments_to_process[0]['data']).decode('utf-8')
                     media_type = attachments_to_process[0]['type']
+                    logging.info(f"Using MSG attachment: {att_name}, type: {media_type}")
                 else:
                     import base64
                     base64_content = base64.b64encode(body.encode('utf-8')).decode('utf-8')
                     media_type = 'text/plain'
+                    logging.info("Using MSG body text")
             except Exception as e:
                 logging.error(f"Error parsing .msg file: {e}")
                 # Fallback: try to extract text content
@@ -1150,7 +1152,7 @@ async def extract_materials_from_file(
                 media_type = 'text/plain'
                 
         elif file.filename.lower().endswith(('.html', '.htm')):
-            # For HTML files, extract text content
+            logging.info("Processing HTML file")
             try:
                 from bs4 import BeautifulSoup
                 html_content = file_content.decode('utf-8', errors='ignore')
