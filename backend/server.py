@@ -1243,7 +1243,7 @@ WICHTIG:
             # Use text-only message
             user_message = UserMessage(text=f"{prompt}\n\nText-Inhalt:\n{text_content}")
             response = await chat.send_message(user_message)
-            response_text = response.text.strip()
+            response_text = response.strip()
         else:
             # For images/PDFs, use vision capability with file
             logging.info(f"Using vision mode for {media_type}")
@@ -1276,7 +1276,7 @@ WICHTIG:
                 )
                 
                 response = await chat.send_message(user_message)
-                response_text = response.text.strip()
+                response_text = response.strip()
             finally:
                 if os.path.exists(temp_path):
                     os.unlink(temp_path)
