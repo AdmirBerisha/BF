@@ -1512,8 +1512,26 @@ Customer
             # Test invalid status
             self.test_invalid_status_update(test_order_id)
             
-            # Test automatic status transitions
+            # Test automatic status transitions (original)
             self.test_automatic_status_transitions(test_order_id)
+            
+            # ===== ENHANCED BIDIRECTIONAL STATUS TRANSITION TESTS =====
+            print("\n🔄 Testing Enhanced Bidirectional Status Transitions...")
+            
+            # Test backward status transitions
+            self.test_bidirectional_backward_transitions(test_order_id)
+            
+            # Test manual status changes in all directions
+            self.test_manual_status_changes_all_directions(test_order_id)
+            
+            # Test status logic with multiple reports
+            self.test_status_logic_multiple_reports(test_order_id)
+            
+            # Test edge cases with past dates
+            self.test_edge_case_past_date_transitions(test_order_id)
+            
+            # Test erledigt manual-only behavior
+            self.test_erledigt_manual_only(test_order_id)
             
             # Test PDF generation with rapport data
             self.test_pdf_generation_with_rapport(test_order_id)
