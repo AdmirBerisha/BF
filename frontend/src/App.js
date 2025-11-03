@@ -896,7 +896,12 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                                   {order.materials && order.materials.length > 0 && (
                                     <div className="rapport-materials">
                                       <strong>Material:</strong>
-                                      {order.materials.map((material, idx) => (
+                                      {order.materials.map((material, idx) => {
+                                        const quantity = parseFloat(material.quantity) || 0;
+                                        const price = parseFloat(material.price) || 0;
+                                        const total = quantity && price ? (quantity * price).toFixed(2) : null;
+                                        
+                                        return (
                                         <div key={idx} className="rapport-entry-item">
                                           <span className="material-name">{material.material}</span>
                                           {material.quantity && (
@@ -906,11 +911,17 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                                           )}
                                           {material.price && (
                                             <span className="material-price">
-                                              CHF {parseFloat(material.price).toFixed(2)}
+                                              CHF {parseFloat(material.price).toFixed(2)}/Stk
+                                            </span>
+                                          )}
+                                          {total && (
+                                            <span className="material-total">
+                                              Total: CHF {total}
                                             </span>
                                           )}
                                         </div>
-                                      ))}
+                                        );
+                                      })}
                                     </div>
                                   )}
                                 </div>
