@@ -325,6 +325,10 @@ def get_tenant_filter(user: User) -> dict:
         # No tenant = see nothing
         return {"tenant_id": "___INVALID___"}
 
+async def get_current_user_with_tenant(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    """Get current user and validate tenant access"""
+    user = await get_current_user(credentials)
+    
     # Owner can access everything
     if user.is_owner:
         return user
