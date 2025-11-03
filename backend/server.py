@@ -852,8 +852,8 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
         
         content.append(Spacer(1, 4*mm))
         
-        # Material table with actual data
-        material_header = [['Material', 'Menge', 'Mengeneinheit']]
+        # Material table with actual data including price
+        material_header = [['Material', 'Menge', 'Mengeneinheit', 'Preis (CHF)']]
         material_rows = []
         
         if materials_list:
@@ -861,13 +861,16 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
                 mat_name = str(material.get('material', ''))
                 mat_qty = str(material.get('quantity', '')) if material.get('quantity') else ''
                 mat_unit = str(material.get('unit', ''))
-                material_rows.append([mat_name, mat_qty, mat_unit])
+                mat_price = ''
+                if material.get('price') is not None:
+                    mat_price = f"{float(material.get('price')):.2f}"
+                material_rows.append([mat_name, mat_qty, mat_unit, mat_price])
         
         # Add empty rows to reach at least 4 rows
         while len(material_rows) < 4:
-            material_rows.append(['', '', ''])
+            material_rows.append(['', '', '', ''])
         
-        material_table = Table(material_header + material_rows, colWidths=[90*mm, 45*mm, 45*mm])
+        material_table = Table(material_header + material_rows, colWidths=[70*mm, 35*mm, 35*mm, 40*mm])
         material_table.setStyle(TableStyle([
             ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
             ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
@@ -875,6 +878,7 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
             ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
             ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#475569')),
             ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
+            ('ALIGN', (3, 1), (3, -1), 'RIGHT'),  # Right-align price column
             ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
             ('LEFTPADDING', (0, 0), (-1, -1), 3),
             ('RIGHTPADDING', (0, 0), (-1, -1), 3),
