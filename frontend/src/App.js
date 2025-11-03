@@ -522,14 +522,34 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
               <span>{currentUser}</span>
             </div>
             <Button 
-              data-testid="toggle-archive-button" 
-              variant={showArchived ? "default" : "outline"} 
+              data-testid="toggle-billing-button" 
+              variant={currentView === 'billing' ? "default" : "outline"} 
               size="sm" 
-              onClick={() => setShowArchived(!showArchived)} 
+              onClick={() => setCurrentView('billing')} 
               className="action-btn"
             >
               <Archive size={16} />
-              {showArchived ? 'Aktive Aufträge' : 'Archiv anzeigen'}
+              Abrechnen
+            </Button>
+            <Button 
+              data-testid="toggle-archive-button" 
+              variant={currentView === 'archived' ? "default" : "outline"} 
+              size="sm" 
+              onClick={() => setCurrentView('archived')} 
+              className="action-btn"
+            >
+              <Archive size={16} />
+              Archiv
+            </Button>
+            <Button 
+              data-testid="toggle-active-button" 
+              variant={currentView === 'active' ? "default" : "outline"} 
+              size="sm" 
+              onClick={() => setCurrentView('active')} 
+              className="action-btn"
+            >
+              <FileText size={16} />
+              Aktiv
             </Button>
             <Dialog open={showPasswordDialog} onOpenChange={setShowPasswordDialog}>
               <DialogTrigger asChild>
