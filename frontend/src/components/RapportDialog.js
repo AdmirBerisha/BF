@@ -322,28 +322,24 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
           <div className="rapport-section">
             <div className="section-header">
               <h3>Material</h3>
-              <div className="material-actions">
-                <input
-                  type="file"
-                  id="material-file-upload"
-                  accept="image/*,.pdf,.eml,.msg,.html,.htm"
-                  style={{ display: 'none' }}
-                  onChange={handleMaterialFileUpload}
-                  disabled={extracting}
-                />
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => document.getElementById('material-file-upload').click()}
-                  disabled={extracting}
-                  data-testid="upload-material-button"
-                >
-                  <Upload size={16} /> {extracting ? 'Extrahiere...' : 'Liste hochladen'}
-                </Button>
-                <Button size="sm" onClick={addMaterial} data-testid="add-material-button">
-                  <Plus size={16} /> Material hinzufügen
-                </Button>
-              </div>
+              <Button size="sm" onClick={addMaterial} data-testid="add-material-button">
+                <Plus size={16} /> Material hinzufügen
+              </Button>
+            </div>
+            
+            {/* Drag & Drop Zone for Material List */}
+            <div
+              className={`material-dropzone ${dragActive ? 'drag-active' : ''} ${extracting ? 'extracting' : ''}`}
+              onDragEnter={handleDrag}
+              onDragLeave={handleDrag}
+              onDragOver={handleDrag}
+              onDrop={handleDrop}
+            >
+              <Upload className="dropzone-icon" size={32} />
+              <p className="dropzone-text">
+                {extracting ? 'Extrahiere Materialien...' : 'Materialliste hier ablegen (PDF, EML, MSG, HTML oder Bild)'}
+              </p>
+              <p className="dropzone-hint">Ziehen Sie die Datei per Drag & Drop in diesen Bereich</p>
             </div>
             
             {materials.map((material, index) => (
