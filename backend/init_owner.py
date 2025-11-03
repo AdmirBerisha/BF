@@ -15,11 +15,12 @@ load_dotenv()
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 MONGO_URL = os.environ.get('MONGO_URL', 'mongodb://localhost:27017')
+DB_NAME = os.environ.get('DB_NAME', 'craftman_db')
 
 async def init_owner():
     """Initialize platform owner and first tenant"""
     client = AsyncIOMotorClient(MONGO_URL)
-    db = client['craftman_db']
+    db = client[DB_NAME]
     
     # Owner credentials
     owner_username = "craftman_owner_2025"
