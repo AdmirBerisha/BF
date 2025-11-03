@@ -507,8 +507,33 @@ Email Body:
             
             order_obj = Order(**order_data.model_dump(), original_file_data=original_file_base64)
             
+            # Learning System: Save/update customer (Auftraggeber) automatically
+            customer_id = None
+            client_name = extracted_data.get('client')
+            if client_name and client_name.lower() != 'null':
+                existing_customer = await db.customers.find_one(
+                    {"name": {"$regex": f"^{client_name}$", "$options": "i"}},
+                    {"_id": 0}
+                )
+                if existing_customer:
+                    customer_id = existing_customer['id']
+                    logging.info(f"Found existing customer: {client_name} with ID {customer_id}")
+                else:
+                    # Create new customer
+                    new_customer = Customer(name=client_name)
+                    customer_dict = new_customer.model_dump()
+                    customer_dict['created_at'] = customer_dict['created_at'].isoformat()
+                    customer_dict['updated_at'] = customer_dict['updated_at'].isoformat()
+                    await db.customers.insert_one(customer_dict)
+                    customer_id = new_customer.id
+                    logging.info(f"Created new customer: {client_name} with ID {customer_id}")
+            
+            # Add customer_id to order
+            order_dict = order_obj.model_dump()
+            order_dict['customer_id'] = customer_id
+            
             # Convert to dict and serialize datetime to ISO string for MongoDB
-            doc = order_obj.model_dump()
+            doc = order_dict
             doc['created_at'] = doc['created_at'].isoformat()
             doc['date_received'] = doc['date_received'].isoformat()
             
