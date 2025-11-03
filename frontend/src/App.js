@@ -1514,8 +1514,8 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                     {suppliers.map((supplier) => (
                       <tr key={supplier.id}>
                         <td className="supplier-name">{supplier.name}</td>
-                        <td>{new Date(supplier.created_at).toLocaleDateString('de-CH')}</td>
-                        <td>{new Date(supplier.updated_at).toLocaleDateString('de-CH')}</td>
+                        <td>{new Date(supplier.created_at).toLocaleDateString('de-CH', { year: 'numeric', month: '2-digit', day: '2-digit' })}</td>
+                        <td>{new Date(supplier.updated_at).toLocaleDateString('de-CH', { year: 'numeric', month: '2-digit', day: '2-digit' })}</td>
                       </tr>
                     ))}
                   </tbody>
