@@ -724,7 +724,7 @@ async def update_order_field(
         allowed_fields = [
             "client", "property_name", "location", "object_info",
             "contact_person", "job_description", "billing_address",
-            "total_amount", "order_number", "remarks"
+            "total_amount", "order_number", "remarks", "internal_notes"
         ]
         
         if field_name not in allowed_fields:
