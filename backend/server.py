@@ -729,18 +729,6 @@ async def update_order_field(
         logging.error(f"Error updating order field: {e}")
         raise HTTPException(status_code=500, detail=f"Error updating field: {str(e)}")
 
-
-            }}
-        )
-        if result.matched_count == 0:
-            raise HTTPException(status_code=404, detail="Order not found")
-        return {"message": "Order restored successfully"}
-    except HTTPException:
-        raise
-    except Exception as e:
-        logging.error(f"Error restoring order: {e}")
-        raise HTTPException(status_code=500, detail=f"Error restoring order: {str(e)}")
-
 @api_router.delete("/orders/{order_id}/permanent")
 async def permanently_delete_order(order_id: str, current_user: User = Depends(get_current_user)):
     """Permanently delete an order"""
