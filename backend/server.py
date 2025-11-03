@@ -673,22 +673,31 @@ Email Body:
                 filename=file.filename
             )
             
-            order_obj = Order(**order_data.model_dump(), original_file_data=original_file_base64)
+            order_obj = Order(
+                **order_data.model_dump(), 
+                original_file_data=original_file_base64,
+                tenant_id=current_user.tenant_id  # Add tenant_id
+            )
             
             # Learning System: Save/update customer (Auftraggeber) automatically
             customer_id = None
             client_name = extracted_data.get('client')
             if client_name and client_name.lower() != 'null':
-                existing_customer = await db.customers.find_one(
-                    {"name": {"$regex": f"^{client_name}$", "$options": "i"}},
-                    {"_id": 0}
-                )
+                # Filter by tenant
+                query = {"name": {"$regex": f"^{client_name}$", "$options": "i"}}
+                if current_user.tenant_id:
+                    query["tenant_id"] = current_user.tenant_id
+                
+                existing_customer = await db.customers.find_one(query, {"_id": 0})
                 if existing_customer:
                     customer_id = existing_customer['id']
                     logging.info(f"Found existing customer: {client_name} with ID {customer_id}")
                 else:
-                    # Create new customer
-                    new_customer = Customer(name=client_name)
+                    # Create new customer with tenant_id
+                    new_customer = Customer(
+                        name=client_name,
+                        tenant_id=current_user.tenant_id
+                    )
                     customer_dict = new_customer.model_dump()
                     customer_dict['created_at'] = customer_dict['created_at'].isoformat()
                     customer_dict['updated_at'] = customer_dict['updated_at'].isoformat()
