@@ -149,7 +149,7 @@ backend:
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: false
+    needs_retesting: true
     status_history:
       - working: "NA"
         agent: "main"
@@ -157,6 +157,9 @@ backend:
       - working: true
         agent: "testing"
         comment: "✅ Automatic status transitions working perfectly. Verified: offen → terminiert (when date+time added), terminiert → in_bearbeitung (when work_performed added). Logic correctly handles future dates vs current/past dates. Status transitions trigger automatically when reports are added/updated."
+      - working: "NA"
+        agent: "main"
+        comment: "UPDATED: Enhanced bidirectional status transition logic (lines 1034-1094). Now supports backward transitions: removes work_performed → back to terminiert, removes all reports → back to offen. Determines status based on actual report data rather than just forward transitions. Erledigt remains manual only."
 
   - task: "Reports CRUD endpoints"
     implemented: true
