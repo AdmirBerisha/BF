@@ -1180,11 +1180,13 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                               ) : (
                                 <div className="detail-value-with-edit">
                                   <span className="detail-value" data-testid="object-info">{order.object_info || 'N/A'}</span>
-                                  <Edit
-                                    size={14}
-                                    className="field-edit-icon"
-                                    onClick={() => startEditingField(order.id, 'object_info', order.object_info)}
-                                  />
+                                  {order.status !== 'verrechnet' && (
+                                    <Edit
+                                      size={14}
+                                      className="field-edit-icon"
+                                      onClick={() => startEditingField(order.id, 'object_info', order.object_info)}
+                                    />
+                                  )}
                                 </div>
                               )}
                             </div>
