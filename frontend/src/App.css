@@ -1290,6 +1290,7 @@ body {
   cursor: pointer;
   opacity: 0;
   transition: opacity 0.2s ease, color 0.2s ease;
+  flex-shrink: 0;
 }
 
 .detail-item:hover .field-edit-icon {
@@ -1302,33 +1303,83 @@ body {
 
 .field-edit-wrapper {
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  flex-direction: column;
+  gap: 0.75rem;
   flex: 1;
+  width: 100%;
 }
 
 .field-edit-input {
-  flex: 1;
-  height: 32px;
-  font-size: 0.875rem;
+  width: 100%;
+  height: 40px;
+  font-size: 0.9375rem;
+  padding: 0.625rem 0.875rem;
+  border: 2px solid #0ea5e9;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+}
+
+.field-edit-input:focus {
+  outline: none;
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1);
+}
+
+.field-edit-textarea {
+  width: 100%;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.9375rem;
+  border: 2px solid #0ea5e9;
+  border-radius: 6px;
+  font-family: inherit;
+  resize: vertical;
+  transition: all 0.2s ease;
+  line-height: 1.5;
+  min-height: 80px;
+}
+
+.field-edit-textarea:focus {
+  outline: none;
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1);
+}
+
+.field-edit-actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
 }
 
 .field-save-btn {
-  height: 32px;
-  padding: 0 0.75rem;
+  height: 36px;
+  padding: 0 1.25rem;
   background-color: #0ea5e9;
   color: white;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: all 0.2s ease;
 }
 
 .field-save-btn:hover {
   background-color: #0284c7;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(14, 165, 233, 0.3);
 }
 
 .field-cancel-btn {
-  height: 32px;
-  padding: 0 0.5rem;
-  font-size: 1.25rem;
-  line-height: 1;
+  height: 36px;
+  padding: 0 1.25rem;
+  background-color: #f1f5f9;
+  color: #64748b;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.field-cancel-btn:hover {
+  background-color: #e2e8f0;
+  color: #475569;
 }
 
 /* Responsive adjustments */
