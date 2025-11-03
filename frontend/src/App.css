@@ -585,6 +585,12 @@ body {
   font-weight: 500;
 }
 
+.material-price {
+  color: #0c4a6e;
+  font-weight: 600;
+  margin-left: auto;
+}
+
 .detail-value.detail-amount {
   color: #0ea5e9;
   font-weight: 600;
