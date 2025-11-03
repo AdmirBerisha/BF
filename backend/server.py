@@ -2302,6 +2302,315 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+
+# ===== Tenant Management Endpoints (Owner Only) =====
+@api_router.post("/tenants", response_model=Tenant)
+async def create_tenant(tenant_data: dict, current_user: User = Depends(get_current_user)):
+    """Create a new tenant/company (Owner only)"""
+    if not current_user.is_owner:
+        raise HTTPException(status_code=403, detail="Only platform owner can create tenants")
+    
+    try:
+        tenant = Tenant(
+            name=tenant_data.get('name'),
+            created_by=current_user.id
+        )
+        
+        tenant_dict = tenant.model_dump()
+        tenant_dict['created_at'] = tenant_dict['created_at'].isoformat()
+        if tenant_dict.get('subscription_expires'):
+            tenant_dict['subscription_expires'] = tenant_dict['subscription_expires'].isoformat()
+        
+        await db.tenants.insert_one(tenant_dict)
+        return tenant
+    except Exception as e:
+        logging.error(f"Error creating tenant: {e}")
+        raise HTTPException(status_code=500, detail=f"Error creating tenant: {str(e)}")
+
+@api_router.get("/tenants")
+async def get_tenants(current_user: User = Depends(get_current_user)):
+    """Get all tenants (Owner only)"""
+    if not current_user.is_owner:
+        raise HTTPException(status_code=403, detail="Only platform owner can view all tenants")
+    
+    try:
+        tenants = await db.tenants.find({}, {"_id": 0}).to_list(1000)
+        return tenants
+    except Exception as e:
+        logging.error(f"Error fetching tenants: {e}")
+        raise HTTPException(status_code=500, detail=f"Error fetching tenants: {str(e)}")
+
+@api_router.get("/tenants/{tenant_id}")
+async def get_tenant(tenant_id: str, current_user: User = Depends(get_current_user)):
+    """Get tenant details"""
+    if not current_user.is_owner and current_user.tenant_id != tenant_id:
+        raise HTTPException(status_code=403, detail="Access denied")
+    
+    try:
+        tenant = await db.tenants.find_one({"id": tenant_id}, {"_id": 0})
+        if not tenant:
+            raise HTTPException(status_code=404, detail="Tenant not found")
+        return tenant
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error fetching tenant: {e}")
+        raise HTTPException(status_code=500, detail=f"Error fetching tenant: {str(e)}")
+
+@api_router.patch("/tenants/{tenant_id}")
+async def update_tenant(tenant_id: str, updates: dict, current_user: User = Depends(get_current_user)):
+    """Update tenant (Owner only)"""
+    if not current_user.is_owner:
+        raise HTTPException(status_code=403, detail="Only platform owner can update tenants")
+    
+    try:
+        result = await db.tenants.update_one(
+            {"id": tenant_id},
+            {"$set": updates}
+        )
+        
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Tenant not found")
+        
+        return {"message": "Tenant updated successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error updating tenant: {e}")
+        raise HTTPException(status_code=500, detail=f"Error updating tenant: {str(e)}")
+
+# ===== User Management Endpoints =====
+@api_router.post("/users", response_model=User)
+async def create_user(user_data: dict, current_user: User = Depends(get_current_user)):
+    """Create a new user (Admin or Owner only)"""
+    if not check_permission(current_user, "manage_users"):
+        raise HTTPException(status_code=403, detail="Permission denied")
+    
+    try:
+        # Check if username exists
+        existing = await db.users.find_one({"username": user_data.get('username')}, {"_id": 0})
+        if existing:
+            raise HTTPException(status_code=400, detail="Username already exists")
+        
+        # Set tenant_id for non-owner users
+        tenant_id = None
+        if not user_data.get('is_owner', False):
+            if current_user.is_owner:
+                # Owner creating user - must specify tenant
+                tenant_id = user_data.get('tenant_id')
+                if not tenant_id:
+                    raise HTTPException(status_code=400, detail="Tenant ID required for non-owner users")
+            else:
+                # Admin creating user - use own tenant
+                tenant_id = current_user.tenant_id
+        
+        new_user = User(
+            username=user_data.get('username'),
+            hashed_password=get_password_hash(user_data.get('password')),
+            tenant_id=tenant_id,
+            role=user_data.get('role', 'handwerker'),
+            is_owner=user_data.get('is_owner', False),
+            full_name=user_data.get('full_name'),
+            email=user_data.get('email'),
+            created_by=current_user.id
+        )
+        
+        user_dict = new_user.model_dump()
+        user_dict['created_at'] = user_dict['created_at'].isoformat()
+        
+        await db.users.insert_one(user_dict)
+        
+        # Don't return hashed_password
+        user_dict.pop('hashed_password')
+        return User(**user_dict, hashed_password="***")
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error creating user: {e}")
+        raise HTTPException(status_code=500, detail=f"Error creating user: {str(e)}")
+
+@api_router.get("/users")
+async def get_users(current_user: User = Depends(get_current_user)):
+    """Get all users (filtered by tenant for non-owner)"""
+    if not check_permission(current_user, "manage_users"):
+        raise HTTPException(status_code=403, detail="Permission denied")
+    
+    try:
+        query = {}
+        if not current_user.is_owner:
+            # Non-owner can only see users in their tenant
+            query["tenant_id"] = current_user.tenant_id
+        
+        users = await db.users.find(query, {"_id": 0, "hashed_password": 0}).to_list(1000)
+        return users
+    except Exception as e:
+        logging.error(f"Error fetching users: {e}")
+        raise HTTPException(status_code=500, detail=f"Error fetching users: {str(e)}")
+
+@api_router.get("/users/me")
+async def get_current_user_info(current_user: User = Depends(get_current_user)):
+    """Get current user info with permissions"""
+    user_dict = current_user.model_dump()
+    user_dict.pop('hashed_password', None)
+    user_dict['permissions'] = get_user_permissions(current_user)
+    return user_dict
+
+@api_router.patch("/users/{user_id}")
+async def update_user(user_id: str, updates: dict, current_user: User = Depends(get_current_user)):
+    """Update user (Admin or Owner only)"""
+    if not check_permission(current_user, "manage_users"):
+        raise HTTPException(status_code=403, detail="Permission denied")
+    
+    try:
+        # Get user to update
+        user_to_update = await db.users.find_one({"id": user_id}, {"_id": 0})
+        if not user_to_update:
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        # Non-owner can only update users in their tenant
+        if not current_user.is_owner and user_to_update.get('tenant_id') != current_user.tenant_id:
+            raise HTTPException(status_code=403, detail="Can only update users in your tenant")
+        
+        # Hash password if provided
+        if 'password' in updates:
+            updates['hashed_password'] = get_password_hash(updates.pop('password'))
+        
+        result = await db.users.update_one(
+            {"id": user_id},
+            {"$set": updates}
+        )
+        
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        return {"message": "User updated successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error updating user: {e}")
+        raise HTTPException(status_code=500, detail=f"Error updating user: {str(e)}")
+
+@api_router.delete("/users/{user_id}")
+async def delete_user(user_id: str, current_user: User = Depends(get_current_user)):
+    """Delete/deactivate user (Admin or Owner only)"""
+    if not check_permission(current_user, "manage_users"):
+        raise HTTPException(status_code=403, detail="Permission denied")
+    
+    try:
+        # Get user to delete
+        user_to_delete = await db.users.find_one({"id": user_id}, {"_id": 0})
+        if not user_to_delete:
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        # Non-owner can only delete users in their tenant
+        if not current_user.is_owner and user_to_delete.get('tenant_id') != current_user.tenant_id:
+            raise HTTPException(status_code=403, detail="Can only delete users in your tenant")
+        
+        # Can't delete yourself
+        if user_id == current_user.id:
+            raise HTTPException(status_code=400, detail="Cannot delete yourself")
+        
+        # Deactivate instead of delete
+        result = await db.users.update_one(
+            {"id": user_id},
+            {"$set": {"is_active": False}}
+        )
+        
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        return {"message": "User deactivated successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error deleting user: {e}")
+        raise HTTPException(status_code=500, detail=f"Error deleting user: {str(e)}")
+
+# ===== Comments API (Internal Notes Chat-Log) =====
+@api_router.post("/orders/{order_id}/comments")
+async def add_comment(order_id: str, comment_data: dict, current_user: User = Depends(get_current_user_with_tenant)):
+    """Add a comment to order internal notes"""
+    try:
+        # Verify order belongs to user's tenant
+        order = await db.orders.find_one({"id": order_id}, {"_id": 0})
+        if not order:
+            raise HTTPException(status_code=404, detail="Order not found")
+        
+        if not current_user.is_owner and order.get('tenant_id') != current_user.tenant_id:
+            raise HTTPException(status_code=403, detail="Access denied")
+        
+        comment = Comment(
+            order_id=order_id,
+            tenant_id=current_user.tenant_id or order.get('tenant_id'),
+            user_id=current_user.id,
+            username=current_user.full_name or current_user.username,
+            text=comment_data.get('text', '')
+        )
+        
+        comment_dict = comment.model_dump()
+        comment_dict['created_at'] = comment_dict['created_at'].isoformat()
+        
+        await db.comments.insert_one(comment_dict)
+        return comment
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error adding comment: {e}")
+        raise HTTPException(status_code=500, detail=f"Error adding comment: {str(e)}")
+
+@api_router.get("/orders/{order_id}/comments")
+async def get_comments(order_id: str, current_user: User = Depends(get_current_user_with_tenant)):
+    """Get all comments for an order"""
+    try:
+        # Verify order belongs to user's tenant
+        order = await db.orders.find_one({"id": order_id}, {"_id": 0})
+        if not order:
+            raise HTTPException(status_code=404, detail="Order not found")
+        
+        if not current_user.is_owner and order.get('tenant_id') != current_user.tenant_id:
+            raise HTTPException(status_code=403, detail="Access denied")
+        
+        comments = await db.comments.find(
+            {"order_id": order_id, "is_deleted": False},
+            {"_id": 0}
+        ).sort("created_at", 1).to_list(1000)
+        
+        return comments
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error fetching comments: {e}")
+        raise HTTPException(status_code=500, detail=f"Error fetching comments: {str(e)}")
+
+@api_router.delete("/orders/{order_id}/comments/{comment_id}")
+async def delete_comment(order_id: str, comment_id: str, current_user: User = Depends(get_current_user_with_tenant)):
+    """Delete a comment (soft delete)"""
+    try:
+        comment = await db.comments.find_one({"id": comment_id}, {"_id": 0})
+        if not comment:
+            raise HTTPException(status_code=404, detail="Comment not found")
+        
+        # Only comment owner or admin can delete
+        if comment.get('user_id') != current_user.id and not check_permission(current_user, "manage_users"):
+            raise HTTPException(status_code=403, detail="Can only delete your own comments")
+        
+        result = await db.comments.update_one(
+            {"id": comment_id},
+            {"$set": {"is_deleted": True}}
+        )
+        
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Comment not found")
+        
+        return {"message": "Comment deleted successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error deleting comment: {e}")
+        raise HTTPException(status_code=500, detail=f"Error deleting comment: {str(e)}")
+
+
 # Configure logging
 logging.basicConfig(
     level=logging.INFO,
