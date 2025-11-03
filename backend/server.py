@@ -1054,13 +1054,17 @@ async def extract_materials_from_file(
     file: UploadFile = File(...),
     current_user: User = Depends(get_current_user)
 ):
-    """Extract materials from uploaded image, PDF or Outlook email using LLM"""
+    """Extract materials from uploaded image, PDF, Outlook email or HTML using LLM"""
     try:
+        logging.info(f"Extracting materials from file: {file.filename}, content_type: {file.content_type}")
+        
         # Read file content
         file_content = await file.read()
+        logging.info(f"File size: {len(file_content)} bytes")
         
         # Handle Outlook email files (.eml, .msg)
         if file.filename.lower().endswith('.eml'):
+            logging.info("Processing EML file")
             # Parse EML file
             import email
             from email import policy
