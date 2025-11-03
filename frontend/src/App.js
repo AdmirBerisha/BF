@@ -29,6 +29,7 @@ function App() {
   const [currentUser, setCurrentUser] = useState(null);
   const [expandedOrderId, setExpandedOrderId] = useState(null);
   const [currentView, setCurrentView] = useState('active'); // 'active', 'billing', 'invoiced', 'archived'
+  const [currentSection, setCurrentSection] = useState('orders'); // 'orders', 'suppliers', 'products', 'customers'
   const [rapportDialogOpen, setRapportDialogOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [showManualOrderDialog, setShowManualOrderDialog] = useState(false);
