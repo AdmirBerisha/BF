@@ -1262,10 +1262,16 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
                 content.append(Spacer(1, 2*mm))
                 
                 # Totals table - aligned to the right side
-                totals_data = [
-                    ['Gesamter Stundenaufwand:', f'{total_hours:.2f} Std.'],
-                    ['Gesamtbetrag Ausführungen:', format_chf(total_cost)]
-                ]
+                # For active status: only hours, for billing status: hours + cost
+                if is_active_status:
+                    totals_data = [
+                        ['Gesamter Stundenaufwand:', f'{total_hours:.2f} Std.']
+                    ]
+                else:
+                    totals_data = [
+                        ['Gesamter Stundenaufwand:', f'{total_hours:.2f} Std.'],
+                        ['Gesamtbetrag Ausführungen:', format_chf(total_cost)]
+                    ]
                 
                 totals_table = Table(totals_data, colWidths=[60*mm, 40*mm])
                 totals_table.setStyle(TableStyle([
