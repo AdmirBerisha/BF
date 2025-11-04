@@ -819,7 +819,8 @@ async def create_manual_order(order_create: OrderCreate, current_user: User = De
         order_obj = Order(
             internal_reference=internal_ref,
             **order_create.model_dump(),
-            customer_id=customer_id
+            customer_id=customer_id,
+            tenant_id=current_user.tenant_id
         )
         
         # Convert to dict and serialize datetime to ISO string for MongoDB
