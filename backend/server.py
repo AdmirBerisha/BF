@@ -212,6 +212,22 @@ class Comment(BaseModel):
 def verify_password(plain_password, hashed_password):
     return pwd_context.verify(plain_password, hashed_password)
 
+# Helper function for CHF formatting with thousands separator
+def format_chf(amount):
+    """Format amount as CHF X'XXX.XX"""
+    if amount is None or amount == '':
+        return ''
+    try:
+        # Convert to float and format with Swiss thousands separator
+        num = float(amount)
+        # Format with 2 decimals
+        formatted = f"{num:,.2f}"
+        # Replace comma with apostrophe for Swiss format
+        formatted = formatted.replace(',', "'")
+        return f"CHF {formatted}"
+    except:
+        return str(amount)
+
 
 # Role-based permissions
 ROLE_PERMISSIONS = {
