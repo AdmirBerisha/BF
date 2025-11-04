@@ -220,6 +220,9 @@ backend:
       - working: true
         agent: "testing"
         comment: "✅ Material extraction API working correctly. Successfully extracts materials from text files with proper format: material, article_number, quantity, unit, price. Response format matches specification. LLM integration functional."
+      - working: true
+        agent: "testing"
+        comment: "✅ COMPREHENSIVE RE-TEST PASSED: Material extraction API fully functional. Admin login successful (admin_test with correct JWT role/tenant_id). API correctly extracts supplier info (Test Supplier AG) and 3 materials with all required fields. Supplier created with correct tenant_id (6e59f02a-b0cc-4637-90f2-2dbbd1cd6783). Material pool items created successfully with correct tenant_id. NO errors during supplier or material pool creation. Response format: {supplier_name, supplier_id, materials: [{material, article_number, quantity, unit, price}]} - exactly as specified."
 
   - task: "Admin authentication with JWT verification"
     implemented: true
