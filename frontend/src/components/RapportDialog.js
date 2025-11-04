@@ -46,7 +46,8 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
       // Convert hours_spent to time format for display
       const reportsWithTime = (order.reports || []).map(report => ({
         ...report,
-        hours_spent_time: decimalToTime(report.hours_spent)
+        hours_spent_time: decimalToTime(report.hours_spent),
+        hourly_rate: report.hourly_rate || 115.00 // Default if not set
       }));
       setReports(reportsWithTime);
       setMaterials(order.materials || []);
