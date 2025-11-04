@@ -1823,7 +1823,7 @@ WICHTIG:
             supplier_id = None
             if supplier_name and supplier_name.lower() != 'null':
                 existing_supplier = await db.suppliers.find_one(
-                    {"name": {"$regex": f"^{supplier_name}$", "$options": "i"}},
+                    {"name": {"$regex": f"^{supplier_name}$", "$options": "i"}, "tenant_id": current_user.tenant_id},
                     {"_id": 0}
                 )
                 if existing_supplier:
@@ -1831,7 +1831,10 @@ WICHTIG:
                     logging.info(f"Found existing supplier: {supplier_name} with ID {supplier_id}")
                 else:
                     # Create new supplier
-                    new_supplier = Supplier(name=supplier_name)
+                    new_supplier = Supplier(
+                        name=supplier_name,
+                        tenant_id=current_user.tenant_id
+                    )
                     supplier_dict = new_supplier.model_dump()
                     supplier_dict['created_at'] = supplier_dict['created_at'].isoformat()
                     supplier_dict['updated_at'] = supplier_dict['updated_at'].isoformat()
