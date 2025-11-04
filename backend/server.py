@@ -2348,9 +2348,6 @@ async def generate_combined_pdf(order_id: str, current_user: User = Depends(get_
         logging.error(f"Error generating combined PDF: {e}")
         raise HTTPException(status_code=500, detail=f"Error generating combined PDF: {str(e)}")
 
-# Include the router in the main app
-app.include_router(api_router)
-
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
