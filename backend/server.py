@@ -1299,13 +1299,13 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
         
         content.append(material_table)
         
-        # Add material grand total if status allows and there are materials
-        if show_totals and material_grand_total > 0:
+        # Add material grand total ALWAYS (not status-dependent)
+        if material_grand_total > 0:
             content.append(Spacer(1, 2*mm))
             
             # Material total table
             mat_total_data = [
-                ['Gesamttotal Material:', f'CHF {material_grand_total:.2f}']
+                ['Gesamttotal Material:', format_chf(material_grand_total)]
             ]
             
             mat_total_table = Table(mat_total_data, colWidths=[60*mm, 40*mm])
