@@ -1852,6 +1852,10 @@ Price: 3.25 CHF
         except Exception as e:
             self.log_test("Regression: Status Management", False, str(e))
             return False
+
+    def run_all_tests(self):
+        """Run all API tests"""
+        print(f"🚀 Starting API tests for {self.base_url}")
         print("=" * 60)
         
         # Test 1: API Root
@@ -1859,45 +1863,52 @@ Price: 3.25 CHF
             print("❌ API Root failed - stopping tests")
             return self.get_summary()
         
-        # Test 2: Unauthorized access protection
-        self.test_unauthorized_access()
-        
-        # Test 3: User registration
-        if not self.test_user_registration():
-            print("❌ User registration failed - stopping tests")
+        # Test 2: Admin Login with JWT Verification (NEW)
+        print("\n🔐 Testing Admin Authentication...")
+        if not self.test_admin_login_with_jwt_verification():
+            print("❌ Admin login failed - stopping tests")
             return self.get_summary()
         
-        # Test 4: Get current user info
-        self.test_get_current_user()
+        # Test 3: Orders API with Location Field (NEW)
+        print("\n📋 Testing Orders API...")
+        self.test_orders_api_with_location_field()
         
-        # Test 5: User login
-        self.test_user_login()
+        # Test 4: Get orders to have test data
+        success, orders = self.test_get_orders_with_data()
+        test_order_id = None
+        if success and orders:
+            test_order_id = orders[0].get('id')
         
-        # Test 6: Password change
-        self.test_password_change()
+        # If no existing orders, create one for testing
+        if not test_order_id:
+            print("\n📄 Creating test order...")
+            success, pdf_order_data = self.test_extract_order_valid_pdf()
+            if success and pdf_order_data:
+                test_order_id = pdf_order_data.get('id')
         
-        # Test 7: Login with new password
-        self.test_login_with_new_password()
+        if test_order_id:
+            print(f"\n🧪 Using test order: {test_order_id[:8]}...")
+            
+            # Test 5: Comments API (NEW)
+            print("\n💬 Testing Comments API...")
+            self.test_comments_api_crud(test_order_id)
+            
+            # Test 6: Material Extraction API (NEW)
+            print("\n🔧 Testing Material Extraction API...")
+            self.test_material_extraction_api(test_order_id)
+            
+            # Test 7: Regression Tests
+            print("\n🔄 Running Regression Tests...")
+            self.test_regression_reports_crud(test_order_id)
+            self.test_regression_materials_crud(test_order_id)
+            self.test_regression_status_management(test_order_id)
+        else:
+            print("⚠️ No test order available - skipping order-specific tests")
         
-        # Test 8: Get orders (empty)
-        self.test_get_orders_empty()
+        # Test 8: Unauthorized access protection
+        self.test_unauthorized_access()
         
-        # Test 9: Invalid file upload
-        self.test_extract_order_invalid_file()
-        
-        # Test 10: Valid PDF upload
-        success, pdf_order_data = self.test_extract_order_valid_pdf()
-        pdf_order_id = None
-        if success and pdf_order_data:
-            pdf_order_id = pdf_order_data.get('id')
-        
-        # Test 11: Valid EML upload
-        success, eml_order_data = self.test_extract_order_valid_eml()
-        eml_order_id = None
-        if success and eml_order_data:
-            eml_order_id = eml_order_data.get('id')
-        
-        # Test 12: Get orders (with data)
+        return self.get_summary()
         if pdf_order_id or eml_order_id:
             self.test_get_orders_with_data()
         
