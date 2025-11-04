@@ -1113,27 +1113,34 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
         # Determine if totals should be shown (only for erledigt, verrechnet, archiv)
         show_totals = order_status in ['erledigt', 'verrechnet', 'archiv']
         
-        # If there are reports, display them with actual data - ONE ROW PER REPORT
+        # REPORTS TABLE - Integrated with Stundenaufwand and Stundenansatz
         if reports:
-            # Ausgeführte Arbeiten with Stundenaufwand integrated
-            work_header = [['Datum / Uhrzeit', 'Ausgeführte Arbeiten', 'Stundenaufwand', 'Stundenansatz']]
+            # Header with 4 columns: Datum/Uhrzeit, Ausgeführte Arbeiten, Stundenaufwand, Stundenansatz
+            work_header = [['Datum / Uhrzeit', 'Ausgeführte Arbeiten', 'Std.', 'CHF/Std.']]
             work_rows = []
             
+            total_hours = 0
+            total_cost = 0
+            
+            # ONE ROW PER REPORT - No empty rows
             for report in reports:
-                date_str = report.get('date', 'N/A')
+                date_str = report.get('date', '')
                 time_str = report.get('time', '')
                 work_performed = report.get('work_performed', '')
                 hours_spent = report.get('hours_spent', 0)
                 hourly_rate = report.get('hourly_rate', 115.00)
                 
                 # Format date from YYYY-MM-DD to DD.MM.YYYY
-                try:
-                    date_obj = datetime.strptime(date_str, '%Y-%m-%d')
-                    formatted_date = date_obj.strftime('%d.%m.%Y')
-                except:
-                    formatted_date = date_str
+                if date_str:
+                    try:
+                        date_obj = datetime.strptime(date_str, '%Y-%m-%d')
+                        formatted_date = date_obj.strftime('%d.%m.%Y')
+                    except:
+                        formatted_date = date_str
+                else:
+                    formatted_date = ''
                 
-                # Format time from HH:MM to HH:MM Uhr
+                # Format time
                 formatted_time = f"{time_str} Uhr" if time_str else ""
                 
                 # Build datetime string
@@ -1142,21 +1149,26 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
                     datetime_str += f"\n{formatted_time}"
                 
                 # Work text
-                work_text = work_performed if work_performed else "(keine Arbeiten erfasst)"
+                work_text = work_performed if work_performed else ""
+                
+                # Hours and rate
+                hours_str = str(hours_spent) if hours_spent else ''
+                rate_str = f"{hourly_rate:.2f}" if hourly_rate else ''
+                
+                # Calculate totals
+                if hours_spent and hourly_rate:
+                    total_hours += float(hours_spent)
+                    total_cost += float(hours_spent) * float(hourly_rate)
                 
                 work_rows.append([
                     Paragraph(datetime_str, cell_style),
-                    Paragraph(work_text, cell_style)
+                    Paragraph(work_text, cell_style),
+                    hours_str,
+                    rate_str
                 ])
             
-            # Add empty rows to reach at least 3 rows
-            while len(work_rows) < 3:
-                work_rows.append([
-                    Paragraph('', cell_style),
-                    Paragraph('', cell_style)
-                ])
-            
-            work_table = Table(work_header + work_rows, colWidths=[40*mm, 140*mm])
+            # Create table with proper column widths - Total width = 180mm
+            work_table = Table(work_header + work_rows, colWidths=[35*mm, 100*mm, 20*mm, 25*mm])
             work_table.setStyle(TableStyle([
                 ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
                 ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
@@ -1164,50 +1176,8 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
                 ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
                 ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#475569')),
                 ('VALIGN', (0, 0), (-1, -1), 'TOP'),
-                ('LEFTPADDING', (0, 0), (-1, -1), 3),
-                ('RIGHTPADDING', (0, 0), (-1, -1), 3),
-                ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
-                ('TOPPADDING', (0, 0), (-1, -1), 6),
-                ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#cbd5e1')),
-                ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
-            ]))
-            
-            content.append(work_table)
-            content.append(Spacer(1, 3*mm))
-            
-            # Simplified labor table without "Arbeitsaufwand" column - only Datum, Mengeneinheit, Stundenaufwand
-            labor_header = [['Datum', 'Mengeneinheit', 'Stundenaufwand']]
-            labor_rows = []
-            
-            for report in reports:
-                date_str = report.get('date', '')
-                hours_val = str(report.get('hours_spent', '')) if report.get('hours_spent') else ''
-                
-                # Format date from YYYY-MM-DD to DD.MM.YYYY
-                try:
-                    if date_str:
-                        date_obj = datetime.strptime(date_str, '%Y-%m-%d')
-                        formatted_date = date_obj.strftime('%d.%m.%Y')
-                    else:
-                        formatted_date = ''
-                except:
-                    formatted_date = date_str
-                
-                labor_rows.append([formatted_date, 'Stunden', hours_val])
-            
-            # Add empty rows to reach at least 3 rows
-            while len(labor_rows) < 3:
-                labor_rows.append(['', 'Stunden', ''])
-            
-            labor_table = Table(labor_header + labor_rows, colWidths=[60*mm, 60*mm, 60*mm])
-            labor_table.setStyle(TableStyle([
-                ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-                ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
-                ('FONTSIZE', (0, 0), (-1, -1), 9),
-                ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
-                ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#475569')),
-                ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
-                ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+                ('ALIGN', (0, 0), (1, -1), 'LEFT'),
+                ('ALIGN', (2, 0), (-1, -1), 'RIGHT'),  # Right-align numbers
                 ('LEFTPADDING', (0, 0), (-1, -1), 3),
                 ('RIGHTPADDING', (0, 0), (-1, -1), 3),
                 ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
@@ -1215,67 +1185,45 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
                 ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#cbd5e1')),
             ]))
             
-            content.append(labor_table)
-        else:
-            # No reports yet - show empty template as table
-            work_header = [['Datum / Uhrzeit', 'Ausgeführte Arbeiten']]
-            work_rows = [
-                [Paragraph('', cell_style), Paragraph('', cell_style)],
-                [Paragraph('', cell_style), Paragraph('', cell_style)],
-                [Paragraph('', cell_style), Paragraph('', cell_style)],
-            ]
-            
-            work_table = Table(work_header + work_rows, colWidths=[40*mm, 140*mm])
-            work_table.setStyle(TableStyle([
-                ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-                ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
-                ('FONTSIZE', (0, 0), (-1, -1), 9),
-                ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
-                ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#475569')),
-                ('VALIGN', (0, 0), (-1, -1), 'TOP'),
-                ('LEFTPADDING', (0, 0), (-1, -1), 3),
-                ('RIGHTPADDING', (0, 0), (-1, -1), 3),
-                ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
-                ('TOPPADDING', (0, 0), (-1, -1), 6),
-                ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#cbd5e1')),
-                ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
-            ]))
-            
             content.append(work_table)
+            
+            # Add totals if status is erledigt, verrechnet, or archiv
+            if show_totals and total_hours > 0:
+                content.append(Spacer(1, 2*mm))
+                
+                # Totals table - aligned to the right side
+                totals_data = [
+                    ['Gesamter Stundenaufwand:', f'{total_hours:.2f} Std.'],
+                    ['Gesamtbetrag Ausführungen:', f'CHF {total_cost:.2f}']
+                ]
+                
+                totals_table = Table(totals_data, colWidths=[60*mm, 40*mm])
+                totals_table.setStyle(TableStyle([
+                    ('FONTNAME', (0, 0), (-1, -1), 'Helvetica-Bold'),
+                    ('FONTSIZE', (0, 0), (-1, -1), 9),
+                    ('TEXTCOLOR', (0, 0), (-1, -1), colors.HexColor('#0c4a6e')),
+                    ('ALIGN', (0, 0), (0, -1), 'LEFT'),
+                    ('ALIGN', (1, 0), (1, -1), 'RIGHT'),
+                    ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#f0f9ff')),
+                    ('BACKGROUND', (0, 1), (-1, 1), colors.HexColor('#e0f2fe')),
+                    ('LEFTPADDING', (0, 0), (-1, -1), 4),
+                    ('RIGHTPADDING', (0, 0), (-1, -1), 4),
+                    ('TOPPADDING', (0, 0), (-1, -1), 3),
+                    ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
+                    ('BOX', (0, 0), (-1, -1), 1, colors.HexColor('#0ea5e9')),
+                ]))
+                
+                content.append(totals_table)
+            
             content.append(Spacer(1, 3*mm))
-            
-            # Empty labor table - simplified without "Arbeitsaufwand" column
-            labor_header = [['Datum', 'Mengeneinheit', 'Stundenaufwand']]
-            labor_rows = [['', 'Stunden', ''],
-                          ['', 'Stunden', ''],
-                          ['', 'Stunden', '']]
-            
-            labor_table = Table(labor_header + labor_rows, colWidths=[60*mm, 60*mm, 60*mm])
-            labor_table.setStyle(TableStyle([
-                ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-                ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
-                ('FONTSIZE', (0, 0), (-1, -1), 9),
-                ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
-                ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#475569')),
-                ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
-                ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-                ('LEFTPADDING', (0, 0), (-1, -1), 3),
-                ('RIGHTPADDING', (0, 0), (-1, -1), 3),
-                ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
-                ('TOPPADDING', (0, 0), (-1, -1), 6),
-                ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#cbd5e1')),
-            ]))
-            
-            content.append(labor_table)
         
-        content.append(Spacer(1, 3*mm))
-        
-        # Material table with actual data including article number, price per item and total
-        # Narrower columns for quantity, unit, price, total to save space
-        material_header = [['Artikelnr.', 'Material', 'Mge.', 'Einh.', 'Preis/Stk', 'Total']]
+        # MATERIAL TABLE - Same width as reports table (180mm total)
+        material_header = [['Art.Nr.', 'Material', 'Mge.', 'Einh.', 'Preis/Stk', 'Total']]
         material_rows = []
+        material_grand_total = 0
         
         if materials_list:
+            # ONE ROW PER MATERIAL - No empty rows
             for material in materials_list:
                 art_num = str(material.get('article_number', '')) if material.get('article_number') else ''
                 mat_name = str(material.get('material', ''))
@@ -1284,50 +1232,86 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
                 mat_unit = str(material.get('unit', ''))
                 mat_price = material.get('price')
                 
-                # Format price per item
                 mat_price_str = ''
-                if mat_price is not None:
-                    mat_price_str = f"{float(mat_price):.2f}"
-                
-                # Calculate total (quantity × price per item)
                 mat_total_str = ''
-                if mat_qty and mat_price is not None:
+                
+                if mat_price is not None:
+                    try:
+                        mat_price_str = f"{float(mat_price):.2f}"
+                    except:
+                        pass
+                
+                # Calculate total
+                if mat_qty and mat_price:
                     try:
                         total = float(mat_qty) * float(mat_price)
                         mat_total_str = f"{total:.2f}"
+                        material_grand_total += total
                     except:
                         pass
                 
                 # Use Paragraph for word wrapping in material name
                 mat_name_para = Paragraph(mat_name, cell_style)
                 
-                material_rows.append([art_num, mat_name_para, mat_qty_str, mat_unit, mat_price_str, mat_total_str])
+                material_rows.append([
+                    art_num,
+                    mat_name_para,
+                    mat_qty_str,
+                    mat_unit,
+                    mat_price_str,
+                    mat_total_str
+                ])
         
-        # Add empty rows to reach at least 3 rows (reduced from 4 for tighter layout)
-        while len(material_rows) < 3:
-            material_rows.append(['', '', '', '', '', ''])
-        
-        # Tighter column widths: article number, material (gets most space), then narrow columns for numbers
-        material_table = Table(material_header + material_rows, colWidths=[25*mm, 60*mm, 18*mm, 20*mm, 25*mm, 25*mm])
+        # Create material table - Same total width as work_table (180mm)
+        # Distribute: 25mm + 85mm + 18mm + 20mm + 16mm + 16mm = 180mm
+        material_table = Table(material_header + material_rows, colWidths=[25*mm, 85*mm, 18*mm, 20*mm, 16*mm, 16*mm])
         material_table.setStyle(TableStyle([
             ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
             ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
-            ('FONTSIZE', (0, 0), (-1, -1), 8),  # Slightly smaller font for tighter layout
+            ('FONTSIZE', (0, 0), (-1, -1), 9),
             ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
             ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#475569')),
-            ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
-            ('ALIGN', (2, 1), (2, -1), 'CENTER'),  # Center-align quantity
-            ('ALIGN', (4, 1), (4, -1), 'RIGHT'),   # Right-align price column
-            ('ALIGN', (5, 1), (5, -1), 'RIGHT'),   # Right-align total column
-            ('VALIGN', (0, 0), (-1, -1), 'TOP'),   # Top-align for word wrapping
-            ('LEFTPADDING', (0, 0), (-1, -1), 2),  # Reduced padding
-            ('RIGHTPADDING', (0, 0), (-1, -1), 2), # Reduced padding
-            ('BOTTOMPADDING', (0, 0), (-1, -1), 4),# Reduced padding
-            ('TOPPADDING', (0, 0), (-1, -1), 4),   # Reduced padding
+            ('ALIGN', (0, 0), (1, -1), 'LEFT'),
+            ('ALIGN', (2, 1), (2, -1), 'CENTER'),  # Center quantity
+            ('ALIGN', (3, 1), (3, -1), 'CENTER'),  # Center unit
+            ('ALIGN', (4, 1), (-1, -1), 'RIGHT'),  # Right-align price and total
+            ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+            ('LEFTPADDING', (0, 0), (-1, -1), 3),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 3),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
+            ('TOPPADDING', (0, 0), (-1, -1), 6),
             ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#cbd5e1')),
         ]))
         
         content.append(material_table)
+        
+        # Add material grand total if status allows and there are materials
+        if show_totals and material_grand_total > 0:
+            content.append(Spacer(1, 2*mm))
+            
+            # Material total table
+            mat_total_data = [
+                ['Gesamttotal Material:', f'CHF {material_grand_total:.2f}']
+            ]
+            
+            mat_total_table = Table(mat_total_data, colWidths=[60*mm, 40*mm])
+            mat_total_table.setStyle(TableStyle([
+                ('FONTNAME', (0, 0), (-1, -1), 'Helvetica-Bold'),
+                ('FONTSIZE', (0, 0), (-1, -1), 9),
+                ('TEXTCOLOR', (0, 0), (-1, -1), colors.HexColor('#0c4a6e')),
+                ('ALIGN', (0, 0), (0, -1), 'LEFT'),
+                ('ALIGN', (1, 0), (1, -1), 'RIGHT'),
+                ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#f0f9ff')),
+                ('LEFTPADDING', (0, 0), (-1, -1), 4),
+                ('RIGHTPADDING', (0, 0), (-1, -1), 4),
+                ('TOPPADDING', (0, 0), (-1, -1), 3),
+                ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
+                ('BOX', (0, 0), (-1, -1), 1, colors.HexColor('#0ea5e9')),
+            ]))
+            
+            content.append(mat_total_table)
+        
+        content.append(Spacer(1, 5*mm))
         
         # Calculate and display grand total for materials
         if materials_list:
