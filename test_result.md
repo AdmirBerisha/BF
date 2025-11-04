@@ -251,6 +251,54 @@ backend:
         agent: "testing"
         comment: "✅ Admin login successful. JWT token correctly contains role='admin', tenant_id (non-null), is_owner=false. Authentication and authorization working as expected."
 
+  - task: "Material sorting with Fix-Material at bottom"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ MATERIAL SORTING VERIFIED: Materials are correctly sorted with Fix-Material (BF99999) appearing at the bottom of the materials array in GET /api/orders. Tested multiple orders with materials and confirmed proper sorting implementation."
+
+  - task: "Default material addition to new orders"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ DEFAULT MATERIAL ADDITION VERIFIED: New manual orders automatically receive 'Klein- und Reinigungsmaterial' with article_number 'BF99999'. Fixed tenant_id validation error in Customer model creation during manual order process. Default material correctly added to all new orders."
+
+  - task: "PDF generation for active status orders"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ PDF GENERATION ACTIVE STATUS VERIFIED: PDF generation works correctly for orders with active statuses (offen, terminiert, in_bearbeitung). Hours totals are shown for all statuses, but cost totals only for billing statuses. Generated PDFs return 200 status with valid application/pdf content-type."
+
+  - task: "PDF generation for billing status orders"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ PDF GENERATION BILLING STATUS VERIFIED: PDF generation works correctly for orders with billing status (erledigt). Both hours and cost totals are displayed for billing status orders. Generated PDFs return 200 status with valid application/pdf content-type and proper formatting."
+
   - task: "Orders API with location field"
     implemented: true
     working: true
