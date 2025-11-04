@@ -1159,6 +1159,11 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
         order_status = order.get('status', 'offen')
         internal_notes = order.get('internal_notes', '')
         
+        # Determine totals visibility based on status
+        is_active_status = order_status in ['offen', 'terminiert', 'in_bearbeitung']
+        show_material_totals = not is_active_status  # Material totals only for non-active
+        show_hours_totals = True  # Hours totals always shown
+        
         # REPORTS TABLE - Integrated with Stundenaufwand and Stundenansatz
         if reports:
             # Header with 4 columns: Datum/Uhrzeit, Ausgeführte Arbeiten, Stundenaufwand, Stundenansatz
