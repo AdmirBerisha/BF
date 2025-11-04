@@ -485,8 +485,14 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
       const token = localStorage.getItem('token');
       const response = await axios.get(`${API}/orders/${order.id}/original-file`, {
         headers: { Authorization: `Bearer ${token}` },
-        responseType: 'blob'
+        responseType: 'blob',
+        validateStatus: (status) => status < 500
       });
+      
+      if (response.status !== 200) {
+        toast.error('Fehler beim Öffnen der ursprünglichen Datei');
+        return;
+      }
       
       // Determine if it's PDF or EML
       const filename = order.filename || '';
@@ -501,8 +507,9 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
       console.error('Error viewing original file:', error);
       if (error.response?.status === 401) {
         handleLogout();
+      } else {
+        toast.error('Fehler beim Öffnen der ursprünglichen Datei');
       }
-      toast.error('Fehler beim Öffnen der ursprünglichen Datei');
     }
   };
 
