@@ -1850,7 +1850,7 @@ WICHTIG:
                 if article_number and price is not None:
                     # Check if material exists in pool
                     existing_material = await db.material_pool.find_one(
-                        {"article_number": article_number},
+                        {"article_number": article_number, "tenant_id": current_user.tenant_id},
                         {"_id": 0}
                     )
                     
