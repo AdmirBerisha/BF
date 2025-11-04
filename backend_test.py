@@ -1487,6 +1487,374 @@ Customer
     def run_all_tests(self):
         """Run all API tests"""
         print(f"🚀 Starting API tests for {self.base_url}")
+    def test_comments_api_crud(self, order_id):
+        """Test Comments API - POST, GET, DELETE operations"""
+        try:
+            if not self.auth_token:
+                self.log_test("Comments API CRUD", False, "No auth token available")
+                return False
+                
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            
+            # Test POST - Create a new comment
+            comment_data = {
+                "text": "This is a test comment for internal notes"
+            }
+            
+            response = requests.post(f"{self.api_url}/orders/{order_id}/comments", 
+                                   json=comment_data, headers=headers, timeout=10)
+            
+            if response.status_code != 200:
+                self.log_test("Comments API CRUD", False, f"Failed to create comment: {response.status_code}")
+                return False
+            
+            comment_result = response.json()
+            comment_id = comment_result.get('id')
+            
+            # Verify comment has required fields
+            required_fields = ['id', 'username', 'text', 'created_at']
+            missing_fields = [field for field in required_fields if field not in comment_result]
+            
+            if missing_fields:
+                self.log_test("Comments API CRUD", False, f"Comment missing fields: {missing_fields}")
+                return False
+            
+            # Test GET - Get all comments for the order
+            response = requests.get(f"{self.api_url}/orders/{order_id}/comments", 
+                                  headers=headers, timeout=10)
+            
+            if response.status_code != 200:
+                self.log_test("Comments API CRUD", False, f"Failed to get comments: {response.status_code}")
+                return False
+            
+            comments = response.json()
+            
+            # Verify our comment is in the list
+            our_comment = next((c for c in comments if c.get('id') == comment_id), None)
+            if not our_comment:
+                self.log_test("Comments API CRUD", False, "Created comment not found in GET response")
+                return False
+            
+            # Test DELETE - Delete the comment
+            response = requests.delete(f"{self.api_url}/orders/{order_id}/comments/{comment_id}", 
+                                     headers=headers, timeout=10)
+            
+            if response.status_code != 200:
+                self.log_test("Comments API CRUD", False, f"Failed to delete comment: {response.status_code}")
+                return False
+            
+            # Verify comment is deleted (GET should not return it)
+            response = requests.get(f"{self.api_url}/orders/{order_id}/comments", 
+                                  headers=headers, timeout=10)
+            
+            if response.status_code == 200:
+                comments_after_delete = response.json()
+                deleted_comment = next((c for c in comments_after_delete if c.get('id') == comment_id), None)
+                if deleted_comment:
+                    self.log_test("Comments API CRUD", False, "Comment still exists after deletion")
+                    return False
+            
+            details = f"Created comment with ID: {comment_id}, Username: {our_comment.get('username')}, Text: '{our_comment.get('text')}', Created: {our_comment.get('created_at')}"
+            self.log_test("Comments API CRUD", True, details)
+            return True
+            
+        except Exception as e:
+            self.log_test("Comments API CRUD", False, str(e))
+            return False
+
+    def create_test_material_file(self):
+        """Create a simple test file with material data"""
+        try:
+            material_content = """Material List:
+            
+Article Number: 02-325692
+Material: Kupferrohr 15mm
+Quantity: 5
+Unit: Meter
+Price: 12.50 CHF
+
+Article Number: 03-789456
+Material: Isolierung für Rohre
+Quantity: 10
+Unit: Meter
+Price: 8.75 CHF
+
+Article Number: 01-123789
+Material: Verschraubung 15mm
+Quantity: 8
+Unit: Stück
+Price: 3.25 CHF
+"""
+            
+            # Create temporary file
+            with tempfile.NamedTemporaryFile(delete=False, suffix=".txt") as temp_file:
+                temp_file.write(material_content.encode('utf-8'))
+                return temp_file.name
+        except Exception as e:
+            print(f"Error creating test material file: {e}")
+            return None
+
+    def test_material_extraction_api(self, order_id):
+        """Test Material Extraction API with file upload"""
+        try:
+            if not self.auth_token:
+                self.log_test("Material Extraction API", False, "No auth token available")
+                return False
+                
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            
+            # Create test file with material data
+            test_file_path = self.create_test_material_file()
+            if not test_file_path:
+                self.log_test("Material Extraction API", False, "Could not create test material file")
+                return False
+            
+            try:
+                # Test POST /api/orders/{order_id}/materials/extract
+                with open(test_file_path, 'rb') as f:
+                    files = {'file': ('materials.txt', f, 'text/plain')}
+                    response = requests.post(f"{self.api_url}/orders/{order_id}/materials/extract", 
+                                           files=files, headers=headers, timeout=60)
+                
+                success = response.status_code == 200
+                details = f"Status: {response.status_code}"
+                
+                if success:
+                    result = response.json()
+                    materials = result.get('materials', [])
+                    details += f", Materials extracted: {len(materials)}"
+                    
+                    # Verify response format
+                    if materials:
+                        first_material = materials[0]
+                        expected_fields = ['material', 'article_number', 'quantity', 'unit', 'price']
+                        has_all_fields = all(field in first_material for field in expected_fields)
+                        
+                        if has_all_fields:
+                            details += f", First material: {first_material.get('material')}, Article: {first_material.get('article_number')}, Qty: {first_material.get('quantity')}, Unit: {first_material.get('unit')}, Price: {first_material.get('price')}"
+                        else:
+                            success = False
+                            missing = [f for f in expected_fields if f not in first_material]
+                            details += f", Missing fields: {missing}"
+                    else:
+                        success = False
+                        details += ", No materials extracted"
+                else:
+                    try:
+                        error_detail = response.json().get('detail', 'No detail')
+                        details += f", Error: {error_detail}"
+                    except:
+                        details += f", Raw response: {response.text[:200]}"
+                
+                self.log_test("Material Extraction API", success, details)
+                return success
+                
+            finally:
+                # Clean up temporary file
+                if os.path.exists(test_file_path):
+                    os.unlink(test_file_path)
+                    
+        except Exception as e:
+            self.log_test("Material Extraction API", False, str(e))
+            return False
+
+    def test_orders_api_with_location_field(self):
+        """Test Orders API and verify orders have location field"""
+        try:
+            if not self.auth_token:
+                self.log_test("Orders API with Location Field", False, "No auth token available")
+                return False
+                
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            
+            # Test GET /api/orders
+            response = requests.get(f"{self.api_url}/orders", headers=headers, timeout=10)
+            
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            
+            if success:
+                orders = response.json()
+                details += f", Orders count: {len(orders)}"
+                
+                if orders:
+                    # Check if orders have location field (Ort der Liegenschaft)
+                    orders_with_location = [order for order in orders if 'location' in order]
+                    details += f", Orders with location field: {len(orders_with_location)}"
+                    
+                    # Check first order for location field
+                    first_order = orders[0]
+                    location_value = first_order.get('location')
+                    details += f", First order location: '{location_value}'"
+                    
+                    # Verify tenant filtering (orders should belong to current user's tenant)
+                    if hasattr(self, 'current_tenant_id'):
+                        tenant_filtered = all(order.get('tenant_id') == self.current_tenant_id for order in orders)
+                        details += f", Tenant filtered: {tenant_filtered}"
+                else:
+                    details += ", No orders found"
+            else:
+                try:
+                    error_detail = response.json().get('detail', 'No detail')
+                    details += f", Error: {error_detail}"
+                except:
+                    details += f", Raw response: {response.text[:200]}"
+            
+            self.log_test("Orders API with Location Field", success, details)
+            return success
+            
+        except Exception as e:
+            self.log_test("Orders API with Location Field", False, str(e))
+            return False
+
+    def test_regression_reports_crud(self, order_id):
+        """Regression test - verify Reports CRUD still works"""
+        try:
+            if not self.auth_token:
+                self.log_test("Regression: Reports CRUD", False, "No auth token available")
+                return False
+                
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            
+            # Test POST - Add report
+            report_data = {
+                "date": "2024-01-20",
+                "time": "10:00",
+                "work_performed": "Regression test - Rohrleitungen überprüft",
+                "hours_spent": 2.0
+            }
+            
+            response = requests.post(f"{self.api_url}/orders/{order_id}/reports", 
+                                   json=report_data, headers=headers, timeout=10)
+            
+            if response.status_code != 200:
+                self.log_test("Regression: Reports CRUD", False, f"Failed to add report: {response.status_code}")
+                return False
+            
+            report_id = response.json().get('report_id')
+            
+            # Test PUT - Update report
+            updated_report_data = {
+                "date": "2024-01-20",
+                "time": "11:00",
+                "work_performed": "Regression test - Rohrleitungen repariert",
+                "hours_spent": 3.0
+            }
+            
+            response = requests.put(f"{self.api_url}/orders/{order_id}/reports/{report_id}", 
+                                  json=updated_report_data, headers=headers, timeout=10)
+            
+            if response.status_code != 200:
+                self.log_test("Regression: Reports CRUD", False, f"Failed to update report: {response.status_code}")
+                return False
+            
+            # Test DELETE - Delete report
+            response = requests.delete(f"{self.api_url}/orders/{order_id}/reports/{report_id}", 
+                                     headers=headers, timeout=10)
+            
+            if response.status_code != 200:
+                self.log_test("Regression: Reports CRUD", False, f"Failed to delete report: {response.status_code}")
+                return False
+            
+            self.log_test("Regression: Reports CRUD", True, f"All CRUD operations successful for report {report_id}")
+            return True
+            
+        except Exception as e:
+            self.log_test("Regression: Reports CRUD", False, str(e))
+            return False
+
+    def test_regression_materials_crud(self, order_id):
+        """Regression test - verify Materials CRUD still works"""
+        try:
+            if not self.auth_token:
+                self.log_test("Regression: Materials CRUD", False, "No auth token available")
+                return False
+                
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            
+            # Test POST - Add material
+            material_data = {
+                "material": "Regression Test - Kupferrohr 20mm",
+                "quantity": 3.0,
+                "unit": "Meter",
+                "price": 15.50,
+                "article_number": "99-TEST123"
+            }
+            
+            response = requests.post(f"{self.api_url}/orders/{order_id}/materials", 
+                                   json=material_data, headers=headers, timeout=10)
+            
+            if response.status_code != 200:
+                self.log_test("Regression: Materials CRUD", False, f"Failed to add material: {response.status_code}")
+                return False
+            
+            material_id = response.json().get('material_id')
+            
+            # Test PUT - Update material
+            updated_material_data = {
+                "material": "Regression Test - Kupferrohr 20mm (verstärkt)",
+                "quantity": 4.0,
+                "unit": "Meter",
+                "price": 18.00,
+                "article_number": "99-TEST123"
+            }
+            
+            response = requests.put(f"{self.api_url}/orders/{order_id}/materials/{material_id}", 
+                                  json=updated_material_data, headers=headers, timeout=10)
+            
+            if response.status_code != 200:
+                self.log_test("Regression: Materials CRUD", False, f"Failed to update material: {response.status_code}")
+                return False
+            
+            # Test DELETE - Delete material
+            response = requests.delete(f"{self.api_url}/orders/{order_id}/materials/{material_id}", 
+                                     headers=headers, timeout=10)
+            
+            if response.status_code != 200:
+                self.log_test("Regression: Materials CRUD", False, f"Failed to delete material: {response.status_code}")
+                return False
+            
+            self.log_test("Regression: Materials CRUD", True, f"All CRUD operations successful for material {material_id}")
+            return True
+            
+        except Exception as e:
+            self.log_test("Regression: Materials CRUD", False, str(e))
+            return False
+
+    def test_regression_status_management(self, order_id):
+        """Regression test - verify Status management still works"""
+        try:
+            if not self.auth_token:
+                self.log_test("Regression: Status Management", False, "No auth token available")
+                return False
+                
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            
+            # Test status transitions
+            statuses_to_test = ["offen", "terminiert", "in_bearbeitung", "erledigt"]
+            
+            for status in statuses_to_test:
+                response = requests.put(f"{self.api_url}/orders/{order_id}/status", 
+                                      params={"status": status}, headers=headers, timeout=10)
+                
+                if response.status_code != 200:
+                    self.log_test("Regression: Status Management", False, f"Failed to set status to {status}: {response.status_code}")
+                    return False
+            
+            # Test invalid status
+            response = requests.put(f"{self.api_url}/orders/{order_id}/status", 
+                                  params={"status": "invalid_status"}, headers=headers, timeout=10)
+            
+            if response.status_code != 400:
+                self.log_test("Regression: Status Management", False, f"Should reject invalid status, got: {response.status_code}")
+                return False
+            
+            self.log_test("Regression: Status Management", True, "All status transitions and validation working")
+            return True
+            
+        except Exception as e:
+            self.log_test("Regression: Status Management", False, str(e))
+            return False
         print("=" * 60)
         
         # Test 1: API Root
