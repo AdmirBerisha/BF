@@ -1094,14 +1094,14 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
         content.append(order_table)
         content.append(Spacer(1, 2*mm))
         
-        # Job description - compact with word wrap
+        # Job description - wider column for better wrapping
         job_desc_data = [
             [Paragraph('Auftragsbeschreibung:', label_style), Paragraph(str(order.get('job_description', 'N/A') or 'N/A'), cell_style)],
             [Paragraph('Rechnungsadresse:', label_style), Paragraph(str(order.get('billing_address', 'N/A') or 'N/A'), cell_style)],
             [Paragraph('Bemerkungen:', label_style), Paragraph(str(order.get('remarks', 'N/A') or 'N/A'), cell_style)],
         ]
         
-        job_table = Table(job_desc_data, colWidths=[35*mm, 145*mm])
+        job_table = Table(job_desc_data, colWidths=[35*mm, 155*mm])  # Wider second column (was 145mm)
         job_table.setStyle(TableStyle([
             ('FONTSIZE', (0, 0), (-1, -1), 9),
             ('TEXTCOLOR', (0, 0), (0, -1), colors.HexColor('#475569')),
