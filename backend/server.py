@@ -869,6 +869,13 @@ async def get_orders(current_user: User = Depends(get_current_user), archived: b
                 order['date_received'] = datetime.fromisoformat(order['date_received'])
             if isinstance(order.get('archived_at'), str):
                 order['archived_at'] = datetime.fromisoformat(order['archived_at'])
+            
+            # Sort materials: Fix-Material (BF99999) always at the bottom
+            if 'materials' in order and order['materials']:
+                materials = order['materials']
+                # Sort: non-BF99999 first, then BF99999 last
+                sorted_materials = sorted(materials, key=lambda m: (m.get('article_number') == 'BF99999', m.get('created_at', '')))
+                order['materials'] = sorted_materials
         
         return orders
     except Exception as e:
