@@ -1095,6 +1095,16 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
         content.append(Spacer(1, 3*mm))
         
         # Order information table - more compact with word wrap
+        # Add internal notes field (simple text style)
+        notes_text = str(internal_notes) if internal_notes else ''
+        notes_style = ParagraphStyle(
+            'NotesStyle',
+            parent=cell_style,
+            fontSize=7,
+            textColor=colors.HexColor('#64748b'),
+            leading=9,
+        )
+        
         order_data = [
             [Paragraph('Interne Ref.:', label_style), Paragraph(str(order.get('internal_reference', 'N/A')), cell_style), 
              Paragraph('Empfangsdatum:', label_style), Paragraph(order.get('date_received', datetime.now()).strftime('%d.%m.%Y'), cell_style)],
@@ -1105,7 +1115,7 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
             [Paragraph('Liegenschaft:', label_style), Paragraph(str(order.get('property_name', 'N/A') or 'N/A'), cell_style),
              Paragraph('Objekt:', label_style), Paragraph(str(order.get('object_info', 'N/A') or 'N/A'), cell_style)],
             [Paragraph('Kontakt:', label_style), Paragraph(str(order.get('contact_person', 'N/A') or 'N/A'), cell_style),
-             Paragraph('', label_style), Paragraph('', cell_style)],
+             Paragraph('Interne Notizen:', label_style), Paragraph(notes_text, notes_style)],
         ]
         
         order_table = Table(order_data, colWidths=[35*mm, 55*mm, 35*mm, 55*mm])
