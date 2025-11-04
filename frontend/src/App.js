@@ -1386,8 +1386,35 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                                           )}
                                         </div>
                                       ))}
+                                      
+                                      {/* Reports Total - Only for verrechnet and archiv - RIGHT AFTER TERMINE */}
+                                      {(order.status === 'verrechnet' || order.status === 'archiv') && (() => {
+                                        const totalHours = order.reports.reduce((sum, r) => sum + (parseFloat(r.hours_spent) || 0), 0);
+                                        const totalCost = order.reports.reduce((sum, r) => {
+                                          const hours = parseFloat(r.hours_spent) || 0;
+                                          const rate = parseFloat(r.hourly_rate) || 115.00;
+                                          return sum + (hours * rate);
+                                        }, 0);
+                                        
+                                        if (totalHours > 0) {
+                                          return (
+                                            <div className="billing-totals-inline">
+                                              <div className="billing-total-item">
+                                                <span className="billing-label">Gesamter Stundenaufwand:</span>
+                                                <span className="billing-value">{totalHours.toFixed(2)} Std.</span>
+                                              </div>
+                                              <div className="billing-total-item grand">
+                                                <span className="billing-label">Gesamtbetrag Ausführungen:</span>
+                                                <span className="billing-value">CHF {totalCost.toFixed(2)}</span>
+                                              </div>
+                                            </div>
+                                          );
+                                        }
+                                        return null;
+                                      })()}
                                     </div>
                                   )}
+                                  
                                   {order.materials && order.materials.length > 0 && (
                                     <div className="rapport-materials">
                                       <strong>Material:</strong>
@@ -1423,7 +1450,7 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                                         );
                                       })}
                                       
-                                      {/* Material Grand Total - Only for verrechnet and archiv */}
+                                      {/* Material Grand Total - Only for verrechnet and archiv - RIGHT AFTER MATERIAL */}
                                       {(order.status === 'verrechnet' || order.status === 'archiv') && (() => {
                                         const grandTotal = order.materials.reduce((sum, material) => {
                                           const quantity = parseFloat(material.quantity) || 0;
@@ -1432,9 +1459,11 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                                         }, 0);
                                         if (grandTotal > 0) {
                                           return (
-                                            <div className="billing-total-item">
-                                              <span className="billing-label">Gesamttotal Material:</span>
-                                              <span className="billing-value">CHF {grandTotal.toFixed(2)}</span>
+                                            <div className="billing-totals-inline">
+                                              <div className="billing-total-item grand">
+                                                <span className="billing-label">Gesamttotal Material:</span>
+                                                <span className="billing-value">CHF {grandTotal.toFixed(2)}</span>
+                                              </div>
                                             </div>
                                           );
                                         }
@@ -1442,32 +1471,6 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                                       })()}
                                     </div>
                                   )}
-                                  
-                                  {/* Reports Total - Only for verrechnet and archiv */}
-                                  {(order.status === 'verrechnet' || order.status === 'archiv') && order.reports && order.reports.length > 0 && (() => {
-                                    const totalHours = order.reports.reduce((sum, r) => sum + (parseFloat(r.hours_spent) || 0), 0);
-                                    const totalCost = order.reports.reduce((sum, r) => {
-                                      const hours = parseFloat(r.hours_spent) || 0;
-                                      const rate = parseFloat(r.hourly_rate) || 115.00;
-                                      return sum + (hours * rate);
-                                    }, 0);
-                                    
-                                    if (totalHours > 0) {
-                                      return (
-                                        <div className="billing-totals-section">
-                                          <div className="billing-total-item">
-                                            <span className="billing-label">Gesamter Stundenaufwand:</span>
-                                            <span className="billing-value">{totalHours.toFixed(2)} Std.</span>
-                                          </div>
-                                          <div className="billing-total-item grand">
-                                            <span className="billing-label">Gesamtbetrag Ausführungen:</span>
-                                            <span className="billing-value">CHF {totalCost.toFixed(2)}</span>
-                                          </div>
-                                        </div>
-                                      );
-                                    }
-                                    return null;
-                                  })()}
                                 </div>
                               </div>
                             )}
