@@ -1157,10 +1157,10 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
                 # Format time
                 formatted_time = f"{time_str} Uhr" if time_str else ""
                 
-                # Build datetime string
+                # Build datetime string with comma
                 datetime_str = formatted_date
                 if formatted_time:
-                    datetime_str += f"\n{formatted_time}"
+                    datetime_str += f", {formatted_time}"  # Comma instead of newline
                 
                 # Work text
                 work_text = work_performed if work_performed else ""
