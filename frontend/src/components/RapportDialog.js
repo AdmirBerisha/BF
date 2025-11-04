@@ -567,7 +567,8 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
                     </div>
                   </div>
                 </div>
-              ))}
+              );
+              })}
               
               {reports.length === 0 && (
                 <div className="empty-message">Noch keine Ausführungen erfasst</div>
