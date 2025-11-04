@@ -458,16 +458,17 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
                     <div className="field-group">
                       <Label>Stundenaufwand</Label>
                       <Input
-                        type="number"
-                        step="0.25"
-                        min="0"
-                        max="24"
-                        placeholder="z.B. 2.5"
-                        value={report.hours_spent || ''}
-                        onChange={(e) => updateReport(index, 'hours_spent', e.target.value)}
+                        type="time"
+                        step="900"
+                        value={report.hours_spent_time || ''}
+                        onChange={(e) => updateReportHours(index, e.target.value)}
                         disabled={!report.date || !report.time}
                         className="input-simple"
+                        placeholder="HH:MM"
                       />
+                      <small style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem', display: 'block' }}>
+                        {report.hours_spent && `= ${report.hours_spent} Std.`}
+                      </small>
                     </div>
                     <div className="field-group full-width">
                       <Label>Ausgeführte Arbeiten</Label>
