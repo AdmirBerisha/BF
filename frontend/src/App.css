@@ -1048,136 +1048,49 @@ body {
   gap: 1.5rem;
 }
 
-/* Improved Field Inputs for Mobile */
-.report-fields-improved {
+/* Simple Report Fields */
+.report-fields-simple {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 1rem;
 }
 
-.date-select-group {
-  display: grid;
-  grid-template-columns: 1fr 2fr 1fr;
-  gap: 0.5rem;
-}
-
-.time-select-group {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.time-separator {
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: #64748b;
-}
-
-.date-part-select,
-.time-part-select {
-  width: 100%;
-  font-size: 16px !important;
-  padding: 0.75rem 0.5rem;
-  border: 2px solid #e2e8f0;
-  border-radius: 0.5rem;
-  background-color: white;
-  cursor: pointer;
-  transition: all 0.2s;
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.5rem center;
-  padding-right: 2rem;
-}
-
-.date-part-select.month-select {
-  padding-right: 1.5rem;
-}
-
-.time-part-select {
-  flex: 1;
-}
-
-.date-part-select:hover,
-.time-part-select:hover {
-  border-color: #94a3b8;
-}
-
-.date-part-select:focus,
-.time-part-select:focus {
-  border-color: #0ea5e9;
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1);
-}
-
-.hours-input-simple {
-  font-size: 16px !important;
-  padding: 0.75rem;
-  border: 2px solid #e2e8f0;
-  border-radius: 0.5rem;
-}
-
-.hours-input-simple:focus {
-  border-color: #0ea5e9;
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1);
-}
-
-.hours-input-simple:disabled {
-  background-color: #f1f5f9;
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.mobile-friendly-input,
-.mobile-friendly-textarea {
+.input-simple {
   font-size: 16px !important; /* Prevents iOS zoom */
-  padding: 0.75rem;
+  padding: 0.875rem;
   border: 2px solid #e2e8f0;
   border-radius: 0.5rem;
   transition: border-color 0.2s;
-}
-
-.mobile-friendly-input:focus,
-.mobile-friendly-textarea:focus {
-  border-color: #0ea5e9;
-  outline: none;
-}
-
-.time-select-improved,
-.hours-select-improved {
   width: 100%;
-  font-size: 16px !important;
-  padding: 0.75rem;
-  border: 2px solid #e2e8f0;
-  border-radius: 0.5rem;
-  background-color: white;
-  cursor: pointer;
-  transition: all 0.2s;
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.75rem center;
-  padding-right: 2.5rem;
 }
 
-.time-select-improved:hover,
-.hours-select-improved:hover {
-  border-color: #94a3b8;
-}
-
-.time-select-improved:focus,
-.hours-select-improved:focus {
+.input-simple:focus {
   border-color: #0ea5e9;
   outline: none;
   box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1);
 }
 
-.time-select-improved:disabled,
-.hours-select-improved:disabled {
+.input-simple:disabled {
   background-color: #f1f5f9;
   cursor: not-allowed;
   opacity: 0.6;
+}
+
+/* Time input - 15 minute steps */
+input[type="time"].input-simple::-webkit-datetime-edit-fields-wrapper {
+  padding: 0;
+}
+
+input[type="time"].input-simple::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  padding: 0.25rem;
+}
+
+/* Mobile Responsive */
+@media (max-width: 768px) {
+  .report-fields-simple {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Mobile Responsive */
