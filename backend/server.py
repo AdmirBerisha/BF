@@ -752,6 +752,22 @@ Email Body:
             # Save to MongoDB
             await db.orders.insert_one(doc)
             
+            # Add default "Klein- und Reinigungsmaterial" to the order
+            default_material = OrderMaterial(
+                article_number="BF99999",
+                material="Klein- und Reinigungsmaterial",
+                quantity=1,
+                unit="Stück",
+                price=20.00
+            )
+            material_dict = default_material.model_dump()
+            material_dict['created_at'] = material_dict['created_at'].isoformat()
+            await db.materials.insert_one({
+                **material_dict,
+                'order_id': order_obj.id,
+                'tenant_id': current_user.tenant_id
+            })
+            
             return order_obj
             
         finally:
