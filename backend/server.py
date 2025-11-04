@@ -803,8 +803,11 @@ async def create_manual_order(order_create: OrderCreate, current_user: User = De
                 customer_id = existing_customer['id']
                 logging.info(f"Found existing customer: {order_create.client}")
             else:
-                # Create new customer
-                new_customer = Customer(name=order_create.client)
+                # Create new customer with tenant_id
+                new_customer = Customer(
+                    name=order_create.client,
+                    tenant_id=current_user.tenant_id
+                )
                 customer_dict = new_customer.model_dump()
                 customer_dict['created_at'] = customer_dict['created_at'].isoformat()
                 customer_dict['updated_at'] = customer_dict['updated_at'].isoformat()
