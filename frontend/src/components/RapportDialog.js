@@ -445,7 +445,11 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
                 </Button>
               </div>
               
-              {reports.map((report, index) => (
+              {reports.map((report, index) => {
+                const dateParts = parseDateString(report.date);
+                const timeParts = parseTimeString(report.time);
+                
+                return (
                 <div key={report.id} className="report-entry">
                   <div className="report-header">
                     <span>Ausführung {index + 1}</span>
@@ -454,44 +458,102 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
                     </Button>
                   </div>
                   <div className="report-fields-improved">
-                    <div className="field-group">
+                    {/* Datum - 3 separate Dropdowns */}
+                    <div className="field-group full-width">
                       <Label>Datum <span className="required-star">*</span></Label>
-                      <Input
-                        type="date"
-                        value={report.date || ''}
-                        onChange={(e) => updateReport(index, 'date', e.target.value)}
-                        required
-                        className="mobile-friendly-input"
-                      />
+                      <div className="date-select-group">
+                        <select
+                          value={dateParts.day}
+                          onChange={(e) => {
+                            const newDate = combineDateParts(e.target.value, dateParts.month, dateParts.year);
+                            updateReport(index, 'date', newDate);
+                          }}
+                          className="date-part-select"
+                        >
+                          <option value="">Tag</option>
+                          {days.map(day => (
+                            <option key={day} value={day}>{day}</option>
+                          ))}
+                        </select>
+                        <select
+                          value={dateParts.month}
+                          onChange={(e) => {
+                            const newDate = combineDateParts(dateParts.day, e.target.value, dateParts.year);
+                            updateReport(index, 'date', newDate);
+                          }}
+                          className="date-part-select month-select"
+                        >
+                          <option value="">Monat</option>
+                          {months.map(month => (
+                            <option key={month.value} value={month.value}>{month.label}</option>
+                          ))}
+                        </select>
+                        <select
+                          value={dateParts.year}
+                          onChange={(e) => {
+                            const newDate = combineDateParts(dateParts.day, dateParts.month, e.target.value);
+                            updateReport(index, 'date', newDate);
+                          }}
+                          className="date-part-select"
+                        >
+                          <option value="">Jahr</option>
+                          {years.map(year => (
+                            <option key={year} value={year}>{year}</option>
+                          ))}
+                        </select>
+                      </div>
                     </div>
+
+                    {/* Uhrzeit - 2 separate Dropdowns */}
                     <div className="field-group">
                       <Label>Uhrzeit <span className="required-star">*</span></Label>
-                      <select
-                        value={report.time || ''}
-                        onChange={(e) => updateReport(index, 'time', e.target.value)}
-                        required
-                        className="time-select-improved"
-                      >
-                        <option value="">Wählen...</option>
-                        {timeOptions.map(time => (
-                          <option key={time} value={time}>{time}</option>
-                        ))}
-                      </select>
+                      <div className="time-select-group">
+                        <select
+                          value={timeParts.hours}
+                          onChange={(e) => {
+                            const newTime = combineTimeParts(e.target.value, timeParts.minutes);
+                            updateReport(index, 'time', newTime);
+                          }}
+                          className="time-part-select"
+                        >
+                          <option value="">Std</option>
+                          {hours.map(hour => (
+                            <option key={hour} value={hour}>{hour.toString().padStart(2, '0')}</option>
+                          ))}
+                        </select>
+                        <span className="time-separator">:</span>
+                        <select
+                          value={timeParts.minutes}
+                          onChange={(e) => {
+                            const newTime = combineTimeParts(timeParts.hours, e.target.value);
+                            updateReport(index, 'time', newTime);
+                          }}
+                          className="time-part-select"
+                        >
+                          <option value="">Min</option>
+                          {minutes.map(minute => (
+                            <option key={minute} value={minute}>{minute.toString().padStart(2, '0')}</option>
+                          ))}
+                        </select>
+                      </div>
                     </div>
+
+                    {/* Stundenaufwand - Einfaches Number Input */}
                     <div className="field-group">
-                      <Label>Stundenaufwand (Std.)</Label>
-                      <select
+                      <Label>Stundenaufwand</Label>
+                      <Input
+                        type="number"
+                        step="0.25"
+                        min="0"
+                        max="24"
+                        placeholder="z.B. 2.5"
                         value={report.hours_spent || ''}
                         onChange={(e) => updateReport(index, 'hours_spent', e.target.value)}
                         disabled={!report.date || !report.time}
-                        className="hours-select-improved"
-                      >
-                        <option value="">Wählen...</option>
-                        {Array.from({length: 40}, (_, i) => (i + 1) * 0.25).map(hours => (
-                          <option key={hours} value={hours}>{hours}</option>
-                        ))}
-                      </select>
+                        className="hours-input-simple"
+                      />
                     </div>
+
                     <div className="field-group full-width">
                       <Label>Ausgeführte Arbeiten</Label>
                       <Textarea
