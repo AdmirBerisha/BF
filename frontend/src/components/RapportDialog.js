@@ -678,11 +678,6 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
                       </div>
                     );
                   })}
-                  
-                  <div className="material-grand-total">
-                    <span className="total-label">Gesamtbetrag aller Materialien:</span>
-                    <span className="total-value">CHF {calculateTotalCost()}</span>
-                  </div>
                 </>
               )}
               
