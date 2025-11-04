@@ -1718,7 +1718,7 @@ async def extract_materials_from_file(
 
 Für jedes Material, extrahiere:
 - Material-Name oder Artikelbezeichnung
-- Artikelnummer im Format "XX - XXXXXX" (Lieferanten-ID - Artikel-ID, falls vorhanden)
+- Artikelnummer: Extrahiere die VOLLSTÄNDIGE Artikelnummer genau wie sie im Dokument steht (z.B. "02 - 325692" oder "15-123456" oder "ART123"). Falls keine Artikelnummer vorhanden ist, setze null.
 - Menge (nur Zahlen)
 - Einheit (z.B. Stück, kg, m, Liter, etc.)
 - Preis pro Artikel in CHF (nur wenn vorhanden, sonst null)
@@ -1740,11 +1740,11 @@ Gib die Daten als JSON zurück:
 
 WICHTIG: 
 - Gib NUR das JSON zurück, keine zusätzlichen Erklärungen
+- Artikelnummer: Übernimm die EXAKTE Schreibweise aus dem Dokument, einschließlich Bindestriche, Leerzeichen und alle Zeichen
 - Wenn keine Artikelnummer vorhanden ist, setze "article_number": null
 - Wenn kein Preis angegeben ist, setze "price": null
 - Menge als Dezimalzahl (z.B. 2.5)
-- Preise mit genau 2 Dezimalstellen
-- Artikelnummer: vollständiges Format "XX - XXXXXX" beibehalten, wenn vorhanden"""
+- Preise mit genau 2 Dezimalstellen"""
 
         # Call LLM - different approach for text vs. image
         logging.info(f"Calling LLM with media_type: {media_type}")
