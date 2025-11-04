@@ -91,6 +91,7 @@ class OrderReport(BaseModel):
     time: Optional[str] = None  # Time of work
     work_performed: Optional[str] = None  # Description of work
     hours_spent: Optional[float] = None  # Hours worked
+    hourly_rate: Optional[float] = 115.00  # Hourly rate in CHF (default 115.00)
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class OrderMaterial(BaseModel):
