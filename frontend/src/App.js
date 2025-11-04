@@ -170,9 +170,9 @@ function App() {
       
       localStorage.setItem('token', response.data.access_token);
       setIsAuthenticated(true);
-      setCurrentUser(username);
       toast.success('Erfolgreich angemeldet!');
       fetchOrders();
+      fetchCurrentUser(); // Fetch user data after login
     } catch (error) {
       console.error('Auth error:', error);
       toast.error(error.response?.data?.detail || 'Anmeldung fehlgeschlagen');
