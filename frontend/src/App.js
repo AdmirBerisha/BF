@@ -1459,14 +1459,17 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                                         </div>
                                       ))}
                                       
-                                      {/* Reports Total - Only for erledigt, verrechnet, archiv */}
-                                      {(order.status === 'erledigt' || order.status === 'verrechnet' || order.status === 'archiv') && (() => {
+                                      {/* Reports Total */}
+                                      {(() => {
                                         const totalHours = order.reports.reduce((sum, r) => sum + (parseFloat(r.hours_spent) || 0), 0);
                                         const totalCost = order.reports.reduce((sum, r) => {
                                           const hours = parseFloat(r.hours_spent) || 0;
                                           const rate = parseFloat(r.hourly_rate) || 115.00;
                                           return sum + (hours * rate);
                                         }, 0);
+                                        
+                                        const isActiveStatus = order.status === 'offen' || order.status === 'terminiert' || order.status === 'in_bearbeitung';
+                                        const isBillingStatus = order.status === 'erledigt' || order.status === 'verrechnet' || order.status === 'archiv';
                                         
                                         if (totalHours > 0) {
                                           return (
@@ -1475,10 +1478,12 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                                                 <span className="billing-label">Gesamter Stundenaufwand:</span>
                                                 <span className="billing-value">{totalHours.toFixed(2)} Std.</span>
                                               </div>
-                                              <div className="billing-total-item grand">
-                                                <span className="billing-label">Gesamtbetrag Ausführungen:</span>
-                                                <span className="billing-value">CHF {totalCost.toFixed(2)}</span>
-                                              </div>
+                                              {isBillingStatus && (
+                                                <div className="billing-total-item grand">
+                                                  <span className="billing-label">Gesamtbetrag Ausführungen:</span>
+                                                  <span className="billing-value">CHF {totalCost.toFixed(2)}</span>
+                                                </div>
+                                              )}
                                             </div>
                                           );
                                         }
