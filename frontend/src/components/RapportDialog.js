@@ -349,6 +349,54 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
     }, 0).toFixed(2);
   };
 
+  // Generate date parts from date string (YYYY-MM-DD)
+  const parseDateString = (dateString) => {
+    if (!dateString) return { day: '', month: '', year: '' };
+    const [year, month, day] = dateString.split('-');
+    return { day, month, year };
+  };
+
+  // Generate time parts from time string (HH:MM)
+  const parseTimeString = (timeString) => {
+    if (!timeString) return { hours: '', minutes: '' };
+    const [hours, minutes] = timeString.split(':');
+    return { hours, minutes };
+  };
+
+  // Combine date parts into YYYY-MM-DD string
+  const combineDateParts = (day, month, year) => {
+    if (!day || !month || !year) return '';
+    return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+  };
+
+  // Combine time parts into HH:MM string
+  const combineTimeParts = (hours, minutes) => {
+    if (!hours && hours !== '0') return '';
+    if (!minutes && minutes !== '0') return '';
+    return `${hours.padStart(2, '0')}:${minutes.padStart(2, '0')}`;
+  };
+
+  // Generate arrays for dropdowns
+  const days = Array.from({length: 31}, (_, i) => i + 1);
+  const months = [
+    { value: '1', label: 'Januar' },
+    { value: '2', label: 'Februar' },
+    { value: '3', label: 'März' },
+    { value: '4', label: 'April' },
+    { value: '5', label: 'Mai' },
+    { value: '6', label: 'Juni' },
+    { value: '7', label: 'Juli' },
+    { value: '8', label: 'August' },
+    { value: '9', label: 'September' },
+    { value: '10', label: 'Oktober' },
+    { value: '11', label: 'November' },
+    { value: '12', label: 'Dezember' }
+  ];
+  const currentYear = new Date().getFullYear();
+  const years = Array.from({length: 5}, (_, i) => currentYear - 2 + i);
+  const hours = Array.from({length: 24}, (_, i) => i);
+  const minutes = [0, 15, 30, 45];
+
   const formatDateTime = (dateString) => {
     if (!dateString) return '';
     const date = new Date(dateString);
@@ -360,20 +408,6 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
       minute: '2-digit'
     });
   };
-
-  // Generate time options in 15-minute intervals
-  const generateTimeOptions = () => {
-    const options = [];
-    for (let hour = 0; hour < 24; hour++) {
-      for (let minute = 0; minute < 60; minute += 15) {
-        const timeString = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
-        options.push(timeString);
-      }
-    }
-    return options;
-  };
-
-  const timeOptions = generateTimeOptions();
 
   if (!order) return null;
 
