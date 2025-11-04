@@ -497,13 +497,12 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
                         rows={3}
                         disabled={!report.date || !report.time}
                         placeholder={!report.date || !report.time ? "Bitte zuerst Datum und Uhrzeit eingeben" : ""}
-                        className="mobile-friendly-textarea"
+                        className="input-simple"
                       />
                     </div>
                   </div>
                 </div>
-              );
-              })}
+              ))}
               
               {reports.length === 0 && (
                 <div className="empty-message">Noch keine Ausführungen erfasst</div>
