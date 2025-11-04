@@ -1877,7 +1877,8 @@ WICHTIG:
                             price=price,
                             unit=material.get('unit'),
                             supplier_id=supplier_id,
-                            supplier_name=supplier_name
+                            supplier_name=supplier_name,
+                            tenant_id=current_user.tenant_id
                         )
                         material_dict = new_material.model_dump()
                         material_dict['created_at'] = material_dict['created_at'].isoformat()
