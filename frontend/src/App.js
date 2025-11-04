@@ -1227,6 +1227,40 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                               )}
                             </div>
                             <div className="detail-item">
+                              <span className="detail-label">Interne Notizen</span>
+                              {editingField?.orderId === order.id && editingField?.field === 'internal_notes' ? (
+                                <div className="field-edit-wrapper">
+                                  <textarea
+                                    value={editingField.value || ''}
+                                    onChange={(e) => setEditingField({...editingField, value: e.target.value})}
+                                    className="field-edit-textarea"
+                                    rows={2}
+                                    style={{ fontSize: '0.875rem', color: '#64748b' }}
+                                  />
+                                  <div className="field-edit-actions">
+                                    <Button size="sm" variant="ghost" onClick={cancelEditingField} className="field-cancel-btn">
+                                      Abbrechen
+                                    </Button>
+                                    <Button size="sm" onClick={saveFieldEdit} className="field-save-btn">
+                                      <CheckCircle size={14} />
+                                      Speichern
+                                    </Button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="detail-value-with-edit">
+                                  <span className="detail-value" style={{ fontSize: '0.875rem', color: '#64748b' }} data-testid="internal-notes">{order.internal_notes || 'N/A'}</span>
+                                  {order.status !== 'verrechnet' && (
+                                    <Edit
+                                      size={14}
+                                      className="field-edit-icon"
+                                      onClick={() => startEditingField(order.id, 'internal_notes', order.internal_notes)}
+                                    />
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                            <div className="detail-item">
                               <span className="detail-label">Kostendach</span>
                               {editingField?.orderId === order.id && editingField?.field === 'total_amount' ? (
                                 <div className="field-edit-wrapper">
