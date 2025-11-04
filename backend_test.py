@@ -16,6 +16,9 @@ class OrderExtractionAPITester:
         self.auth_token = None
         self.test_username = f"testuser_{datetime.now().strftime('%H%M%S')}"
         self.test_password = "TestPass123!"
+        # Admin test credentials for specific testing
+        self.admin_username = "admin_test"
+        self.admin_password = "Admin@123"
 
     def log_test(self, name, success, details=""):
         """Log test result"""
