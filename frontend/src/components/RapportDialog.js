@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -250,19 +250,16 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
     toast.success(`${materialsToAdd.length} Materialien hinzugefügt`);
   };
 
-  // Auto-save functionality
   const autoSaveData = async () => {
     try {
       const token = localStorage.getItem('token');
       
-      // Get original reports and materials
       const originalReportIds = (order.reports || []).map(r => r.id);
       const originalMaterialIds = (order.materials || []).map(m => m.id);
       
       const currentReportIds = reports.map(r => r.id).filter(id => !id.startsWith('temp-'));
       const currentMaterialIds = materials.map(m => m.id).filter(id => !id.startsWith('temp-'));
       
-      // Delete removed reports
       const deletedReportIds = originalReportIds.filter(id => !currentReportIds.includes(id));
       for (const reportId of deletedReportIds) {
         await axios.delete(`${API}/orders/${order.id}/reports/${reportId}`, {
@@ -270,7 +267,6 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
         });
       }
       
-      // Delete removed materials
       const deletedMaterialIds = originalMaterialIds.filter(id => !currentMaterialIds.includes(id));
       for (const materialId of deletedMaterialIds) {
         await axios.delete(`${API}/orders/${order.id}/materials/${materialId}`, {
@@ -278,7 +274,6 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
         });
       }
       
-      // Save all reports
       for (const report of reports) {
         const reportData = {
           ...report,
@@ -296,7 +291,6 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
         }
       }
       
-      // Save all materials
       for (const material of materials) {
         const materialData = {
           ...material,
@@ -342,13 +336,11 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
   };
 
   const handleClose = async () => {
-    // Auto-save before closing
     await autoSaveData();
     onUpdate();
     onOpenChange(false);
   };
 
-  // Calculate total material cost
   const calculateTotalCost = () => {
     return materials.reduce((sum, material) => {
       const quantity = parseFloat(material.quantity) || 0;
@@ -369,20 +361,35 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
     });
   };
 
+  // Generate time options in 15-minute intervals
+  const generateTimeOptions = () => {
+    const options = [];
+    for (let hour = 0; hour < 24; hour++) {
+      for (let minute = 0; minute < 60; minute += 15) {
+        const timeString = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
+        options.push(timeString);
+      }
+    }
+    return options;
+  };
+
+  const timeOptions = generateTimeOptions();
+
   if (!order) return null;
 
   return (
     <>
       <Dialog open={open} onOpenChange={handleClose}>
-        <DialogContent className="rapport-dialog" data-testid="rapport-dialog">
-          <DialogHeader className="sticky-header">
-            <DialogTitle>Rapport bearbeiten - Ref. {order.internal_reference}</DialogTitle>
-            <button className="close-button" onClick={handleClose}>
+        <DialogContent className="rapport-dialog-v2" data-testid="rapport-dialog">
+          {/* Custom Sticky Header */}
+          <div className="rapport-sticky-header">
+            <h2 className="rapport-dialog-title">Rapport bearbeiten - Ref. {order.internal_reference}</h2>
+            <button className="rapport-close-btn" onClick={handleClose} type="button">
               <X size={20} />
             </button>
-          </DialogHeader>
+          </div>
           
-          <div className="rapport-content" ref={contentRef}>
+          <div className="rapport-scrollable-content" ref={contentRef}>
             {/* Order Context */}
             <div className="order-context">
               <h3>Auftragskontext</h3>
@@ -400,19 +407,19 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
               <div className="section-header">
                 <h3>Ausführungen</h3>
                 <Button size="sm" onClick={addReport} data-testid="add-report-button">
-                  <Plus size={16} /> Termin hinzufügen
+                  <Plus size={16} /> Ausführung hinzufügen
                 </Button>
               </div>
               
               {reports.map((report, index) => (
                 <div key={report.id} className="report-entry">
                   <div className="report-header">
-                    <span>Termin {index + 1}</span>
+                    <span>Ausführung {index + 1}</span>
                     <Button variant="ghost" size="sm" onClick={() => removeReport(index)}>
                       <Trash2 size={14} />
                     </Button>
                   </div>
-                  <div className="report-fields">
+                  <div className="report-fields-improved">
                     <div className="field-group">
                       <Label>Datum <span className="required-star">*</span></Label>
                       <Input
@@ -420,16 +427,36 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
                         value={report.date || ''}
                         onChange={(e) => updateReport(index, 'date', e.target.value)}
                         required
+                        className="mobile-friendly-input"
                       />
                     </div>
                     <div className="field-group">
                       <Label>Uhrzeit <span className="required-star">*</span></Label>
-                      <Input
-                        type="time"
+                      <select
                         value={report.time || ''}
                         onChange={(e) => updateReport(index, 'time', e.target.value)}
                         required
-                      />
+                        className="time-select-improved"
+                      >
+                        <option value="">Wählen...</option>
+                        {timeOptions.map(time => (
+                          <option key={time} value={time}>{time}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="field-group">
+                      <Label>Stundenaufwand (Std.)</Label>
+                      <select
+                        value={report.hours_spent || ''}
+                        onChange={(e) => updateReport(index, 'hours_spent', e.target.value)}
+                        disabled={!report.date || !report.time}
+                        className="hours-select-improved"
+                      >
+                        <option value="">Wählen...</option>
+                        {Array.from({length: 40}, (_, i) => (i + 1) * 0.25).map(hours => (
+                          <option key={hours} value={hours}>{hours}</option>
+                        ))}
+                      </select>
                     </div>
                     <div className="field-group full-width">
                       <Label>Ausgeführte Arbeiten</Label>
@@ -439,17 +466,7 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
                         rows={3}
                         disabled={!report.date || !report.time}
                         placeholder={!report.date || !report.time ? "Bitte zuerst Datum und Uhrzeit eingeben" : ""}
-                      />
-                    </div>
-                    <div className="field-group">
-                      <Label>Stundenaufwand</Label>
-                      <Input
-                        type="number"
-                        step="0.5"
-                        value={report.hours_spent || ''}
-                        onChange={(e) => updateReport(index, 'hours_spent', e.target.value)}
-                        placeholder="z.B. 2.5"
-                        disabled={!report.date || !report.time}
+                        className="mobile-friendly-textarea"
                       />
                     </div>
                   </div>
@@ -457,7 +474,7 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
               ))}
               
               {reports.length === 0 && (
-                <div className="empty-message">Noch keine Termine erfasst</div>
+                <div className="empty-message">Noch keine Ausführungen erfasst</div>
               )}
             </div>
 
@@ -470,7 +487,6 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
                 </Button>
               </div>
               
-              {/* Hidden File Input */}
               <input
                 type="file"
                 id="material-file-input"
@@ -480,7 +496,6 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
                 disabled={extracting}
               />
               
-              {/* Drag & Drop Zone */}
               <div
                 className={`material-dropzone ${dragActive ? 'drag-active' : ''} ${extracting ? 'extracting' : ''}`}
                 onDragEnter={handleDrag}
@@ -497,7 +512,6 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
                 <p className="dropzone-formats">PDF, Excel, EML, MSG, HTML oder Bild</p>
               </div>
               
-              {/* Material List */}
               {materials.length > 0 && (
                 <>
                   <div className="material-header">
@@ -584,7 +598,6 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
                     );
                   })}
                   
-                  {/* Grand Total */}
                   <div className="material-grand-total">
                     <span className="total-label">Gesamtbetrag aller Materialien:</span>
                     <span className="total-value">CHF {calculateTotalCost()}</span>
@@ -597,14 +610,13 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
               )}
             </div>
 
-            {/* Internal Notes Section - Chat Style */}
+            {/* Internal Notes Section */}
             <div className="rapport-section">
               <div className="section-header">
                 <h3 className="section-title">📝 Interne Notizen</h3>
                 <p className="section-subtitle">Zwischeninformationen für interne Zwecke (nicht für Kunden sichtbar)</p>
               </div>
               
-              {/* Comments Log */}
               <div className="comments-log">
                 {comments.length === 0 ? (
                   <div className="empty-message">Noch keine Notizen vorhanden</div>
@@ -621,7 +633,6 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
                 )}
               </div>
               
-              {/* New Comment Input */}
               <div className="new-comment-input">
                 <Textarea
                   placeholder="Neue Notiz eingeben..."
@@ -651,14 +662,17 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
         </DialogContent>
       </Dialog>
 
-      {/* Review Dialog for Extracted Materials */}
+      {/* Review Dialog */}
       <Dialog open={showReviewDialog} onOpenChange={setShowReviewDialog}>
-        <DialogContent className="rapport-dialog">
-          <DialogHeader>
-            <DialogTitle>Extrahierte Materialien überprüfen</DialogTitle>
-          </DialogHeader>
+        <DialogContent className="rapport-dialog-v2">
+          <div className="rapport-sticky-header">
+            <h2 className="rapport-dialog-title">Extrahierte Materialien überprüfen</h2>
+            <button className="rapport-close-btn" onClick={() => setShowReviewDialog(false)} type="button">
+              <X size={20} />
+            </button>
+          </div>
           
-          <div className="rapport-content">
+          <div className="rapport-scrollable-content">
             <p style={{ marginBottom: '1rem', color: '#64748b' }}>
               Bitte überprüfen und korrigieren Sie die extrahierten Daten vor dem Hinzufügen.
             </p>
