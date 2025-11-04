@@ -1656,6 +1656,31 @@ async def extract_materials_from_file(
                 import base64
                 base64_content = base64.b64encode(file_content).decode('utf-8')
                 media_type = 'text/plain'
+        
+        elif file.filename.lower().endswith(('.xlsx', '.xls')):
+            logging.info("Processing Excel file")
+            try:
+                import pandas as pd
+                import io
+                
+                # Read Excel file
+                if file.filename.lower().endswith('.xlsx'):
+                    df = pd.read_excel(io.BytesIO(file_content), engine='openpyxl')
+                else:
+                    df = pd.read_excel(io.BytesIO(file_content), engine='xlrd')
+                
+                # Convert DataFrame to text
+                text = df.to_string(index=False)
+                
+                import base64
+                base64_content = base64.b64encode(text.encode('utf-8')).decode('utf-8')
+                media_type = 'text/plain'
+                logging.info(f"Extracted {len(text)} characters from Excel with {len(df)} rows")
+            except Exception as e:
+                logging.error(f"Error parsing Excel file: {e}")
+                import base64
+                base64_content = base64.b64encode(file_content).decode('utf-8')
+                media_type = 'text/plain'
         else:
             logging.info(f"Processing regular file: {file.filename}")
             # Regular image/PDF file
