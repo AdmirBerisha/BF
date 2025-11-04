@@ -336,6 +336,7 @@ Liegenschaft: ${order.property_name || 'N/A'}
 Ort: ${order.location || 'N/A'}
 Objekt: ${order.object_info || 'N/A'}
 Kontakt: ${order.contact_person || 'N/A'}
+Interne Notizen: ${order.internal_notes || 'N/A'}
 Auftragsbeschreibung: ${order.job_description || 'N/A'}
 Rechnungsadresse: ${order.billing_address || 'N/A'}
 Kostendach: ${order.total_amount || 'N/A'}
