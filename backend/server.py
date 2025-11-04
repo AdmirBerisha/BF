@@ -1125,9 +1125,7 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
         reports = order.get('reports', [])
         materials_list = order.get('materials', [])
         order_status = order.get('status', 'offen')
-        
-        # Determine if totals should be shown (only for erledigt, verrechnet, archiv)
-        show_totals = order_status in ['erledigt', 'verrechnet', 'archiv']
+        internal_notes = order.get('internal_notes', '')
         
         # REPORTS TABLE - Integrated with Stundenaufwand and Stundenansatz
         if reports:
