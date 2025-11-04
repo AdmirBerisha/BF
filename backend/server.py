@@ -1177,7 +1177,6 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
         reports = order.get('reports', [])
         materials_list = order.get('materials', [])
         order_status = order.get('status', 'offen')
-        internal_notes = order.get('internal_notes', '')
         
         # Determine totals visibility based on status
         is_active_status = order_status in ['offen', 'terminiert', 'in_bearbeitung']
