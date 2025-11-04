@@ -127,6 +127,9 @@ backend:
       - working: true
         agent: "testing"
         comment: "✅ PDF generation tested successfully. Fixed bug with None work_performed values causing 'NoneType' object is not subscriptable error. Both scenarios tested: PDF with rapport data (includes actual reports/materials) and PDF without rapport data (shows empty template). Generated PDFs are valid with correct content-type and proper formatting."
+      - working: true
+        agent: "testing"
+        comment: "✅ PDF GENERATION FIX VERIFIED: Comprehensive testing completed for internal_notes variable scope fix. Tested 5 scenarios: (1) PDF with internal_notes, (2) PDF without internal_notes (empty), (3) PDF without internal_notes (existing/null), (4) PDF with long internal_notes, (5) PDF with special characters. All tests passed with 200 status codes and valid PDF content. Admin authentication (admin_test/Admin@123) working correctly. No 500 errors or 'Fehler beim Anzeigen des PDFs' messages detected. Fix successfully resolves the variable scope error where internal_notes was used before being defined."
 
   - task: "Status update endpoint"
     implemented: true
