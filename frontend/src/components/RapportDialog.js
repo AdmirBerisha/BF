@@ -557,28 +557,6 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
               {reports.length === 0 && (
                 <div className="empty-message">Noch keine Ausführungen erfasst</div>
               )}
-              
-              {/* Total Hours and Cost Summary */}
-              {reports.length > 0 && (
-                <div className="reports-summary">
-                  <div className="summary-item">
-                    <span className="summary-label">Gesamter Stundenaufwand:</span>
-                    <span className="summary-value">
-                      {reports.reduce((sum, r) => sum + (parseFloat(r.hours_spent) || 0), 0).toFixed(2)} Std.
-                    </span>
-                  </div>
-                  <div className="summary-item total">
-                    <span className="summary-label">Gesamtbetrag Ausführungen:</span>
-                    <span className="summary-value">
-                      CHF {reports.reduce((sum, r) => {
-                        const hours = parseFloat(r.hours_spent) || 0;
-                        const rate = parseFloat(r.hourly_rate) || 0;
-                        return sum + (hours * rate);
-                      }, 0).toFixed(2)}
-                    </span>
-                  </div>
-                </div>
-              )}
             </div>
 
             {/* Materials Section */}
