@@ -354,8 +354,15 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
       const token = localStorage.getItem('token');
       const response = await axios.get(`${API}/orders/${order.id}/pdf`, {
         headers: { Authorization: `Bearer ${token}` },
-        responseType: 'blob'
+        responseType: 'blob',
+        validateStatus: (status) => status < 500  // Don't throw on 4xx errors
       });
+      
+      // Check if response is actually a PDF
+      if (response.data.type !== 'application/pdf' && response.status !== 200) {
+        toast.error('Fehler beim Erstellen des PDFs');
+        return;
+      }
       
       // Create download link
       const url = window.URL.createObjectURL(new Blob([response.data]));
@@ -372,8 +379,9 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
       console.error('Error downloading PDF:', error);
       if (error.response?.status === 401) {
         handleLogout();
+      } else {
+        toast.error('Fehler beim Erstellen des PDFs');
       }
-      toast.error('Fehler beim Erstellen des PDFs');
     }
   };
 
