@@ -1133,7 +1133,7 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
             [Paragraph('Bemerkungen:', label_style), Paragraph(str(order.get('remarks', 'N/A') or 'N/A'), cell_style)],
         ]
         
-        job_table = Table(job_desc_data, colWidths=[35*mm, 155*mm])  # Wider second column (was 145mm)
+        job_table = Table(job_desc_data, colWidths=[35*mm, 145*mm])  # Back to 145mm
         job_table.setStyle(TableStyle([
             ('FONTSIZE', (0, 0), (-1, -1), 9),
             ('TEXTCOLOR', (0, 0), (0, -1), colors.HexColor('#475569')),
