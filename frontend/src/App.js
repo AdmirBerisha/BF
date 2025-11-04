@@ -420,8 +420,14 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
       const token = localStorage.getItem('token');
       const response = await axios.get(`${API}/orders/${order.id}/pdf`, {
         headers: { Authorization: `Bearer ${token}` },
-        responseType: 'blob'
+        responseType: 'blob',
+        validateStatus: (status) => status < 500
       });
+      
+      if (response.data.type !== 'application/pdf' && response.status !== 200) {
+        toast.error('Fehler beim Drucken');
+        return;
+      }
       
       // Open PDF in new window for printing
       const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
@@ -439,8 +445,9 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
       console.error('Error printing PDF:', error);
       if (error.response?.status === 401) {
         handleLogout();
+      } else {
+        toast.error('Fehler beim Drucken');
       }
-      toast.error('Fehler beim Drucken');
     }
   };
 
@@ -449,8 +456,14 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
       const token = localStorage.getItem('token');
       const response = await axios.get(`${API}/orders/${order.id}/combined-pdf`, {
         headers: { Authorization: `Bearer ${token}` },
-        responseType: 'blob'
+        responseType: 'blob',
+        validateStatus: (status) => status < 500
       });
+      
+      if (response.data.type !== 'application/pdf' && response.status !== 200) {
+        toast.error('Fehler beim Öffnen der Quelldatei');
+        return;
+      }
       
       // Open combined PDF in new tab
       const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
@@ -461,8 +474,9 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
       console.error('Error viewing combined PDF:', error);
       if (error.response?.status === 401) {
         handleLogout();
+      } else {
+        toast.error('Fehler beim Öffnen der Quelldatei');
       }
-      toast.error('Fehler beim Öffnen der Quelldatei');
     }
   };
 
