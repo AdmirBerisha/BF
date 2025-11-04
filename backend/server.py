@@ -1004,8 +1004,11 @@ async def update_order_field(
                 {"_id": 0}
             )
             if not existing_customer:
-                # Create new customer
-                new_customer = Customer(name=field_value)
+                # Create new customer with tenant_id
+                new_customer = Customer(
+                    name=field_value,
+                    tenant_id=current_user.tenant_id
+                )
                 customer_dict = new_customer.model_dump()
                 customer_dict['created_at'] = customer_dict['created_at'].isoformat()
                 customer_dict['updated_at'] = customer_dict['updated_at'].isoformat()
