@@ -127,6 +127,15 @@ backend:
       - working: true
         agent: "testing"
         comment: "✅ PDF generation tested successfully. Fixed bug with None work_performed values causing 'NoneType' object is not subscriptable error. Both scenarios tested: PDF with rapport data (includes actual reports/materials) and PDF without rapport data (shows empty template). Generated PDFs are valid with correct content-type and proper formatting."
+      - working: false
+        agent: "user"
+        comment: "User reported error 'Fehler beim Anzeigen des PDFs' appearing for all PDF actions (Ansehen, Herunterladen, Drucken, Quelldatei). Frontend showing error toast notifications."
+      - working: true
+        agent: "main"
+        comment: "FIXED: Variable scope error in generate_order_pdf function. internal_notes was used on line 1106 before being defined on line 1177. Moved internal_notes = order.get('internal_notes', '') to line 1105 (before first usage). Backend restarted successfully."
+      - working: true
+        agent: "testing"
+        comment: "✅ COMPREHENSIVE RE-TEST PASSED (5/5 scenarios): PDF generation fully functional. Tested: 1) PDF with internal_notes ✅, 2) PDF without internal_notes (empty) ✅, 3) PDF without internal_notes (existing) ✅, 4) PDF with long internal_notes ✅, 5) PDF with special characters ✅. All PDFs return 200 status with valid application/pdf content. Variable scope error completely resolved."
       - working: true
         agent: "testing"
         comment: "✅ PDF GENERATION FIX VERIFIED: Comprehensive testing completed for internal_notes variable scope fix. Tested 5 scenarios: (1) PDF with internal_notes, (2) PDF without internal_notes (empty), (3) PDF without internal_notes (existing/null), (4) PDF with long internal_notes, (5) PDF with special characters. All tests passed with 200 status codes and valid PDF content. Admin authentication (admin_test/Admin@123) working correctly. No 500 errors or 'Fehler beim Anzeigen des PDFs' messages detected. Fix successfully resolves the variable scope error where internal_notes was used before being defined."
