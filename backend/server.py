@@ -1338,8 +1338,8 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
         
         content.append(material_table)
         
-        # Add material grand total ALWAYS (not status-dependent)
-        if material_grand_total > 0:
+        # Add material grand total only for non-active status
+        if show_material_totals and material_grand_total > 0:
             content.append(Spacer(1, 2*mm))
             
             # Material total table
