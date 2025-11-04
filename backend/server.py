@@ -1128,10 +1128,6 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
                 
                 # Format date from YYYY-MM-DD to DD.MM.YYYY
                 try:
-                    date_obj = datetime.strptime(date_str, '%Y-%m-
-                
-                # Format date from YYYY-MM-DD to DD.MM.YYYY
-                try:
                     date_obj = datetime.strptime(date_str, '%Y-%m-%d')
                     formatted_date = date_obj.strftime('%d.%m.%Y')
                 except:
