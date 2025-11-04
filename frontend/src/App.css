@@ -1124,6 +1124,18 @@ body {
   gap: 0.5rem;
 }
 
+/* Inline billing totals - appears directly after reports or materials */
+.billing-totals-inline {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+  border: 2px solid #0ea5e9;
+  border-radius: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
 .billing-total-item {
   display: flex;
   justify-content: space-between;
