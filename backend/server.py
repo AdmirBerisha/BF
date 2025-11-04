@@ -1101,6 +1101,9 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
         content.append(Paragraph("Auftragsdetails", title_style))
         content.append(Spacer(1, 3*mm))
         
+        # Get internal notes early for use in order info table
+        internal_notes = order.get('internal_notes', '')
+        
         # Order information table - more compact with word wrap
         # Add internal notes field (simple text style)
         notes_text = str(internal_notes) if internal_notes else ''
