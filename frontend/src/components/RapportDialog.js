@@ -28,7 +28,12 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
 
   useEffect(() => {
     if (order) {
-      setReports(order.reports || []);
+      // Convert hours_spent to time format for display
+      const reportsWithTime = (order.reports || []).map(report => ({
+        ...report,
+        hours_spent_time: decimalToTime(report.hours_spent)
+      }));
+      setReports(reportsWithTime);
       setMaterials(order.materials || []);
       fetchComments();
     }
