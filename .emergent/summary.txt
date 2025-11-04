@@ -1,89 +1,96 @@
 <analysis>
-The AI engineer significantly evolved the Craftman application from a basic extraction system into a multi-functional SaaS platform. Initially, the focus was on a comprehensive status and rapport system, including advanced material management (price, article number, LLM extraction from various files, review dialog) and improved PDF generation. Key branding and UI updates were also delivered. The trajectory then details an extensive refactoring effort to introduce multi-tenancy (separate companies/tenants), a robust role-based access control (RBAC) system (Handwerker, Büro, Admin, Owner), and an internal comment log feature within the rapport dialog. Frontend UI was restructured with a sidebar, manual order creation, and inline field editing, with careful attention to date formatting and status-based field protection. The conversation concludes with a login issue for the  user, immediately after completing the initial multi-tenancy setup.
+The AI engineer successfully transformed the Craftman application, moving from a basic data extraction tool to a multi-tenant SaaS platform with robust RBAC. The initial focus involved troubleshooting a critical  login failure, which was traced to a database name mismatch between the application server and the  script. After resolving this, the development shifted to addressing extensive user feedback on the  UI/UX, material upload functionality, and comprehensive PDF report generation.
+
+Key challenges included:
+1.  **Login Fix:** Identifying and correcting the  discrepancy between  and .
+2.  **Frontend Rendering:** Fixing a React error caused by attempting to render a full user object directly, instead of a specific property like .
+3.  **Material Upload:** Resolving  validation errors during supplier and material pool item creation, and later, ensuring default materials were correctly added to the order's material array.
+4.  **UI/UX Refinements:** Iteratively improving date, time, and hours input fields in  to meet user-specific requirements (e.g., 15-minute intervals, simpler inputs,  field).
+5.  **Conditional Totals Display:** Implementing complex logic to display total hours and material costs in the main order view based on specific order statuses (erledigt, verrechnet, archiv) and ensuring the design was refined.
+6.  **PDF Generation:** Undertaking a significant refactoring of the PDF generation logic in  to meet detailed layout, content inclusion (internal notes, calculated totals), and formatting () requirements, including persistent default materials and correct sorting.
+7.  **Persistent Frontend Errors:** Diagnosing recurring  errors that were ultimately traced to an external monitoring script () interfering with  responses. The final action involved disabling this external script.
 </analysis>
 
 <product_requirements>
-The Craftman application assists craftsmen in managing job orders by extracting information from documents into a structured format for invoicing. Starting from basic LLM-based extraction and UI, it evolved to include user authentication, comprehensive status management (Offen, Terminiert, In Bearbeitung, Erledigt, Verrechnet, Archiv), and a mobile-optimized rapport system with fields for dates, work, hours, and materials. Recent requirements introduced material price and article number, LLM-based material extraction from diverse file types (PDF, image, MSG, EML, HTML), and a review dialog for extracted data. PDF generation was enhanced to include new material details and an overall material total. The application also underwent rebranding. Most recently, the user requested a full SaaS architecture with multi-tenancy (isolated company data), role-based access control (Handwerker, Büro, Admin, Owner), and an internal comment log for orders, explicitly outlining user roles and an Owner role for platform management.
+The Craftman application aims to streamline job order management for craftsmen by extracting invoice information from documents. It began with LLM-based extraction and a basic UI, evolving to include user authentication, a detailed status system (Offen, Terminiert, In Bearbeitung, Erledigt, Verrechnet, Archiv), and a mobile-optimized rapport system for tracking dates, work, hours, and materials. Recent enhancements focused on material management, including price and article number tracking, LLM extraction from diverse file types (PDF, image, MSG, EML, HTML), and a review dialog. PDF generation was updated for new material details and branding. The core requirement became a multi-tenant SaaS architecture with role-based access control (Handwerker, Büro, Admin, Owner) and an internal comment log for orders. Recent updates included refining RapportDialog UI/UX, fixing material upload, precise PDF formatting (single-line items, consolidated tables, internal notes, total calculations based on status), auto-adding default material to new orders, and specific CHF currency formatting.
 </product_requirements>
 
 <key_technical_concepts>
-- **Full-stack**: React frontend, FastAPI backend, MongoDB database.
-- **LLM Integration**: Gemini via  () for data extraction.
-- **Authentication**: JWT-based, now with role and tenant_id.
-- **PDF Generation**:  and .
-- **UI Framework**: Shadcn UI, Tailwind CSS.
-- **Multi-Tenancy**: Data isolation per company ().
-- **Role-Based Access Control (RBAC)**: Defined roles (Handwerker, Büro, Admin, Owner) with specific permissions.
+-   **Full-stack**: React frontend, FastAPI backend, MongoDB database.
+-   **LLM Integration**: Gemini via  for data extraction.
+-   **Authentication**: JWT-based with role and .
+-   **PDF Generation**:  and .
+-   **UI Framework**: Shadcn UI, Tailwind CSS.
+-   **Multi-Tenancy**: Data isolation by .
+-   **Role-Based Access Control (RBAC)**: Roles: Handwerker, Büro, Admin, Owner.
+-   **File Parsing**: , ,  for Excel.
 </key_technical_concepts>
 
 <code_architecture>
 
 
-- ****:
-    - **Summary**: Main FastAPI application. Now handles multi-tenancy, user roles, comments, and tenant management.
-    - **Changes Made**:
-        - Extended Pydantic models (Order, RapportEntry, OrderMaterial) with  and added new models: ,  (extended with , , ), .
-        - Implemented helper functions for role-based authorization (, ).
-        - Updated JWT token generation to include  and .
-        - Modified  to support new user roles and tenant handling.
-        - Added new API endpoints:
-            -  for managing companies (by Owner).
-            -  for user management (by Admin/Owner).
-            -  for internal order notes.
-            -  for manual order creation.
-            -  for updating individual order fields.
-        - All data retrieval and modification API endpoints (orders, materials, suppliers, customers) now filter by .
-        - Enhanced material extraction prompt to include supplier extraction.
-        - Added customer learning logic upon order creation.
-        - Implemented automatic status determination for restored orders.
-        - Added  field to  model.
-        - Fixed several syntax and indentation errors during the refactoring process.
-- ****: Added  for HTML parsing, , , , , .
-- ****:
-    - **Summary**: New script to create the initial platform owner user () and a default test tenant (). Essential for bootstrapping the multi-tenancy system.
-- ****:
-    - **Summary**: New script to migrate existing order data to include a . Used once during the multi-tenancy setup.
-- ****:
-    - **Summary**: Main React component, now significantly refactored for multi-tenancy and RBAC.
-    - **Changes Made**:
-        - Added state for  (Orders, Suppliers, Customers, Products), , , .
-        - Implemented , ,  functions filtered by tenant.
-        - Added  for inline editing of order details.
-        - Restructured UI to include a sidebar for navigation to different sections.
-        - Integrated  and  (placeholders for now).
-        - Modified order display to include editable fields with edit icons, considering  for editability.
-        - Disabled the Rapport bearbeiten button for verrechnet orders.
-        - Removed registration functionality from the login screen.
-        - Updated date formatting to  across all relevant displays.
-        - Enhanced restore order feedback.
-- ****:
-    - **Summary**: Global styles, updated to support new UI elements.
-    - **Changes Made**: Added styles for new navigation, tables, and specifically for the cleaner inline field editing components, as well as the new  field in RapportDialog. Includes styling for disabled states and the Verrechnete Aufträge können nicht bearbeitet werden hint.
-- ****:
-    - **Summary**: React component for managing order rapport and material details.
-    - **Changes Made**:
-        - Added state and functions for material autocomplete (fetching from ).
-        - Integrated autocomplete into the material input fields.
-        - Added a dedicated 📝 Interne Notizen textarea field (for ) with specific styling and functionality to store internal, non-customer-facing notes. This field replaces the previous simple  display with a more robust log-style for user and timestamp (though the chat-log UI is deferred).
+-   ****:
+    -   **Summary**: Core FastAPI application, handling all backend logic. It manages multi-tenancy, RBAC, order processing, material extraction, and PDF generation.
+    -   **Changes Made**:
+        -   Debug logging added/removed for login troubleshooting.
+        -    included in  and  creation/updates.
+        -   Material extraction prompt () made more specific for article numbers.
+        -   Extended file handling in  to support Excel (, ) using , , .
+        -    model updated to include .
+        -   Added  helper function for currency formatting.
+        -   Extensively refactored  for: cleaner  line breaks, date/time with comma, internal notes inclusion, dynamic row generation for reports/materials, fixed material total display logic, and  formatting.
+        -   Modified  and  order creation endpoints to auto-add Klein- und Reinigungsmaterial to the order's  array.
+        -   Implemented material sorting in  to place fixed materials at the bottom.
+-   ****:
+    -   **Summary**: Environment variables for backend configuration.
+    -   **Changes Made**:  changed from  to  to match the database used by .
+-   ****:
+    -   **Summary**: Lists Python dependencies.
+    -   **Changes Made**: Added  and  for Excel file parsing.  was already present.
+-   ****:
+    -   **Summary**: Script to initialize the owner and a default tenant.
+    -   **Changes Made**: Modified to read  from environment variables instead of hardcoding .
+-   ****:
+    -   **Summary**: Main React component, handling authentication, navigation, and order display.
+    -   **Changes Made**:
+        -   Fixed React rendering error by changing  to  and ensuring consistency in  calls.
+        -   Modified order display logic to conditionally show total hours and material costs based on order status (, , ).
+        -   Adjusted  to include .
+        -   Added  display in the expanded order view.
+        -   Refactored error handling for PDF download/view functions to prevent  issues with  responses.
+-   ****:
+    -   **Summary**: Global styles.
+    -   **Changes Made**: Added/modified styles for  components, new navigation elements, and adjusted styles for the conditional billing totals in the order display to make them schlichter und kleiner.
+-   ****:
+    -   **Summary**: React component for managing order rapport and material details. This file was frequently edited and replaced.
+    -   **Changes Made**: Numerous iterative changes:
+        -   Initial redesign in  and  for UI/UX elements, including fixing double close buttons and sticky headers.
+        -   Revised date, time, and hours input fields multiple times to meet user requirements (e.g., single inputs, 15-minute intervals, converting hours to decimal).
+        -   Added  (hourly rate) field with default value.
+        -   Removed material total display from the dialog.
+        -   Fixed a bug where dropdown values sometimes didn't display correctly.
+-   ****:
+    -   **Summary**: Main HTML file for the frontend.
+    -   **Changes Made**: Added  attribute to external monitoring scripts and later, commented out the problematic external  script to resolve  blob errors.
 </code_architecture>
 
 <pending_tasks>
-- Full end-to-end testing of the latest PDF generation and material extraction features.
-- Implement the comprehensive Owner-Dashboard and Tenant-Management UI for multi-tenancy.
-- Refine the internal notes to be a full comment-log (chat-style) with user and timestamp.
-- Implement deferred performance optimizations (debouncing, memoization, lazy loading, MongoDB indexing, etc.).
-- Implement subscription and monetization features for the SaaS platform.
-- Implement granular permissions for user roles.
+-   Full end-to-end testing of the latest PDF generation and material extraction features.
+-   Implement the comprehensive Owner-Dashboard and Tenant-Management UI for multi-tenancy.
+-   Refine the internal notes to be a full comment-log (chat-style) with user and timestamp.
+-   Implement deferred performance optimizations (debouncing, memoization, lazy loading, MongoDB indexing, etc.).
+-   Implement subscription and monetization features for the SaaS platform.
+-   Implement granular permissions for user roles.
 </pending_tasks>
 
 <current_work>
-Immediately before this summary request, the AI engineer completed the initial setup for the multi-tenancy architecture and role-based access control (RBAC). This involved extensive backend changes to introduce  across all core models (Orders, Suppliers, Customers, MaterialPool) and new models for , , and . User roles (Handwerker, Büro, Admin, Owner) were defined, and the JWT system was updated to include role and tenant information. Basic APIs for tenant and user management were added. A crucial  script was created and executed to provision the first  account ( with password ) and a default tenant ().
+Immediately before this summary request, the AI engineer was addressing a persistent frontend error reported by the user. The error, an , was observed when interacting with actions like Quelldatei, Ansehen, Herunterladen, and Drucken which involve fetching  responses.
 
-On the frontend, the UI was minimally adapted to prevent breakage from the backend changes, including disabling the registration option and simplifying the login process. The  was updated to include the  field, though the full chat-log functionality for comments was deferred.
+The AI engineer's investigation, including a previous call to , initially led to adding  attributes to external scripts in . However, the error persisted. Upon closer inspection of the error message, the AI engineer pinpointed the source to an *external monitoring script* () which was interfering with the application's  calls by attempting to access  from  types.
 
-The immediate last interaction was the user reporting a login failure for the  user (Password: ). The AI engineer had just finished the initial multi-tenancy setup and provided the  credentials, but the user attempted to log in with an  account which might not have been correctly provisioned or whose password was incorrect. The system currently supports login for the  and the associated  account (with password ) created by the  script.
+The immediate and final action in the trajectory was to disable this problematic external monitoring script by commenting it out in . This was done to resolve the critical runtime error preventing the user from using core features like PDF downloading.
 </current_work>
 
 <optional_next_step>
-Troubleshoot the login issue for  by checking backend logs and verifying user credentials.
+Verify that the  blob error is resolved after disabling the external script.
 </optional_next_step>

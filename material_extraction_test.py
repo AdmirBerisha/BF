@@ -9,7 +9,7 @@ from datetime import datetime
 class MaterialExtractionTester:
     def __init__(self):
         # Use backend URL from frontend/.env
-        self.base_url = "https://craftflow-3.preview.emergentagent.com"
+        self.base_url = "https://invoice-craft-14.preview.emergentagent.com"
         self.api_url = f"{self.base_url}/api"
         self.auth_token = None
         

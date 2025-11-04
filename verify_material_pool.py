@@ -9,7 +9,7 @@ def verify_material_pool():
     # Admin credentials
     admin_username = "admin_test"
     admin_password = "Admin@123"
-    base_url = "https://craftflow-3.preview.emergentagent.com"
+    base_url = "https://invoice-craft-14.preview.emergentagent.com"
     api_url = f"{base_url}/api"
     
     print("🔍 Verifying Material Pool Items Creation")
