@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Trash2, Save, Upload } from 'lucide-react';
+import { Plus, Trash2, Save, Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
 import axios from 'axios';
 
@@ -20,16 +20,57 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
   const [extracting, setExtracting] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const [materialSuggestions, setMaterialSuggestions] = useState([]);
-  const [showMaterialSuggestions, setShowMaterialSuggestions] = useState(null); // index of material being edited
-  const [internalNotes, setInternalNotes] = useState('');
+  const [showMaterialSuggestions, setShowMaterialSuggestions] = useState(null);
+  const [comments, setComments] = useState([]);
+  const [newCommentText, setNewCommentText] = useState('');
+  const [savingComment, setSavingComment] = useState(false);
+  const contentRef = useRef(null);
 
   useEffect(() => {
     if (order) {
       setReports(order.reports || []);
       setMaterials(order.materials || []);
-      setInternalNotes(order.internal_notes || '');
+      fetchComments();
     }
   }, [order]);
+
+  const fetchComments = async () => {
+    if (!order) return;
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API}/orders/${order.id}/comments`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setComments(response.data);
+    } catch (error) {
+      console.error('Error fetching comments:', error);
+    }
+  };
+
+  const saveComment = async () => {
+    if (!newCommentText.trim()) {
+      toast.error('Bitte geben Sie einen Text ein');
+      return;
+    }
+
+    setSavingComment(true);
+    try {
+      const token = localStorage.getItem('token');
+      await axios.post(
+        `${API}/orders/${order.id}/comments`,
+        { text: newCommentText },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setNewCommentText('');
+      await fetchComments();
+      toast.success('Notiz gespeichert');
+    } catch (error) {
+      console.error('Error saving comment:', error);
+      toast.error('Fehler beim Speichern der Notiz');
+    } finally {
+      setSavingComment(false);
+    }
+  };
 
   const addReport = () => {
     const newReport = {
@@ -74,7 +115,8 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
 
   const removeMaterial = (index) => {
     const updated = materials.filter((_, i) => i !== index);
-
+    setMaterials(updated);
+  };
 
   const searchMaterialPool = async (query, index) => {
     if (!query || query.length < 2) {
@@ -114,19 +156,15 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
     searchMaterialPool(value, index);
   };
 
-    setMaterials(updated);
-  };
-
   const handleMaterialFileUpload = async (file) => {
     if (!file) return;
 
-    // Check file type
     const fileName = file.name.toLowerCase();
-    const validExtensions = ['.pdf', '.eml', '.msg', '.html', '.htm', '.jpg', '.jpeg', '.png', '.heic'];
+    const validExtensions = ['.pdf', '.eml', '.msg', '.html', '.htm', '.jpg', '.jpeg', '.png', '.heic', '.xlsx', '.xls'];
     const isValid = validExtensions.some(ext => fileName.endsWith(ext));
     
     if (!isValid) {
-      toast.error('Ungültiges Dateiformat. Bitte nur PDF, EML, MSG, HTML oder Bilder hochladen.');
+      toast.error('Ungültiges Dateiformat. Bitte PDF, Excel, EML, MSG, HTML oder Bilder hochladen.');
       return;
     }
 
@@ -178,7 +216,7 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
     if (e.target.files && e.target.files[0]) {
       handleMaterialFileUpload(e.target.files[0]);
     }
-    e.target.value = ''; // Reset input
+    e.target.value = '';
   };
 
   const handleDropzoneClick = () => {
@@ -197,10 +235,10 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
   };
 
   const confirmExtractedMaterials = () => {
-    // Add extracted materials to existing materials list
     const materialsToAdd = extractedMaterials.map(mat => ({
       id: `temp-${Date.now()}-${Math.random()}`,
       material: mat.material || '',
+      article_number: mat.article_number || '',
       quantity: mat.quantity || '',
       unit: mat.unit || '',
       price: mat.price || '',
@@ -212,12 +250,12 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
     toast.success(`${materialsToAdd.length} Materialien hinzugefügt`);
   };
 
-  const handleSave = async () => {
-    setLoading(true);
+  // Auto-save functionality
+  const autoSaveData = async () => {
     try {
       const token = localStorage.getItem('token');
       
-      // Get original reports and materials from order to detect deletions
+      // Get original reports and materials
       const originalReportIds = (order.reports || []).map(r => r.id);
       const originalMaterialIds = (order.materials || []).map(m => m.id);
       
@@ -263,6 +301,7 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
         const materialData = {
           ...material,
           quantity: material.quantity ? parseFloat(material.quantity) : null,
+          price: material.price ? parseFloat(material.price) : null,
         };
         
         if (material.id.startsWith('temp-')) {
@@ -276,16 +315,24 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
         }
       }
       
-      // Save internal notes
-      await axios.patch(
-        `${API}/orders/${order.id}/field?field_name=internal_notes&field_value=${encodeURIComponent(internalNotes)}`,
-        {},
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      
-      toast.success('Rapport gespeichert!');
-      onUpdate();
-      onOpenChange(false);
+      return true;
+    } catch (error) {
+      console.error('Error auto-saving:', error);
+      return false;
+    }
+  };
+
+  const handleSave = async () => {
+    setLoading(true);
+    try {
+      const success = await autoSaveData();
+      if (success) {
+        toast.success('Rapport gespeichert!');
+        onUpdate();
+        onOpenChange(false);
+      } else {
+        toast.error('Fehler beim Speichern');
+      }
     } catch (error) {
       console.error('Error saving rapport:', error);
       toast.error('Fehler beim Speichern');
@@ -294,244 +341,315 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
     }
   };
 
+  const handleClose = async () => {
+    // Auto-save before closing
+    await autoSaveData();
+    onUpdate();
+    onOpenChange(false);
+  };
+
+  // Calculate total material cost
+  const calculateTotalCost = () => {
+    return materials.reduce((sum, material) => {
+      const quantity = parseFloat(material.quantity) || 0;
+      const price = parseFloat(material.price) || 0;
+      return sum + (quantity * price);
+    }, 0).toFixed(2);
+  };
+
+  const formatDateTime = (dateString) => {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    return date.toLocaleString('de-CH', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
   if (!order) return null;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="rapport-dialog" data-testid="rapport-dialog">
-        <DialogHeader>
-          <DialogTitle>Rapport bearbeiten - Ref. {order.internal_reference}</DialogTitle>
-        </DialogHeader>
-        
-        <div className="rapport-content">
-          {/* Order Context */}
-          <div className="order-context">
-            <h3>Auftragskontext</h3>
-            <div className="context-grid">
-              <div><strong>Liegenschaft:</strong> {order.property_name || 'N/A'}</div>
-              <div><strong>Objekt:</strong> {order.object_info || 'N/A'}</div>
-              <div><strong>Kontakt:</strong> {order.contact_person || 'N/A'}</div>
-              <div className="full-width"><strong>Beschreibung:</strong> {order.job_description || 'N/A'}</div>
-            </div>
-          </div>
-
-          {/* Reports Section */}
-          <div className="rapport-section">
-            <div className="section-header">
-              <h3>Ausführungen</h3>
-              <Button size="sm" onClick={addReport} data-testid="add-report-button">
-                <Plus size={16} /> Termin hinzufügen
-              </Button>
-            </div>
-            
-            {reports.map((report, index) => (
-              <div key={report.id} className="report-entry">
-                <div className="report-header">
-                  <span>Termin {index + 1}</span>
-                  <Button variant="ghost" size="sm" onClick={() => removeReport(index)}>
-                    <Trash2 size={14} />
-                  </Button>
-                </div>
-                <div className="report-fields">
-                  <div className="field-group">
-                    <Label>Datum <span className="required-star">*</span></Label>
-                    <Input
-                      type="date"
-                      value={report.date || ''}
-                      onChange={(e) => updateReport(index, 'date', e.target.value)}
-                      required
-                    />
-                  </div>
-                  <div className="field-group">
-                    <Label>Uhrzeit <span className="required-star">*</span></Label>
-                    <Input
-                      type="time"
-                      value={report.time || ''}
-                      onChange={(e) => updateReport(index, 'time', e.target.value)}
-                      required
-                    />
-                  </div>
-                  <div className="field-group full-width">
-                    <Label>Ausgeführte Arbeiten</Label>
-                    <Textarea
-                      value={report.work_performed || ''}
-                      onChange={(e) => updateReport(index, 'work_performed', e.target.value)}
-                      rows={3}
-                      disabled={!report.date || !report.time}
-                      placeholder={!report.date || !report.time ? "Bitte zuerst Datum und Uhrzeit eingeben" : ""}
-                    />
-                  </div>
-                  <div className="field-group">
-                    <Label>Stundenaufwand</Label>
-                    <Input
-                      type="number"
-                      step="0.5"
-                      value={report.hours_spent || ''}
-                      onChange={(e) => updateReport(index, 'hours_spent', e.target.value)}
-                      placeholder="z.B. 2.5"
-                      disabled={!report.date || !report.time}
-                    />
-                  </div>
-                </div>
+    <>
+      <Dialog open={open} onOpenChange={handleClose}>
+        <DialogContent className="rapport-dialog" data-testid="rapport-dialog">
+          <DialogHeader className="sticky-header">
+            <DialogTitle>Rapport bearbeiten - Ref. {order.internal_reference}</DialogTitle>
+            <button className="close-button" onClick={handleClose}>
+              <X size={20} />
+            </button>
+          </DialogHeader>
+          
+          <div className="rapport-content" ref={contentRef}>
+            {/* Order Context */}
+            <div className="order-context">
+              <h3>Auftragskontext</h3>
+              <div className="context-grid">
+                <div><strong>Liegenschaft:</strong> {order.property_name || 'N/A'}</div>
+                <div><strong>Ort:</strong> {order.location || 'N/A'}</div>
+                <div><strong>Objekt:</strong> {order.object_info || 'N/A'}</div>
+                <div><strong>Kontakt:</strong> {order.contact_person || 'N/A'}</div>
+                <div className="full-width"><strong>Beschreibung:</strong> {order.job_description || 'N/A'}</div>
               </div>
-            ))}
-            
-            {reports.length === 0 && (
-              <div className="empty-message">Noch keine Termine erfasst</div>
-            )}
-          </div>
+            </div>
 
-          {/* Materials Section */}
-          <div className="rapport-section">
-            <div className="section-header">
-              <h3>Material</h3>
-              <Button size="sm" onClick={addMaterial} data-testid="add-material-button">
-                <Plus size={16} /> Material hinzufügen
-              </Button>
-            </div>
-            
-            {/* Hidden File Input */}
-            <input
-              type="file"
-              id="material-file-input"
-              accept=".pdf,.eml,.msg,.html,.htm,.jpg,.jpeg,.png,.heic,image/*"
-              style={{ display: 'none' }}
-              onChange={handleFileInputChange}
-              disabled={extracting}
-            />
-            
-            {/* Drag & Drop Zone for Material List */}
-            <div
-              className={`material-dropzone ${dragActive ? 'drag-active' : ''} ${extracting ? 'extracting' : ''}`}
-              onDragEnter={handleDrag}
-              onDragLeave={handleDrag}
-              onDragOver={handleDrag}
-              onDrop={handleDrop}
-              onClick={handleDropzoneClick}
-            >
-              <Upload className="dropzone-icon" size={32} />
-              <p className="dropzone-text">
-                {extracting ? 'Extrahiere Materialien...' : 'Materialliste hier ablegen'}
-              </p>
-              <p className="dropzone-hint">Drag & Drop oder klicken zum Hochladen</p>
-              <p className="dropzone-formats">PDF, EML, MSG, HTML oder Bild</p>
-            </div>
-            
-            {/* Material Column Headers */}
-            {materials.length > 0 && (
-              <div className="material-header">
-                <span>Artikelnr.</span>
-                <span>Material</span>
-                <span>Menge</span>
-                <span>Einheit</span>
-                <span>Preis/Stk (CHF)</span>
-                <span>Total (CHF)</span>
-                <span></span>
-              </div>
-            )}
-            
-            {materials.map((material, index) => {
-              const quantity = parseFloat(material.quantity) || 0;
-              const price = parseFloat(material.price) || 0;
-              const total = quantity && price ? (quantity * price).toFixed(2) : '';
-              
-              return (
-              <div key={material.id} className="material-entry">
-                <Input
-                  placeholder="Art.Nr."
-                  value={material.article_number || ''}
-                  onChange={(e) => updateMaterial(index, 'article_number', e.target.value)}
-                />
-                <div className="material-autocomplete-wrapper">
-                  <Input
-                    placeholder="Material"
-                    value={material.material || ''}
-                    onChange={(e) => handleMaterialNameChange(index, e.target.value)}
-                    onBlur={() => setTimeout(() => {
-                      if (showMaterialSuggestions === index) {
-                        setShowMaterialSuggestions(null);
-                      }
-                    }, 200)}
-                  />
-                  {showMaterialSuggestions === index && materialSuggestions.length > 0 && (
-                    <div className="material-suggestions-dropdown">
-                      {materialSuggestions.map((suggestion) => (
-                        <div
-                          key={suggestion.id}
-                          className="material-suggestion-item"
-                          onClick={() => selectMaterialFromPool(index, suggestion)}
-                        >
-                          <div className="suggestion-name">{suggestion.material_name}</div>
-                          <div className="suggestion-details">
-                            Art.Nr: {suggestion.article_number} | CHF {parseFloat(suggestion.price).toFixed(2)}
-                            {suggestion.unit && ` / ${suggestion.unit}`}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <Input
-                  type="number"
-                  step="0.01"
-                  placeholder="Menge"
-                  value={material.quantity || ''}
-                  onChange={(e) => updateMaterial(index, 'quantity', e.target.value)}
-                />
-                <Input
-                  placeholder="Einheit"
-                  value={material.unit || ''}
-                  onChange={(e) => updateMaterial(index, 'unit', e.target.value)}
-                />
-                <Input
-                  type="number"
-                  step="0.01"
-                  placeholder="Preis/Stk"
-                  value={material.price || ''}
-                  onChange={(e) => updateMaterial(index, 'price', e.target.value)}
-                />
-                <Input
-                  type="text"
-                  placeholder="Total"
-                  value={total}
-                  readOnly
-                  className="total-field"
-                />
-                <Button variant="ghost" size="sm" onClick={() => removeMaterial(index)}>
-                  <Trash2 size={14} />
+            {/* Reports Section */}
+            <div className="rapport-section">
+              <div className="section-header">
+                <h3>Ausführungen</h3>
+                <Button size="sm" onClick={addReport} data-testid="add-report-button">
+                  <Plus size={16} /> Termin hinzufügen
                 </Button>
               </div>
-              );
-            })}
-            
-            {materials.length === 0 && (
-              <div className="empty-message">Kein Material erfasst</div>
-            )}
-          </div>
-
-          {/* Internal Notes Section */}
-          <div className="rapport-section">
-            <div className="section-header">
-              <h3 className="section-title">📝 Interne Notizen</h3>
-              <p className="section-subtitle">Zwischeninformationen für interne Zwecke (nicht für Kunden sichtbar)</p>
+              
+              {reports.map((report, index) => (
+                <div key={report.id} className="report-entry">
+                  <div className="report-header">
+                    <span>Termin {index + 1}</span>
+                    <Button variant="ghost" size="sm" onClick={() => removeReport(index)}>
+                      <Trash2 size={14} />
+                    </Button>
+                  </div>
+                  <div className="report-fields">
+                    <div className="field-group">
+                      <Label>Datum <span className="required-star">*</span></Label>
+                      <Input
+                        type="date"
+                        value={report.date || ''}
+                        onChange={(e) => updateReport(index, 'date', e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="field-group">
+                      <Label>Uhrzeit <span className="required-star">*</span></Label>
+                      <Input
+                        type="time"
+                        value={report.time || ''}
+                        onChange={(e) => updateReport(index, 'time', e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="field-group full-width">
+                      <Label>Ausgeführte Arbeiten</Label>
+                      <Textarea
+                        value={report.work_performed || ''}
+                        onChange={(e) => updateReport(index, 'work_performed', e.target.value)}
+                        rows={3}
+                        disabled={!report.date || !report.time}
+                        placeholder={!report.date || !report.time ? "Bitte zuerst Datum und Uhrzeit eingeben" : ""}
+                      />
+                    </div>
+                    <div className="field-group">
+                      <Label>Stundenaufwand</Label>
+                      <Input
+                        type="number"
+                        step="0.5"
+                        value={report.hours_spent || ''}
+                        onChange={(e) => updateReport(index, 'hours_spent', e.target.value)}
+                        placeholder="z.B. 2.5"
+                        disabled={!report.date || !report.time}
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+              
+              {reports.length === 0 && (
+                <div className="empty-message">Noch keine Termine erfasst</div>
+              )}
             </div>
-            <Textarea
-              placeholder="Hier interne Notizen eingeben..."
-              value={internalNotes}
-              onChange={(e) => setInternalNotes(e.target.value)}
-              rows={4}
-              className="internal-notes-textarea"
-            />
-          </div>
 
-          {/* Save Button */}
-          <div className="dialog-actions">
-            <Button onClick={handleSave} disabled={loading} data-testid="save-rapport-button">
-              <Save size={16} /> {loading ? 'Speichert...' : 'Speichern'}
-            </Button>
+            {/* Materials Section */}
+            <div className="rapport-section">
+              <div className="section-header">
+                <h3>Material</h3>
+                <Button size="sm" onClick={addMaterial} data-testid="add-material-button">
+                  <Plus size={16} /> Material hinzufügen
+                </Button>
+              </div>
+              
+              {/* Hidden File Input */}
+              <input
+                type="file"
+                id="material-file-input"
+                accept=".pdf,.eml,.msg,.html,.htm,.jpg,.jpeg,.png,.heic,.xlsx,.xls,image/*"
+                style={{ display: 'none' }}
+                onChange={handleFileInputChange}
+                disabled={extracting}
+              />
+              
+              {/* Drag & Drop Zone */}
+              <div
+                className={`material-dropzone ${dragActive ? 'drag-active' : ''} ${extracting ? 'extracting' : ''}`}
+                onDragEnter={handleDrag}
+                onDragLeave={handleDrag}
+                onDragOver={handleDrag}
+                onDrop={handleDrop}
+                onClick={handleDropzoneClick}
+              >
+                <Upload className="dropzone-icon" size={32} />
+                <p className="dropzone-text">
+                  {extracting ? 'Extrahiere Materialien...' : 'Materialliste hier ablegen'}
+                </p>
+                <p className="dropzone-hint">Drag & Drop oder klicken zum Hochladen</p>
+                <p className="dropzone-formats">PDF, Excel, EML, MSG, HTML oder Bild</p>
+              </div>
+              
+              {/* Material List */}
+              {materials.length > 0 && (
+                <>
+                  <div className="material-header">
+                    <span>Artikelnr.</span>
+                    <span>Material</span>
+                    <span>Menge</span>
+                    <span>Einheit</span>
+                    <span>Preis/Stk (CHF)</span>
+                    <span>Total (CHF)</span>
+                    <span></span>
+                  </div>
+                  
+                  {materials.map((material, index) => {
+                    const quantity = parseFloat(material.quantity) || 0;
+                    const price = parseFloat(material.price) || 0;
+                    const total = quantity && price ? (quantity * price).toFixed(2) : '';
+                    
+                    return (
+                      <div key={material.id} className="material-entry">
+                        <Input
+                          placeholder="Art.Nr."
+                          value={material.article_number || ''}
+                          onChange={(e) => updateMaterial(index, 'article_number', e.target.value)}
+                        />
+                        <div className="material-autocomplete-wrapper">
+                          <Input
+                            placeholder="Material"
+                            value={material.material || ''}
+                            onChange={(e) => handleMaterialNameChange(index, e.target.value)}
+                            onBlur={() => setTimeout(() => {
+                              if (showMaterialSuggestions === index) {
+                                setShowMaterialSuggestions(null);
+                              }
+                            }, 200)}
+                          />
+                          {showMaterialSuggestions === index && materialSuggestions.length > 0 && (
+                            <div className="material-suggestions-dropdown">
+                              {materialSuggestions.map((suggestion) => (
+                                <div
+                                  key={suggestion.id}
+                                  className="material-suggestion-item"
+                                  onClick={() => selectMaterialFromPool(index, suggestion)}
+                                >
+                                  <div className="suggestion-name">{suggestion.material_name}</div>
+                                  <div className="suggestion-details">
+                                    Art.Nr: {suggestion.article_number} | CHF {parseFloat(suggestion.price).toFixed(2)}
+                                    {suggestion.unit && ` / ${suggestion.unit}`}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          placeholder="Menge"
+                          value={material.quantity || ''}
+                          onChange={(e) => updateMaterial(index, 'quantity', e.target.value)}
+                        />
+                        <Input
+                          placeholder="Einheit"
+                          value={material.unit || ''}
+                          onChange={(e) => updateMaterial(index, 'unit', e.target.value)}
+                        />
+                        <Input
+                          type="number"
+                          step="0.01"
+                          placeholder="Preis/Stk"
+                          value={material.price || ''}
+                          onChange={(e) => updateMaterial(index, 'price', e.target.value)}
+                        />
+                        <Input
+                          type="text"
+                          placeholder="Total"
+                          value={total}
+                          readOnly
+                          className="total-field"
+                        />
+                        <Button variant="ghost" size="sm" onClick={() => removeMaterial(index)}>
+                          <Trash2 size={14} />
+                        </Button>
+                      </div>
+                    );
+                  })}
+                  
+                  {/* Grand Total */}
+                  <div className="material-grand-total">
+                    <span className="total-label">Gesamtbetrag aller Materialien:</span>
+                    <span className="total-value">CHF {calculateTotalCost()}</span>
+                  </div>
+                </>
+              )}
+              
+              {materials.length === 0 && (
+                <div className="empty-message">Kein Material erfasst</div>
+              )}
+            </div>
+
+            {/* Internal Notes Section - Chat Style */}
+            <div className="rapport-section">
+              <div className="section-header">
+                <h3 className="section-title">📝 Interne Notizen</h3>
+                <p className="section-subtitle">Zwischeninformationen für interne Zwecke (nicht für Kunden sichtbar)</p>
+              </div>
+              
+              {/* Comments Log */}
+              <div className="comments-log">
+                {comments.length === 0 ? (
+                  <div className="empty-message">Noch keine Notizen vorhanden</div>
+                ) : (
+                  comments.map((comment) => (
+                    <div key={comment.id} className="comment-item">
+                      <div className="comment-header">
+                        <span className="comment-user">{comment.username}</span>
+                        <span className="comment-time">{formatDateTime(comment.created_at)}</span>
+                      </div>
+                      <div className="comment-text">{comment.text}</div>
+                    </div>
+                  ))
+                )}
+              </div>
+              
+              {/* New Comment Input */}
+              <div className="new-comment-input">
+                <Textarea
+                  placeholder="Neue Notiz eingeben..."
+                  value={newCommentText}
+                  onChange={(e) => setNewCommentText(e.target.value)}
+                  rows={3}
+                  className="comment-textarea"
+                />
+                <Button 
+                  onClick={saveComment} 
+                  disabled={savingComment || !newCommentText.trim()}
+                  size="sm"
+                  className="save-comment-button"
+                >
+                  <Save size={16} /> {savingComment ? 'Speichert...' : 'Speichern'}
+                </Button>
+              </div>
+            </div>
+
+            {/* Save Button */}
+            <div className="dialog-actions">
+              <Button onClick={handleSave} disabled={loading} data-testid="save-rapport-button">
+                <Save size={16} /> {loading ? 'Speichert...' : 'Alles speichern'}
+              </Button>
+            </div>
           </div>
-        </div>
-      </DialogContent>
+        </DialogContent>
+      </Dialog>
 
       {/* Review Dialog for Extracted Materials */}
       <Dialog open={showReviewDialog} onOpenChange={setShowReviewDialog}>
@@ -545,84 +663,81 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
               Bitte überprüfen und korrigieren Sie die extrahierten Daten vor dem Hinzufügen.
             </p>
             
-            {/* Column Headers */}
             {extractedMaterials.length > 0 && (
-              <div className="material-header">
-                <span>Artikelnr.</span>
-                <span>Material</span>
-                <span>Menge</span>
-                <span>Einheit</span>
-                <span>Preis/Stk (CHF)</span>
-                <span>Total (CHF)</span>
-                <span></span>
-              </div>
+              <>
+                <div className="material-header">
+                  <span>Artikelnr.</span>
+                  <span>Material</span>
+                  <span>Menge</span>
+                  <span>Einheit</span>
+                  <span>Preis/Stk (CHF)</span>
+                  <span>Total (CHF)</span>
+                  <span></span>
+                </div>
+                
+                {extractedMaterials.map((material, index) => {
+                  const quantity = parseFloat(material.quantity) || 0;
+                  const price = parseFloat(material.price) || 0;
+                  const total = quantity && price ? (quantity * price).toFixed(2) : '';
+                  
+                  return (
+                    <div key={index} className="material-entry">
+                      <Input
+                        placeholder="Art.Nr."
+                        value={material.article_number || ''}
+                        onChange={(e) => updateExtractedMaterial(index, 'article_number', e.target.value)}
+                      />
+                      <Input
+                        placeholder="Material"
+                        value={material.material || ''}
+                        onChange={(e) => updateExtractedMaterial(index, 'material', e.target.value)}
+                      />
+                      <Input
+                        type="number"
+                        step="0.01"
+                        placeholder="Menge"
+                        value={material.quantity || ''}
+                        onChange={(e) => updateExtractedMaterial(index, 'quantity', e.target.value)}
+                      />
+                      <Input
+                        placeholder="Einheit"
+                        value={material.unit || ''}
+                        onChange={(e) => updateExtractedMaterial(index, 'unit', e.target.value)}
+                      />
+                      <Input
+                        type="number"
+                        step="0.01"
+                        placeholder="Preis/Stk"
+                        value={material.price || ''}
+                        onChange={(e) => updateExtractedMaterial(index, 'price', e.target.value)}
+                      />
+                      <Input
+                        type="text"
+                        placeholder="Total"
+                        value={total}
+                        readOnly
+                        className="total-field"
+                      />
+                      <Button variant="ghost" size="sm" onClick={() => removeExtractedMaterial(index)}>
+                        <Trash2 size={14} />
+                      </Button>
+                    </div>
+                  );
+                })}
+              </>
             )}
             
-            {extractedMaterials.map((material, index) => {
-              const quantity = parseFloat(material.quantity) || 0;
-              const price = parseFloat(material.price) || 0;
-              const total = quantity && price ? (quantity * price).toFixed(2) : '';
-              
-              return (
-              <div key={index} className="material-entry" style={{ marginBottom: '1rem' }}>
-                <Input
-                  placeholder="Art.Nr."
-                  value={material.article_number || ''}
-                  onChange={(e) => updateExtractedMaterial(index, 'article_number', e.target.value)}
-                />
-                <Input
-                  placeholder="Material"
-                  value={material.material || ''}
-                  onChange={(e) => updateExtractedMaterial(index, 'material', e.target.value)}
-                />
-                <Input
-                  type="number"
-                  step="0.01"
-                  placeholder="Menge"
-                  value={material.quantity || ''}
-                  onChange={(e) => updateExtractedMaterial(index, 'quantity', e.target.value)}
-                />
-                <Input
-                  placeholder="Einheit"
-                  value={material.unit || ''}
-                  onChange={(e) => updateExtractedMaterial(index, 'unit', e.target.value)}
-                />
-                <Input
-                  type="number"
-                  step="0.01"
-                  placeholder="Preis/Stk"
-                  value={material.price || ''}
-                  onChange={(e) => updateExtractedMaterial(index, 'price', e.target.value)}
-                />
-                <Input
-                  type="text"
-                  placeholder="Total"
-                  value={total}
-                  readOnly
-                  className="total-field"
-                />
-                <Button variant="ghost" size="sm" onClick={() => removeExtractedMaterial(index)}>
-                  <Trash2 size={14} />
-                </Button>
-              </div>
-              );
-            })}
-            
-            {extractedMaterials.length === 0 && (
-              <div className="empty-message">Keine Materialien extrahiert</div>
-            )}
-            
-            <div className="dialog-actions" style={{ marginTop: '1.5rem', gap: '0.5rem', display: 'flex' }}>
+            <div className="dialog-actions" style={{ marginTop: '1.5rem' }}>
               <Button variant="outline" onClick={() => setShowReviewDialog(false)}>
                 Abbrechen
               </Button>
               <Button onClick={confirmExtractedMaterials} disabled={extractedMaterials.length === 0}>
-                <Plus size={16} /> Materialien hinzufügen
+                <Plus size={16} /> {extractedMaterials.length} Materialien hinzufügen
               </Button>
             </div>
           </div>
         </DialogContent>
       </Dialog>
-    </Dialog>
+    </>
   );
 }
