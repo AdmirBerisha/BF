@@ -1909,45 +1909,6 @@ Price: 3.25 CHF
         self.test_unauthorized_access()
         
         return self.get_summary()
-        if pdf_order_id or eml_order_id:
-            self.test_get_orders_with_data()
-        
-        # ===== STATUS AND RAPPORT SYSTEM TESTS =====
-        print("\n🔧 Testing Status and Rapport System...")
-        
-        # Use the first available order for rapport testing
-        test_order_id = pdf_order_id or eml_order_id
-        
-        if test_order_id:
-            # Test PDF generation without rapport data first
-            self.test_pdf_generation_without_rapport(test_order_id)
-            
-            # Test adding reports
-            success, report_id = self.test_add_report_to_order(test_order_id)
-            
-            # Test updating reports
-            if success and report_id:
-                self.test_update_report(test_order_id, report_id)
-            
-            # Test adding materials
-            success, material_id = self.test_add_material_to_order(test_order_id)
-            
-            # Test updating materials
-            if success and material_id:
-                self.test_update_material(test_order_id, material_id)
-            
-            # Test status updates
-            valid_statuses = ["offen", "terminiert", "in_bearbeitung", "erledigt"]
-            for status in valid_statuses:
-                self.test_update_order_status(test_order_id, status)
-            
-            # Test invalid status
-            self.test_invalid_status_update(test_order_id)
-            
-            # Test automatic status transitions (original)
-            self.test_automatic_status_transitions(test_order_id)
-            
-            # ===== ENHANCED BIDIRECTIONAL STATUS TRANSITION TESTS =====
             print("\n🔄 Testing Enhanced Bidirectional Status Transitions...")
             
             # Test backward status transitions
