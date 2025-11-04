@@ -816,12 +816,12 @@ async def create_manual_order(order_create: OrderCreate, current_user: User = De
                 logging.info(f"Created new customer: {order_create.client}")
         
         # Create order object
-        order_obj = Order(
-            internal_reference=internal_ref,
-            **order_create.model_dump(),
-            customer_id=customer_id,
-            tenant_id=current_user.tenant_id
-        )
+        order_data = order_create.model_dump()
+        order_data['internal_reference'] = internal_ref
+        order_data['customer_id'] = customer_id
+        order_data['tenant_id'] = current_user.tenant_id
+        
+        order_obj = Order(**order_data)
         
         # Convert to dict and serialize datetime to ISO string for MongoDB
         doc = order_obj.model_dump()
