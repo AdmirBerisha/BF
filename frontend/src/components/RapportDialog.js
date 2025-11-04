@@ -26,6 +26,21 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
   const [savingComment, setSavingComment] = useState(false);
   const contentRef = useRef(null);
 
+  // Convert decimal hours to time format (HH:MM)
+  const decimalToTime = (decimal) => {
+    if (!decimal) return '';
+    const hours = Math.floor(decimal);
+    const minutes = Math.round((decimal - hours) * 60);
+    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+  };
+
+  // Convert time format (HH:MM) to decimal hours
+  const timeToDecimal = (timeString) => {
+    if (!timeString) return '';
+    const [hours, minutes] = timeString.split(':').map(Number);
+    return (hours + minutes / 60).toFixed(2);
+  };
+
   useEffect(() => {
     if (order) {
       // Convert hours_spent to time format for display
