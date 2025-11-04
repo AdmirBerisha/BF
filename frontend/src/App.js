@@ -1387,8 +1387,8 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                                         </div>
                                       ))}
                                       
-                                      {/* Reports Total - Only for verrechnet and archiv - RIGHT AFTER TERMINE */}
-                                      {(order.status === 'verrechnet' || order.status === 'archiv') && (() => {
+                                      {/* Reports Total - All statuses EXCEPT 'offen' */}
+                                      {order.status !== 'offen' && (() => {
                                         const totalHours = order.reports.reduce((sum, r) => sum + (parseFloat(r.hours_spent) || 0), 0);
                                         const totalCost = order.reports.reduce((sum, r) => {
                                           const hours = parseFloat(r.hours_spent) || 0;
@@ -1450,8 +1450,8 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                                         );
                                       })}
                                       
-                                      {/* Material Grand Total - Only for verrechnet and archiv - RIGHT AFTER MATERIAL */}
-                                      {(order.status === 'verrechnet' || order.status === 'archiv') && (() => {
+                                      {/* Material Grand Total - All statuses EXCEPT 'offen' */}
+                                      {order.status !== 'offen' && (() => {
                                         const grandTotal = order.materials.reduce((sum, material) => {
                                           const quantity = parseFloat(material.quantity) || 0;
                                           const price = parseFloat(material.price) || 0;
