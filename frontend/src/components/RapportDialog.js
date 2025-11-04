@@ -79,6 +79,7 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
       time: '',
       work_performed: '',
       hours_spent: '',
+      hours_spent_time: '', // For time input display
       created_at: new Date().toISOString(),
     };
     setReports([...reports, newReport]);
@@ -87,6 +88,28 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
   const updateReport = (index, field, value) => {
     const updated = [...reports];
     updated[index][field] = value;
+    setReports(updated);
+  };
+
+  // Convert decimal hours to time format (HH:MM)
+  const decimalToTime = (decimal) => {
+    if (!decimal) return '';
+    const hours = Math.floor(decimal);
+    const minutes = Math.round((decimal - hours) * 60);
+    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+  };
+
+  // Convert time format (HH:MM) to decimal hours
+  const timeToDecimal = (timeString) => {
+    if (!timeString) return '';
+    const [hours, minutes] = timeString.split(':').map(Number);
+    return (hours + minutes / 60).toFixed(2);
+  };
+
+  const updateReportHours = (index, timeValue) => {
+    const updated = [...reports];
+    updated[index].hours_spent_time = timeValue;
+    updated[index].hours_spent = timeToDecimal(timeValue);
     setReports(updated);
   };
 
