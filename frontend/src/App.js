@@ -390,8 +390,15 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
       const token = localStorage.getItem('token');
       const response = await axios.get(`${API}/orders/${order.id}/pdf`, {
         headers: { Authorization: `Bearer ${token}` },
-        responseType: 'blob'
+        responseType: 'blob',
+        validateStatus: (status) => status < 500
       });
+      
+      // Check if response is actually a PDF
+      if (response.data.type !== 'application/pdf' && response.status !== 200) {
+        toast.error('Fehler beim Anzeigen des PDFs');
+        return;
+      }
       
       // Open PDF in new tab
       const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
@@ -402,8 +409,9 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
       console.error('Error viewing PDF:', error);
       if (error.response?.status === 401) {
         handleLogout();
+      } else {
+        toast.error('Fehler beim Anzeigen des PDFs');
       }
-      toast.error('Fehler beim Öffnen des PDFs');
     }
   };
 
