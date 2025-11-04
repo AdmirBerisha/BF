@@ -100,6 +100,7 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
       work_performed: '',
       hours_spent: '',
       hours_spent_time: '', // For time input display
+      hourly_rate: 115.00, // Default hourly rate
       created_at: new Date().toISOString(),
     };
     setReports([...reports, newReport]);
