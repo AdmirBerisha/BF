@@ -461,9 +461,10 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
                           className="time-select-custom"
                         >
                           <option value="">Std</option>
-                          {Array.from({length: 24}, (_, i) => i).map(hour => (
-                            <option key={hour} value={hour}>{hour.toString().padStart(2, '0')}</option>
-                          ))}
+                          {Array.from({length: 24}, (_, i) => i).map(hour => {
+                            const hourStr = hour.toString().padStart(2, '0');
+                            return <option key={hour} value={hourStr}>{hourStr}</option>;
+                          })}
                         </select>
                         <span className="time-separator">:</span>
                         <select
@@ -499,9 +500,10 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
                           className="time-select-custom"
                         >
                           <option value="">Std</option>
-                          {Array.from({length: 25}, (_, i) => i).map(hour => (
-                            <option key={hour} value={hour}>{hour.toString().padStart(2, '0')}</option>
-                          ))}
+                          {Array.from({length: 25}, (_, i) => i).map(hour => {
+                            const hourStr = hour.toString().padStart(2, '0');
+                            return <option key={hour} value={hourStr}>{hourStr}</option>;
+                          })}
                         </select>
                         <span className="time-separator">:</span>
                         <select
