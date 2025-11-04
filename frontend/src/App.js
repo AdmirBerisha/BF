@@ -686,7 +686,7 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
           <div className="header-actions">
             <div className="user-info">
               <UserIcon size={16} />
-              <span>{currentUser}</span>
+              <span>{currentUser?.username || currentUser}</span>
             </div>
             <Button 
               data-testid="toggle-active-button" 
