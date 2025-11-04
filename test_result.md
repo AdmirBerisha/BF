@@ -191,6 +191,66 @@ backend:
         agent: "testing"
         comment: "✅ All material CRUD operations working correctly. POST creates materials with material/quantity/unit fields. PUT updates existing materials. DELETE removes materials. All endpoints handle German material names and units properly."
 
+  - task: "Comments API endpoints"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "NEW: Comments API endpoints implemented at lines 2588-2668: POST /api/orders/{order_id}/comments (create), GET /api/orders/{order_id}/comments (list), DELETE /api/orders/{order_id}/comments/{comment_id} (soft delete). Includes username, text, created_at timestamp, tenant isolation."
+      - working: true
+        agent: "testing"
+        comment: "✅ Comments API CRUD fully functional. POST creates comments with username, text, created_at. GET returns all comments for order chronologically. DELETE soft-deletes comments (is_deleted=true). All endpoints properly secured with tenant isolation. Fixed router registration issue."
+
+  - task: "Material extraction API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "NEW: Material extraction endpoint at line 1529: POST /api/orders/{order_id}/materials/extract. Supports file upload (PDF, Excel, EML, MSG, HTML, images). Uses LLM to extract material data: article_number, material name, quantity, unit, price. Returns {materials: []} format."
+      - working: true
+        agent: "testing"
+        comment: "✅ Material extraction API working correctly. Successfully extracts materials from text files with proper format: material, article_number, quantity, unit, price. Response format matches specification. LLM integration functional."
+
+  - task: "Admin authentication with JWT verification"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Authentication system supports admin_test user (username: admin_test, password: Admin@123). JWT tokens include role, tenant_id, is_owner fields for proper authorization."
+      - working: true
+        agent: "testing"
+        comment: "✅ Admin login successful. JWT token correctly contains role='admin', tenant_id (non-null), is_owner=false. Authentication and authorization working as expected."
+
+  - task: "Orders API with location field"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Orders model includes location field (Ort der Liegenschaft) at line 116. GET /api/orders endpoint returns orders filtered by tenant with all fields including location."
+      - working: true
+        agent: "testing"
+        comment: "✅ Orders API working correctly. All orders include location field. Tenant filtering operational. GET /api/orders returns proper order data with location information."
+
 frontend:
   - task: "RapportDialog component"
     implemented: true
