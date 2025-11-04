@@ -1291,8 +1291,11 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
         material_grand_total = 0
         
         if materials_list:
+            # Sort materials: Fix-Material (BF99999) always at the bottom
+            sorted_materials = sorted(materials_list, key=lambda m: (m.get('article_number') == 'BF99999', m.get('created_at', '')))
+            
             # ONE ROW PER MATERIAL - No empty rows
-            for material in materials_list:
+            for material in sorted_materials:
                 art_num = str(material.get('article_number', '')) if material.get('article_number') else ''
                 mat_name = str(material.get('material', ''))
                 mat_qty = material.get('quantity', 0)
