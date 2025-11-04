@@ -1201,14 +1201,14 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
             
             content.append(work_table)
             
-            # Add totals if status is erledigt, verrechnet, or archiv
-            if show_totals and total_hours > 0:
+            # Add totals ALWAYS (not status-dependent)
+            if total_hours > 0:
                 content.append(Spacer(1, 2*mm))
                 
                 # Totals table - aligned to the right side
                 totals_data = [
                     ['Gesamter Stundenaufwand:', f'{total_hours:.2f} Std.'],
-                    ['Gesamtbetrag Ausführungen:', f'CHF {total_cost:.2f}']
+                    ['Gesamtbetrag Ausführungen:', format_chf(total_cost)]
                 ]
                 
                 totals_table = Table(totals_data, colWidths=[60*mm, 40*mm])
