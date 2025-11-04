@@ -1327,6 +1327,28 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
         
         content.append(Spacer(1, 5*mm))
         
+        # Internal Notes - Always show if available
+        if internal_notes:
+            content.append(Paragraph("Interne Notizen", ParagraphStyle(
+                'InternalNotesHeader',
+                parent=getSampleStyleSheet()['Normal'],
+                fontSize=8,
+                textColor=colors.HexColor('#64748b'),
+                spaceAfter=2,
+            )))
+            
+            # Simple, small text for internal notes
+            notes_style = ParagraphStyle(
+                'NotesStyle',
+                parent=getSampleStyleSheet()['Normal'],
+                fontSize=7,
+                textColor=colors.HexColor('#475569'),
+                leading=9,
+            )
+            
+            content.append(Paragraph(internal_notes, notes_style))
+            content.append(Spacer(1, 3*mm))
+        
         # Calculate and display grand total for materials
         if materials_list:
             grand_total = 0.0
