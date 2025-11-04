@@ -1108,17 +1108,27 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
         # Get reports and materials from order
         reports = order.get('reports', [])
         materials_list = order.get('materials', [])
+        order_status = order.get('status', 'offen')
         
-        # If there are reports, display them with actual data
+        # Determine if totals should be shown (only for erledigt, verrechnet, archiv)
+        show_totals = order_status in ['erledigt', 'verrechnet', 'archiv']
+        
+        # If there are reports, display them with actual data - ONE ROW PER REPORT
         if reports:
-            # Ausgeführte Arbeiten as a table - each report on its own row
-            work_header = [['Datum / Uhrzeit', 'Ausgeführte Arbeiten']]
+            # Ausgeführte Arbeiten with Stundenaufwand integrated
+            work_header = [['Datum / Uhrzeit', 'Ausgeführte Arbeiten', 'Stundenaufwand', 'Stundenansatz']]
             work_rows = []
             
             for report in reports:
                 date_str = report.get('date', 'N/A')
                 time_str = report.get('time', '')
                 work_performed = report.get('work_performed', '')
+                hours_spent = report.get('hours_spent', 0)
+                hourly_rate = report.get('hourly_rate', 115.00)
+                
+                # Format date from YYYY-MM-DD to DD.MM.YYYY
+                try:
+                    date_obj = datetime.strptime(date_str, '%Y-%m-
                 
                 # Format date from YYYY-MM-DD to DD.MM.YYYY
                 try:
