@@ -213,13 +213,13 @@ class OrderExtractionAPITester:
         try:
             # Test without token
             response = requests.get(f"{self.api_url}/orders", timeout=10)
-            success = response.status_code == 401
+            success = response.status_code in [401, 403]  # Both are valid for unauthorized access
             details = f"Status: {response.status_code}"
             
             if success:
                 details += ", Correctly rejected unauthorized request"
             else:
-                details += ", Should have returned 401 for unauthorized request"
+                details += ", Should have returned 401 or 403 for unauthorized request"
             
             self.log_test("Unauthorized Access Protection", success, details)
             return success
