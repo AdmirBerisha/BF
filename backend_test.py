@@ -1484,9 +1484,6 @@ Customer
             self.log_test("Admin Login with JWT Verification", False, str(e))
             return False
 
-    def run_all_tests(self):
-        """Run all API tests"""
-        print(f"🚀 Starting API tests for {self.base_url}")
     def test_comments_api_crud(self, order_id):
         """Test Comments API - POST, GET, DELETE operations"""
         try:
