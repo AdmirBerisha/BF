@@ -1909,46 +1909,6 @@ Price: 3.25 CHF
         self.test_unauthorized_access()
         
         return self.get_summary()
-            print("\n🔄 Testing Enhanced Bidirectional Status Transitions...")
-            
-            # Test backward status transitions
-            self.test_bidirectional_backward_transitions(test_order_id)
-            
-            # Test manual status changes in all directions
-            self.test_manual_status_changes_all_directions(test_order_id)
-            
-            # Test status logic with multiple reports
-            self.test_status_logic_multiple_reports(test_order_id)
-            
-            # Test edge cases with past dates
-            self.test_edge_case_past_date_transitions(test_order_id)
-            
-            # Test erledigt manual-only behavior
-            self.test_erledigt_manual_only(test_order_id)
-            
-            # Test PDF generation with rapport data
-            self.test_pdf_generation_with_rapport(test_order_id)
-            
-            # Test deleting reports and materials
-            if report_id:
-                self.test_delete_report(test_order_id, report_id)
-            if material_id:
-                self.test_delete_material(test_order_id, material_id)
-        else:
-            print("⚠️  No orders available for Status and Rapport System testing")
-        
-        # Test 13: Delete PDF order
-        if pdf_order_id:
-            self.test_delete_order(pdf_order_id)
-        
-        # Test 14: Delete EML order
-        if eml_order_id:
-            self.test_delete_order(eml_order_id)
-        
-        # Test 15: Delete non-existent order
-        self.test_delete_nonexistent_order()
-        
-        return self.get_summary()
 
     def get_summary(self):
         """Get test summary"""
