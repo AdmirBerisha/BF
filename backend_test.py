@@ -1431,6 +1431,101 @@ Customer
             self.log_test("Erledigt Manual Only", False, str(e))
             return False
 
+    # ===== PDF GENERATION FIX TESTS =====
+    
+    def test_pdf_generation_fix_internal_notes(self):
+        """Test PDF generation fix for internal_notes variable scope error"""
+        try:
+            # First login as admin_test
+            response = requests.post(f"{self.api_url}/login", 
+                json={
+                    "username": self.admin_username,
+                    "password": self.admin_password
+                }, timeout=10)
+            
+            if response.status_code != 200:
+                self.log_test("PDF Generation Fix - Admin Login", False, f"Login failed: {response.status_code}")
+                return False
+            
+            data = response.json()
+            admin_token = data.get('access_token')
+            if not admin_token:
+                self.log_test("PDF Generation Fix - Admin Login", False, "No token received")
+                return False
+            
+            self.log_test("PDF Generation Fix - Admin Login", True, "Admin login successful")
+            
+            # Get list of orders
+            headers = {'Authorization': f'Bearer {admin_token}'}
+            response = requests.get(f"{self.api_url}/orders", headers=headers, timeout=10)
+            
+            if response.status_code != 200:
+                self.log_test("PDF Generation Fix - Get Orders", False, f"Failed to get orders: {response.status_code}")
+                return False
+            
+            orders = response.json()
+            self.log_test("PDF Generation Fix - Get Orders", True, f"Retrieved {len(orders)} orders")
+            
+            if not orders:
+                self.log_test("PDF Generation Fix - No Orders", False, "No orders available for testing")
+                return False
+            
+            # Test PDF generation for each order
+            pdf_tests_passed = 0
+            pdf_tests_total = 0
+            
+            for i, order in enumerate(orders[:3]):  # Test up to 3 orders
+                order_id = order.get('id')
+                internal_notes = order.get('internal_notes', '')
+                has_notes = bool(internal_notes and internal_notes.strip())
+                
+                pdf_tests_total += 1
+                
+                # Test PDF generation
+                response = requests.get(f"{self.api_url}/orders/{order_id}/pdf", 
+                                      headers=headers, timeout=30)
+                
+                success = response.status_code == 200
+                details = f"Order {i+1} (ID: {order_id[:8]}...) - Status: {response.status_code}"
+                
+                if success:
+                    content_type = response.headers.get('content-type', '')
+                    content_length = len(response.content)
+                    details += f", Content-Type: {content_type}, Size: {content_length} bytes"
+                    
+                    # Verify it's actually a PDF
+                    if content_type == 'application/pdf' and response.content.startswith(b'%PDF'):
+                        details += f", Valid PDF, Has internal_notes: {has_notes}"
+                        pdf_tests_passed += 1
+                    else:
+                        success = False
+                        details += ", Invalid PDF content"
+                else:
+                    try:
+                        error_detail = response.json().get('detail', 'No detail')
+                        details += f", Error: {error_detail}"
+                    except:
+                        details += f", Raw response: {response.text[:200]}"
+                
+                test_name = f"PDF Generation Fix - Order {i+1} ({'with' if has_notes else 'without'} notes)"
+                self.log_test(test_name, success, details)
+            
+            # Overall success if all PDF tests passed
+            overall_success = pdf_tests_passed == pdf_tests_total
+            summary_details = f"PDF tests: {pdf_tests_passed}/{pdf_tests_total} passed"
+            
+            if overall_success:
+                summary_details += " ✅ All PDF generation tests successful - internal_notes fix working"
+            else:
+                summary_details += " ❌ Some PDF generation tests failed"
+            
+            self.log_test("PDF Generation Fix - Overall", overall_success, summary_details)
+            return overall_success
+            
+        except Exception as e:
+            self.log_test("PDF Generation Fix - Overall", False, str(e))
+            return False
+
     # ===== NEW FEATURES TESTS =====
     
     def test_admin_login_with_jwt_verification(self):
