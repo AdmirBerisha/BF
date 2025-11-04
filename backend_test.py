@@ -1431,6 +1431,59 @@ Customer
             self.log_test("Erledigt Manual Only", False, str(e))
             return False
 
+    # ===== NEW FEATURES TESTS =====
+    
+    def test_admin_login_with_jwt_verification(self):
+        """Test login with admin_test user and verify JWT token contains role and tenant_id"""
+        try:
+            response = requests.post(f"{self.api_url}/login", 
+                json={
+                    "username": self.admin_username,
+                    "password": self.admin_password
+                }, timeout=10)
+            
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            
+            if success:
+                data = response.json()
+                self.auth_token = data.get('access_token')
+                details += f", Token received: {'Yes' if self.auth_token else 'No'}"
+                
+                # Decode JWT to verify role and tenant_id
+                if self.auth_token:
+                    import jwt
+                    try:
+                        # Decode without verification for testing (we just want to see the payload)
+                        decoded = jwt.decode(self.auth_token, options={"verify_signature": False})
+                        role = decoded.get('role')
+                        tenant_id = decoded.get('tenant_id')
+                        is_owner = decoded.get('is_owner', False)
+                        
+                        details += f", Role: {role}, Tenant ID: {tenant_id}, Is Owner: {is_owner}"
+                        
+                        # Verify expected values for admin_test
+                        if role == 'admin' and tenant_id and not is_owner:
+                            details += " ✅ JWT contains correct role and tenant_id"
+                        else:
+                            success = False
+                            details += " ❌ JWT missing or incorrect role/tenant_id"
+                    except Exception as e:
+                        success = False
+                        details += f" ❌ JWT decode error: {str(e)}"
+            else:
+                try:
+                    error_detail = response.json().get('detail', 'No detail')
+                    details += f", Error: {error_detail}"
+                except:
+                    details += f", Raw response: {response.text[:200]}"
+            
+            self.log_test("Admin Login with JWT Verification", success, details)
+            return success
+        except Exception as e:
+            self.log_test("Admin Login with JWT Verification", False, str(e))
+            return False
+
     def run_all_tests(self):
         """Run all API tests"""
         print(f"🚀 Starting API tests for {self.base_url}")
