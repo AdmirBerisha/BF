@@ -1251,7 +1251,8 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
                 
                 if mat_price is not None:
                     try:
-                        mat_price_str = f"{float(mat_price):.2f}"
+                        # Format with thousands separator
+                        mat_price_str = format_chf(float(mat_price)).replace('CHF ', '')
                     except:
                         pass
                 
@@ -1259,7 +1260,8 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
                 if mat_qty and mat_price:
                     try:
                         total = float(mat_qty) * float(mat_price)
-                        mat_total_str = f"{total:.2f}"
+                        # Format with thousands separator
+                        mat_total_str = format_chf(total).replace('CHF ', '')
                         material_grand_total += total
                     except:
                         pass
