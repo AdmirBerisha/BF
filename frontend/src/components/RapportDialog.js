@@ -446,32 +446,86 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
                         className="input-simple"
                       />
                     </div>
+                    
+                    {/* Uhrzeit - Separate Dropdowns für Stunden und Minuten */}
                     <div className="field-group">
                       <Label>Uhrzeit <span className="required-star">*</span></Label>
-                      <Input
-                        type="time"
-                        step="900"
-                        value={report.time || ''}
-                        onChange={(e) => updateReport(index, 'time', e.target.value)}
-                        required
-                        className="input-simple"
-                      />
+                      <div className="time-picker-custom">
+                        <select
+                          value={report.time ? report.time.split(':')[0] : ''}
+                          onChange={(e) => {
+                            const hours = e.target.value;
+                            const minutes = report.time ? report.time.split(':')[1] : '00';
+                            updateReport(index, 'time', `${hours.padStart(2, '0')}:${minutes}`);
+                          }}
+                          className="time-select-custom"
+                        >
+                          <option value="">Std</option>
+                          {Array.from({length: 24}, (_, i) => i).map(hour => (
+                            <option key={hour} value={hour}>{hour.toString().padStart(2, '0')}</option>
+                          ))}
+                        </select>
+                        <span className="time-separator">:</span>
+                        <select
+                          value={report.time ? report.time.split(':')[1] : ''}
+                          onChange={(e) => {
+                            const hours = report.time ? report.time.split(':')[0] : '00';
+                            const minutes = e.target.value;
+                            updateReport(index, 'time', `${hours.padStart(2, '0')}:${minutes}`);
+                          }}
+                          className="time-select-custom"
+                        >
+                          <option value="">Min</option>
+                          <option value="00">00</option>
+                          <option value="15">15</option>
+                          <option value="30">30</option>
+                          <option value="45">45</option>
+                        </select>
+                      </div>
                     </div>
+                    
+                    {/* Stundenaufwand - Separate Dropdowns */}
                     <div className="field-group">
                       <Label>Stundenaufwand</Label>
-                      <Input
-                        type="time"
-                        step="900"
-                        value={report.hours_spent_time || ''}
-                        onChange={(e) => updateReportHours(index, e.target.value)}
-                        disabled={!report.date || !report.time}
-                        className="input-simple"
-                        placeholder="HH:MM"
-                      />
+                      <div className="time-picker-custom">
+                        <select
+                          value={report.hours_spent_time ? report.hours_spent_time.split(':')[0] : ''}
+                          onChange={(e) => {
+                            const hours = e.target.value;
+                            const minutes = report.hours_spent_time ? report.hours_spent_time.split(':')[1] : '00';
+                            updateReportHours(index, `${hours.padStart(2, '0')}:${minutes}`);
+                          }}
+                          disabled={!report.date || !report.time}
+                          className="time-select-custom"
+                        >
+                          <option value="">Std</option>
+                          {Array.from({length: 25}, (_, i) => i).map(hour => (
+                            <option key={hour} value={hour}>{hour.toString().padStart(2, '0')}</option>
+                          ))}
+                        </select>
+                        <span className="time-separator">:</span>
+                        <select
+                          value={report.hours_spent_time ? report.hours_spent_time.split(':')[1] : ''}
+                          onChange={(e) => {
+                            const hours = report.hours_spent_time ? report.hours_spent_time.split(':')[0] : '00';
+                            const minutes = e.target.value;
+                            updateReportHours(index, `${hours.padStart(2, '0')}:${minutes}`);
+                          }}
+                          disabled={!report.date || !report.time}
+                          className="time-select-custom"
+                        >
+                          <option value="">Min</option>
+                          <option value="00">00</option>
+                          <option value="15">15</option>
+                          <option value="30">30</option>
+                          <option value="45">45</option>
+                        </select>
+                      </div>
                       <small style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem', display: 'block' }}>
                         {report.hours_spent && `= ${report.hours_spent} Std.`}
                       </small>
                     </div>
+                    
                     <div className="field-group">
                       <Label>Stundenansatz (CHF)</Label>
                       <Input
