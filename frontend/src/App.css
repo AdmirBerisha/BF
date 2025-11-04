@@ -1112,6 +1112,51 @@ body {
   gap: 0.75rem;
 }
 
+/* Billing Totals Section - Only shown for verrechnet/archiv status */
+.billing-totals-section {
+  margin-top: 1rem;
+  padding: 1rem;
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+  border: 2px solid #0ea5e9;
+  border-radius: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.billing-total-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 0;
+}
+
+.billing-total-item.grand {
+  border-top: 2px solid #0ea5e9;
+  padding-top: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.billing-label {
+  font-weight: 600;
+  color: #0c4a6e;
+  font-size: 0.95rem;
+}
+
+.billing-total-item.grand .billing-label {
+  font-size: 1.05rem;
+}
+
+.billing-value {
+  font-weight: 700;
+  color: #0369a1;
+  font-size: 1rem;
+}
+
+.billing-total-item.grand .billing-value {
+  font-size: 1.15rem;
+}
+
 .summary-item {
   display: flex;
   justify-content: space-between;
