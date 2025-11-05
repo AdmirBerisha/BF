@@ -2025,6 +2025,11 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
       {currentSection === 'settings' && currentUser?.role === 'admin' && (
         <TenantSettings />
       )}
+
+      {/* Reports Section - Admin only */}
+      {currentSection === 'reports' && currentUser?.role === 'admin' && (
+        <Reports />
+      )}
     </main>
   </div>
 </div>
