@@ -3209,6 +3209,276 @@ async def get_tenant_statistics(admin: User = Depends(get_current_admin)):
             "orders": order_stats,
             "financial": {
                 "total_hours": round(total_hours, 2),
+
+
+# ============================================
+# REPORTING & EXPORT ENDPOINTS (Admin)
+# ============================================
+
+@api_router.get("/reports/orders-summary")
+async def get_orders_summary_report(
+    admin: User = Depends(get_current_admin),
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    status: Optional[str] = None
+):
+    """Get orders summary report with filters"""
+    try:
+        if admin.is_owner:
+            raise HTTPException(status_code=403, detail="Owner should use owner dashboard")
+        
+        # Build query
+        query = {"tenant_id": admin.tenant_id}
+        
+        if status:
+            query["status"] = status
+        
+        if start_date or end_date:
+            date_query = {}
+            if start_date:
+                date_query["$gte"] = start_date
+            if end_date:
+                date_query["$lte"] = end_date
+            if date_query:
+                query["date_received"] = date_query
+        
+        # Get orders
+        orders = await db.orders.find(query, {"_id": 0}).to_list(None)
+        
+        # Calculate summary
+        summary = {
+            "total_orders": len(orders),
+            "by_status": {},
+            "total_hours": 0,
+            "total_revenue": 0,
+            "total_material_cost": 0,
+            "orders": []
+        }
+        
+        for order in orders:
+            # Status breakdown
+            order_status = order.get('status', 'offen')
+            summary['by_status'][order_status] = summary['by_status'].get(order_status, 0) + 1
+            
+            # Calculate hours and revenue
+            reports = order.get('reports', [])
+            order_hours = 0
+            order_revenue = 0
+            for report in reports:
+                hours = report.get('hours_spent', 0)
+                rate = report.get('hourly_rate', 115.00)
+                if hours and rate:
+                    order_hours += float(hours)
+                    order_revenue += float(hours) * float(rate)
+            
+            summary['total_hours'] += order_hours
+            summary['total_revenue'] += order_revenue
+            
+            # Calculate material costs
+            materials = order.get('materials', [])
+            order_material_cost = 0
+            for material in materials:
+                qty = material.get('quantity', 0)
+                price = material.get('price', 0)
+                if qty and price:
+                    order_material_cost += float(qty) * float(price)
+            
+            summary['total_material_cost'] += order_material_cost
+            
+            # Add order summary
+            summary['orders'].append({
+                "id": order.get('id'),
+                "internal_reference": order.get('internal_reference'),
+                "client": order.get('client'),
+                "status": order.get('status'),
+                "date_received": order.get('date_received'),
+                "hours": round(order_hours, 2),
+                "revenue": round(order_revenue, 2),
+                "material_cost": round(order_material_cost, 2)
+            })
+        
+        # Round totals
+        summary['total_hours'] = round(summary['total_hours'], 2)
+        summary['total_revenue'] = round(summary['total_revenue'], 2)
+        summary['total_material_cost'] = round(summary['total_material_cost'], 2)
+        
+        return summary
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error getting orders summary: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/reports/monthly-breakdown")
+async def get_monthly_breakdown_report(admin: User = Depends(get_current_admin), year: int = None):
+    """Get monthly breakdown of orders, hours, and revenue"""
+    try:
+        if admin.is_owner:
+            raise HTTPException(status_code=403, detail="Owner should use owner dashboard")
+        
+        if not year:
+            year = datetime.now(timezone.utc).year
+        
+        # Get all orders for the year
+        orders = await db.orders.find({"tenant_id": admin.tenant_id}, {"_id": 0}).to_list(None)
+        
+        # Initialize monthly data
+        monthly_data = {}
+        for month in range(1, 13):
+            monthly_data[month] = {
+                "month": month,
+                "month_name": datetime(year, month, 1).strftime("%B"),
+                "orders_count": 0,
+                "total_hours": 0,
+                "total_revenue": 0,
+                "total_material_cost": 0
+            }
+        
+        # Process orders
+        for order in orders:
+            date_received = order.get('date_received')
+            if not date_received:
+                continue
+            
+            try:
+                order_date = datetime.fromisoformat(date_received.replace('Z', '+00:00'))
+                if order_date.year != year:
+                    continue
+                
+                month = order_date.month
+                monthly_data[month]['orders_count'] += 1
+                
+                # Calculate hours and revenue
+                reports = order.get('reports', [])
+                for report in reports:
+                    hours = report.get('hours_spent', 0)
+                    rate = report.get('hourly_rate', 115.00)
+                    if hours and rate:
+                        monthly_data[month]['total_hours'] += float(hours)
+                        monthly_data[month]['total_revenue'] += float(hours) * float(rate)
+                
+                # Calculate material costs
+                materials = order.get('materials', [])
+                for material in materials:
+                    qty = material.get('quantity', 0)
+                    price = material.get('price', 0)
+                    if qty and price:
+                        monthly_data[month]['total_material_cost'] += float(qty) * float(price)
+            except:
+                continue
+        
+        # Round values and convert to list
+        result = []
+        for month_data in monthly_data.values():
+            month_data['total_hours'] = round(month_data['total_hours'], 2)
+            month_data['total_revenue'] = round(month_data['total_revenue'], 2)
+            month_data['total_material_cost'] = round(month_data['total_material_cost'], 2)
+            result.append(month_data)
+        
+        return {
+            "year": year,
+            "monthly_data": result,
+            "totals": {
+                "orders": sum(m['orders_count'] for m in result),
+                "hours": round(sum(m['total_hours'] for m in result), 2),
+                "revenue": round(sum(m['total_revenue'] for m in result), 2),
+                "material_cost": round(sum(m['total_material_cost'] for m in result), 2)
+            }
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error getting monthly breakdown: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/export/orders-csv")
+async def export_orders_csv(admin: User = Depends(get_current_admin)):
+    """Export orders to CSV"""
+    try:
+        if admin.is_owner:
+            raise HTTPException(status_code=403, detail="Owner should use owner dashboard")
+        
+        from io import StringIO
+        import csv
+        
+        # Get orders
+        orders = await db.orders.find({"tenant_id": admin.tenant_id}, {"_id": 0}).to_list(None)
+        
+        # Create CSV
+        output = StringIO()
+        writer = csv.writer(output)
+        
+        # Header
+        writer.writerow([
+            'Interne Ref.',
+            'Externe Auftrags-Nr.',
+            'Auftraggeber',
+            'Status',
+            'Empfangsdatum',
+            'Ort',
+            'Liegenschaft',
+            'Objekt',
+            'Kontakt',
+            'Gesamtstunden',
+            'Umsatz (CHF)',
+            'Materialkosten (CHF)'
+        ])
+        
+        # Data rows
+        for order in orders:
+            # Calculate hours and revenue
+            reports = order.get('reports', [])
+            total_hours = sum(float(r.get('hours_spent', 0)) for r in reports)
+            total_revenue = sum(
+                float(r.get('hours_spent', 0)) * float(r.get('hourly_rate', 115.00))
+                for r in reports
+            )
+            
+            # Calculate material costs
+            materials = order.get('materials', [])
+            material_cost = sum(
+                float(m.get('quantity', 0)) * float(m.get('price', 0))
+                for m in materials
+            )
+            
+            writer.writerow([
+                order.get('internal_reference', ''),
+                order.get('order_number', ''),
+                order.get('client', ''),
+                order.get('status', ''),
+                order.get('date_received', ''),
+                order.get('location', ''),
+                order.get('property_name', ''),
+                order.get('object_info', ''),
+                order.get('contact_person', ''),
+                round(total_hours, 2),
+                round(total_revenue, 2),
+                round(material_cost, 2)
+            ])
+        
+        # Create response
+        from fastapi.responses import StreamingResponse
+        output.seek(0)
+        
+        # Audit log
+        await create_audit_log(
+            user=admin,
+            action="export_orders_csv",
+            resource_type="order",
+            details={"orders_count": len(orders)}
+        )
+        
+        return StreamingResponse(
+            iter([output.getvalue()]),
+            media_type="text/csv",
+            headers={"Content-Disposition": "attachment; filename=orders_export.csv"}
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error exporting orders to CSV: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
                 "total_revenue": round(total_revenue, 2)
             },
             "resources": {
