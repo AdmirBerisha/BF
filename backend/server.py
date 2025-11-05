@@ -3011,6 +3011,15 @@ async def deactivate_user(user_id: str, admin: User = Depends(get_current_admin)
             {"$set": {"is_active": False}}
         )
         
+        # Audit log
+        await create_audit_log(
+            user=admin,
+            action="user_deactivated",
+            resource_type="user",
+            resource_id=user_id,
+            details={"username": existing_user.get('username')}
+        )
+        
         logging.info(f"Admin {admin.username} deactivated user: {user_id}")
         
         return {"message": "User deactivated successfully"}
