@@ -2909,6 +2909,15 @@ async def create_user(user_create: UserCreate, admin: User = Depends(get_current
         # Insert into database
         await db.users.insert_one(user_dict)
         
+        # Audit log
+        await create_audit_log(
+            user=admin,
+            action="user_created",
+            resource_type="user",
+            resource_id=new_user.id,
+            details={"username": new_user.username, "role": new_user.role}
+        )
+        
         logging.info(f"Admin {admin.username} created new user: {new_user.username}")
         
         # Return user without password
