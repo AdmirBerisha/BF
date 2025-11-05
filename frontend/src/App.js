@@ -2011,6 +2011,11 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
       {currentSection === 'audit' && currentUser?.role === 'admin' && (
         <AuditLog />
       )}
+
+      {/* Settings Section - Admin only */}
+      {currentSection === 'settings' && currentUser?.role === 'admin' && (
+        <TenantSettings />
+      )}
     </main>
   </div>
 </div>
