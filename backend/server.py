@@ -242,6 +242,20 @@ class TenantUpdate(BaseModel):
     is_active: Optional[bool] = None
     owner_notes: Optional[str] = None
 
+class AuditLog(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    tenant_id: Optional[str] = None  # None for platform-wide actions
+    user_id: str
+    username: str  # Denormalized for quick display
+    action: str  # e.g., "user_created", "user_updated", "order_created", "login"
+    resource_type: str  # e.g., "user", "order", "tenant"
+    resource_id: Optional[str] = None
+    details: Optional[dict] = None  # Additional context
+    ip_address: Optional[str] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
 class Comment(BaseModel):
     model_config = ConfigDict(extra="ignore")
     
