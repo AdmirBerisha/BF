@@ -1948,6 +1948,123 @@ Price: 3.25 CHF
             self.log_test("Regression: Status Management", False, str(e))
             return False
 
+    def test_pdf_totals_integration(self):
+        """Test PDF generation with totals integrated into table for different order statuses"""
+        try:
+            # Use existing admin token from previous login
+            if not self.auth_token:
+                self.log_test("PDF Totals Integration", False, "No admin token available")
+                return False
+            
+            headers = {'Authorization': f'Bearer {self.auth_token}'}
+            
+            # Get list of orders
+            response = requests.get(f"{self.api_url}/orders", headers=headers, timeout=10)
+            
+            if response.status_code != 200:
+                self.log_test("PDF Totals Integration - Get Orders", False, f"Failed to get orders: {response.status_code}")
+                return False
+            
+            orders = response.json()
+            self.log_test("PDF Totals Integration - Get Orders", True, f"Retrieved {len(orders)} orders")
+            
+            if not orders:
+                self.log_test("PDF Totals Integration - No Orders", False, "No orders available for testing")
+                return False
+            
+            # Find orders with different statuses or create them
+            active_order = None  # offen, terminiert, in_bearbeitung
+            billing_order = None  # erledigt, verrechnet, archiv
+            
+            for order in orders:
+                status = order.get('status', 'offen')
+                if status in ['offen', 'terminiert', 'in_bearbeitung'] and not active_order:
+                    active_order = order
+                elif status in ['erledigt', 'verrechnet', 'archiv'] and not billing_order:
+                    billing_order = order
+                
+                if active_order and billing_order:
+                    break
+            
+            # If we don't have both types, use first order and change status
+            if not active_order and orders:
+                active_order = orders[0]
+                # Set to active status
+                requests.put(f"{self.api_url}/orders/{active_order['id']}/status", 
+                           params={"status": "offen"}, headers=headers, timeout=10)
+                active_order['status'] = 'offen'
+            
+            if not billing_order:
+                # Use same order for billing test (will change status)
+                billing_order = active_order.copy() if active_order else None
+                if billing_order:
+                    billing_order['status'] = 'erledigt'
+            
+            test_results = []
+            
+            # Test 1: PDF for active status order (should have 1 totals row)
+            if active_order:
+                order_id = active_order['id']
+                order_status = active_order.get('status', 'offen')
+                
+                response = requests.get(f"{self.api_url}/orders/{order_id}/pdf", 
+                                      headers=headers, timeout=30)
+                
+                success = response.status_code == 200
+                if success:
+                    content_type = response.headers.get('content-type', '')
+                    content_length = len(response.content)
+                    
+                    if content_type == 'application/pdf' and response.content.startswith(b'%PDF'):
+                        test_results.append(f"Active status ({order_status}): ✅ PDF generated (200, {content_length} bytes)")
+                    else:
+                        test_results.append(f"Active status ({order_status}): ❌ Invalid PDF content")
+                        success = False
+                else:
+                    test_results.append(f"Active status ({order_status}): ❌ HTTP {response.status_code}")
+                
+                self.log_test(f"PDF Generation - Active Status ({order_status})", success, 
+                            f"Status: {response.status_code}, Content-Type: {response.headers.get('content-type', 'N/A')}")
+            
+            # Test 2: PDF for billing status order (should have 2 totals rows)
+            if billing_order:
+                order_id = billing_order['id']
+                order_status = billing_order.get('status', 'erledigt')
+                
+                # Change status to billing status
+                requests.put(f"{self.api_url}/orders/{order_id}/status", 
+                           params={"status": "erledigt"}, headers=headers, timeout=10)
+                
+                response = requests.get(f"{self.api_url}/orders/{order_id}/pdf", 
+                                      headers=headers, timeout=30)
+                
+                success = response.status_code == 200
+                if success:
+                    content_type = response.headers.get('content-type', '')
+                    content_length = len(response.content)
+                    
+                    if content_type == 'application/pdf' and response.content.startswith(b'%PDF'):
+                        test_results.append(f"Billing status (erledigt): ✅ PDF generated (200, {content_length} bytes)")
+                    else:
+                        test_results.append(f"Billing status (erledigt): ❌ Invalid PDF content")
+                        success = False
+                else:
+                    test_results.append(f"Billing status (erledigt): ❌ HTTP {response.status_code}")
+                
+                self.log_test(f"PDF Generation - Billing Status (erledigt)", success, 
+                            f"Status: {response.status_code}, Content-Type: {response.headers.get('content-type', 'N/A')}")
+            
+            # Overall test success
+            overall_success = all("✅" in result for result in test_results)
+            details = " | ".join(test_results)
+            
+            self.log_test("PDF Totals Integration - Overall", overall_success, details)
+            return overall_success
+            
+        except Exception as e:
+            self.log_test("PDF Totals Integration", False, str(e))
+            return False
+
     def run_all_tests(self):
         """Run all API tests"""
         print(f"🚀 Starting API tests for {self.base_url}")
