@@ -560,6 +560,19 @@ async def login(user_data: UserLogin):
     }
     
     access_token = create_access_token(data=token_data)
+    
+    # Audit log for login
+    try:
+        user_obj = User(**user)
+        await create_audit_log(
+            user=user_obj,
+            action="user_login",
+            resource_type="user",
+            resource_id=user['id']
+        )
+    except Exception as e:
+        logging.error(f"Error creating login audit log: {e}")
+    
     return Token(access_token=access_token, token_type="bearer")
 
 @api_router.post("/change-password")
