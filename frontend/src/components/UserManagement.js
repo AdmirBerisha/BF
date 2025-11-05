@@ -278,6 +278,21 @@ export function UserManagement({ currentUser }) {
                         >
                           <Edit size={16} />
                         </Button>
+                        {user.id !== currentUser.id && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              setSelectedUser(user);
+                              setNewPassword('');
+                              setGeneratedPassword('');
+                              setShowPasswordResetDialog(true);
+                            }}
+                            title="Passwort zurücksetzen"
+                          >
+                            <Key size={16} />
+                          </Button>
+                        )}
                         {user.is_active && user.id !== currentUser.id && (
                           <Button
                             variant="ghost"
