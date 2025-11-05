@@ -323,6 +323,18 @@ backend:
         agent: "testing"
         comment: "✅ Orders API working correctly. All orders include location field. Tenant filtering operational. GET /api/orders returns proper order data with location information."
 
+  - task: "Owner Dashboard API endpoints"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ OWNER DASHBOARD API TESTING COMPLETE: All 8/8 tests passed successfully. ✅ Owner Login: craftman_owner_2025 authentication working, JWT contains is_owner=true, role='owner', tenant_id=null. ✅ Dashboard Overview: GET /api/owner/dashboard/overview returns total_tenants, active_tenants, total_users, total_orders, subscription_stats, status_stats objects. ✅ Get All Tenants: GET /api/owner/tenants returns enriched tenant data with user_count, order_count, admins. 'Test Firma GmbH' tenant found. ✅ Create Tenant: POST /api/owner/tenants successfully created 'Demo Firma AG' with trial plan. ✅ Update Tenant: PUT /api/owner/tenants/{id} successfully updated subscription_plan to professional and status to active. ✅ Tenant Statistics: GET /api/owner/tenants/{id}/stats returns detailed stats (users, orders, material_pool_items, suppliers, customers). ✅ Deactivate Tenant: DELETE /api/owner/tenants/{id} successfully deactivated tenant (is_active=false, subscription_status=cancelled). ✅ Access Control: Non-owner user (admin_test) correctly receives 403 Forbidden when accessing owner endpoints. All CRUD operations functional with proper tenant management and access control."
+
 frontend:
   - task: "RapportDialog component"
     implemented: true
