@@ -2498,6 +2498,98 @@ input[type="time"].input-simple::-webkit-calendar-picker-indicator {
 }
 
 .disabled-input {
+
+
+/* Password Reset Dialog */
+.password-reset-dialog {
+  max-width: 500px;
+}
+
+.password-reset-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.password-generator-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem;
+  background: #f0f9ff;
+  border: 1px dashed #0ea5e9;
+  border-radius: 0.375rem;
+  text-align: center;
+}
+
+.generate-btn {
+  font-weight: 600;
+}
+
+.generator-hint {
+  font-size: 0.75rem;
+  color: #0c4a6e;
+  font-style: italic;
+}
+
+.password-input-group {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.password-input {
+  flex: 1;
+  font-family: monospace;
+  font-size: 0.95rem;
+}
+
+.copy-password-btn {
+  padding: 0.5rem;
+}
+
+.password-display {
+  padding: 1rem;
+  background: #fef3c7;
+  border: 2px solid #fbbf24;
+  border-radius: 0.375rem;
+}
+
+.password-display-label {
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: #92400e;
+  margin-bottom: 0.5rem;
+}
+
+.password-display-value {
+  font-family: monospace;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #1e293b;
+  padding: 0.75rem;
+  background: white;
+  border-radius: 0.25rem;
+  margin-bottom: 0.5rem;
+  letter-spacing: 0.05em;
+}
+
+.password-display-hint {
+  font-size: 0.75rem;
+  color: #92400e;
+  font-weight: 500;
+}
+
+.reset-btn {
+  background: #dc2626;
+  color: white;
+}
+
+.reset-btn:hover {
+  background: #b91c1c;
+}
+
   background-color: #f8fafc;
   color: #64748b;
   cursor: not-allowed;
