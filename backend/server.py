@@ -3222,7 +3222,22 @@ async def get_tenant_statistics(admin: User = Depends(get_current_admin)):
             "orders": order_stats,
             "financial": {
                 "total_hours": round(total_hours, 2),
-
+                "total_revenue": round(total_revenue, 2)
+            },
+            "resources": {
+                "material_pool_items": material_pool_count,
+                "suppliers": supplier_count,
+                "customers": customer_count
+            },
+            "recent_activity": {
+                "orders_last_30_days": recent_orders
+            }
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error getting tenant statistics: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 # ============================================
 # REPORTING & EXPORT ENDPOINTS (Admin)
