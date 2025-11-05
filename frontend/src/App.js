@@ -711,6 +711,95 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
     );
   }
 
+  // Check if current user is owner
+  const isOwner = currentUser?.is_owner === true;
+
+  // If owner, show Owner Dashboard
+  if (isOwner) {
+    return (
+      <div className="app-container">
+        <div className="content-wrapper">
+          <header className="header">
+            <div className="header-content">
+              <div className="logo-section">
+                <FileText className="logo-icon" size={32} />
+                <h1 className="title">Craftman - Owner Portal</h1>
+              </div>
+              <p className="subtitle">Plattform-Verwaltung und Tenant-Management</p>
+            </div>
+            <div className="header-actions">
+              <div className="user-info">
+                <UserIcon size={16} />
+                <span>{currentUser?.username} (Owner)</span>
+              </div>
+              <Dialog open={showPasswordDialog} onOpenChange={setShowPasswordDialog}>
+                <DialogTrigger asChild>
+                  <Button variant="outline" size="sm" className="action-btn">
+                    <Key size={16} />
+                    Passwort ändern
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Passwort ändern</DialogTitle>
+                    <DialogDescription>Ändern Sie Ihr Passwort</DialogDescription>
+                  </DialogHeader>
+                  <form onSubmit={handlePasswordChange} className="password-form">
+                    <div className="form-group">
+                      <Label htmlFor="old-password">Altes Passwort</Label>
+                      <Input
+                        id="old-password"
+                        data-testid="old-password-input"
+                        type="password"
+                        value={oldPassword}
+                        onChange={(e) => setOldPassword(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="form-group">
+                      <Label htmlFor="new-password">Neues Passwort</Label>
+                      <Input
+                        id="new-password"
+                        data-testid="new-password-input"
+                        type="password"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="form-group">
+                      <Label htmlFor="confirm-password">Neues Passwort bestätigen</Label>
+                      <Input
+                        id="confirm-password"
+                        data-testid="confirm-password-input"
+                        type="password"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <Button data-testid="submit-password-change" type="submit" className="submit-btn">
+                      Passwort ändern
+                    </Button>
+                  </form>
+                </DialogContent>
+              </Dialog>
+              <Button data-testid="logout-button" variant="outline" size="sm" onClick={handleLogout} className="action-btn">
+                <LogOut size={16} />
+                Abmelden
+              </Button>
+            </div>
+          </header>
+
+          <main className="main-content owner-main">
+            <OwnerDashboard />
+          </main>
+        </div>
+      </div>
+    );
+  }
+
+  // Regular user view
   return (
     <div className="app-container">
       <div className="content-wrapper">
