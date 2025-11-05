@@ -974,6 +974,14 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                     <FileText size={20} />
                     <span>Audit-Log</span>
                   </Button>
+                  <Button
+                    variant={currentSection === 'settings' ? 'default' : 'ghost'}
+                    className="sidebar-btn"
+                    onClick={() => setCurrentSection('settings')}
+                  >
+                    <Settings size={20} />
+                    <span>Einstellungen</span>
+                  </Button>
                 </>
               )}
             </nav>
