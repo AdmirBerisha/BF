@@ -3079,6 +3079,153 @@ async def reset_user_password(user_id: str, password_reset: PasswordReset, admin
         # Audit log
         await create_audit_log(
             user=admin,
+
+
+# ============================================
+# TENANT SETTINGS ENDPOINTS (Admin)
+# ============================================
+
+@api_router.get("/tenant/settings")
+async def get_tenant_settings(admin: User = Depends(get_current_admin)):
+    """Get tenant settings (admin only)"""
+    try:
+        # Owner cannot access this (they use owner dashboard)
+        if admin.is_owner:
+            raise HTTPException(status_code=403, detail="Owner should use owner dashboard")
+        
+        # Get tenant
+        tenant = await db.tenants.find_one({"id": admin.tenant_id}, {"_id": 0})
+        if not tenant:
+            raise HTTPException(status_code=404, detail="Tenant not found")
+        
+        return tenant
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error getting tenant settings: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.put("/tenant/settings")
+async def update_tenant_settings(tenant_update: TenantUpdate, admin: User = Depends(get_current_admin)):
+    """Update tenant settings (admin only)"""
+    try:
+        # Owner cannot access this
+        if admin.is_owner:
+            raise HTTPException(status_code=403, detail="Owner should use owner dashboard")
+        
+        # Prepare update data
+        update_data = {k: v for k, v in tenant_update.model_dump().items() if v is not None}
+        
+        if not update_data:
+            raise HTTPException(status_code=400, detail="No update data provided")
+        
+        # Add updated_at
+        update_data['updated_at'] = datetime.now(timezone.utc).isoformat()
+        
+        # Serialize datetime fields
+        if 'subscription_expires' in update_data and update_data['subscription_expires']:
+            update_data['subscription_expires'] = update_data['subscription_expires'].isoformat()
+        
+        # Update tenant
+        await db.tenants.update_one(
+            {"id": admin.tenant_id},
+            {"$set": update_data}
+        )
+        
+        # Audit log
+        await create_audit_log(
+            user=admin,
+            action="tenant_settings_updated",
+            resource_type="tenant",
+            resource_id=admin.tenant_id,
+            details={"updated_fields": list(update_data.keys())}
+        )
+        
+        logging.info(f"Admin {admin.username} updated tenant settings: {admin.tenant_id}")
+        
+        # Return updated tenant
+        updated_tenant = await db.tenants.find_one({"id": admin.tenant_id}, {"_id": 0})
+        return updated_tenant
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error updating tenant settings: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/tenant/statistics")
+async def get_tenant_statistics(admin: User = Depends(get_current_admin)):
+    """Get tenant statistics and reports (admin only)"""
+    try:
+        if admin.is_owner:
+            raise HTTPException(status_code=403, detail="Owner should use owner dashboard")
+        
+        tenant_id = admin.tenant_id
+        
+        # User stats
+        users = await db.users.find({"tenant_id": tenant_id}, {"_id": 0}).to_list(None)
+        user_stats = {
+            "total": len(users),
+            "active": len([u for u in users if u.get('is_active', True)]),
+            "by_role": {}
+        }
+        for user in users:
+            role = user.get('role', 'handwerker')
+            user_stats['by_role'][role] = user_stats['by_role'].get(role, 0) + 1
+        
+        # Order stats
+        orders = await db.orders.find({"tenant_id": tenant_id}, {"_id": 0}).to_list(None)
+        order_stats = {
+            "total": len(orders),
+            "by_status": {},
+            "archived": len([o for o in orders if o.get('archived', False)])
+        }
+        for order in orders:
+            status = order.get('status', 'offen')
+            order_stats['by_status'][status] = order_stats['by_status'].get(status, 0) + 1
+        
+        # Calculate total hours and revenue
+        total_hours = 0
+        total_revenue = 0
+        for order in orders:
+            reports = order.get('reports', [])
+            for report in reports:
+                hours = report.get('hours_spent', 0)
+                rate = report.get('hourly_rate', 115.00)
+                if hours and rate:
+                    total_hours += float(hours)
+                    total_revenue += float(hours) * float(rate)
+        
+        # Material stats
+        material_pool_count = await db.material_pool.count_documents({"tenant_id": tenant_id})
+        supplier_count = await db.suppliers.count_documents({"tenant_id": tenant_id})
+        customer_count = await db.customers.count_documents({"tenant_id": tenant_id})
+        
+        # Recent activity (last 30 days)
+        thirty_days_ago = datetime.now(timezone.utc) - timedelta(days=30)
+        recent_orders = len([o for o in orders if datetime.fromisoformat(o.get('date_received', '2000-01-01')) > thirty_days_ago])
+        
+        return {
+            "users": user_stats,
+            "orders": order_stats,
+            "financial": {
+                "total_hours": round(total_hours, 2),
+                "total_revenue": round(total_revenue, 2)
+            },
+            "resources": {
+                "material_pool_items": material_pool_count,
+                "suppliers": supplier_count,
+                "customers": customer_count
+            },
+            "recent_activity": {
+                "orders_last_30_days": recent_orders
+            }
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error getting tenant statistics: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
             action="password_reset",
             resource_type="user",
             resource_id=user_id,
