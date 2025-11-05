@@ -3006,6 +3006,82 @@ async def deactivate_user(user_id: str, admin: User = Depends(get_current_admin)
         if not existing_user:
             raise HTTPException(status_code=404, detail="User not found")
         
+
+
+# ============================================
+# AUDIT LOG ENDPOINTS (Admin/Owner)
+# ============================================
+
+@api_router.get("/audit-logs")
+async def get_audit_logs(
+    admin: User = Depends(get_current_admin),
+    limit: int = 100,
+    action: Optional[str] = None,
+    resource_type: Optional[str] = None,
+    user_id: Optional[str] = None
+):
+    """Get audit logs (filtered by tenant for admin, all for owner)"""
+    try:
+        # Build query
+        query = {}
+        
+        # Tenant filtering
+        if not admin.is_owner:
+            query["tenant_id"] = admin.tenant_id
+        
+        # Additional filters
+        if action:
+            query["action"] = action
+        if resource_type:
+            query["resource_type"] = resource_type
+        if user_id:
+            query["user_id"] = user_id
+        
+        # Get logs
+        logs = await db.audit_logs.find(query, {"_id": 0}).sort("created_at", -1).limit(limit).to_list(None)
+        
+        return logs
+    except Exception as e:
+        logging.error(f"Error getting audit logs: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/audit-logs/stats")
+async def get_audit_log_stats(admin: User = Depends(get_current_admin)):
+    """Get audit log statistics"""
+    try:
+        query = {}
+        if not admin.is_owner:
+            query["tenant_id"] = admin.tenant_id
+        
+        # Get total count
+        total_logs = await db.audit_logs.count_documents(query)
+        
+        # Get logs by action
+        pipeline = [
+            {"$match": query},
+            {"$group": {"_id": "$action", "count": {"$sum": 1}}},
+            {"$sort": {"count": -1}}
+        ]
+        actions = await db.audit_logs.aggregate(pipeline).to_list(None)
+        
+        # Get logs by user
+        pipeline = [
+            {"$match": query},
+            {"$group": {"_id": "$username", "count": {"$sum": 1}}},
+            {"$sort": {"count": -1}},
+            {"$limit": 10}
+        ]
+        users = await db.audit_logs.aggregate(pipeline).to_list(None)
+        
+        return {
+            "total_logs": total_logs,
+            "by_action": {item['_id']: item['count'] for item in actions},
+            "top_users": [{"username": item['_id'], "count": item['count']} for item in users]
+        }
+    except Exception as e:
+        logging.error(f"Error getting audit log stats: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
         # Check permissions
         if not admin.is_owner and existing_user.get('tenant_id') != admin.tenant_id:
             raise HTTPException(status_code=403, detail="Access denied")
