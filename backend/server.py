@@ -1364,13 +1364,40 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
                     mat_price_str,
                     mat_total_str
                 ])
+            
+            # Add grand total as last row in table (only for non-active status)
+            if show_material_totals and material_grand_total > 0:
+                # Bold style for totals
+                mat_totals_style = ParagraphStyle(
+                    'MaterialTotalsStyle',
+                    parent=cell_style,
+                    fontName='Helvetica-Bold',
+                    fontSize=9,
+                    textColor=colors.HexColor('#0c4a6e'),
+                )
+                
+                material_rows.append([
+                    '',
+                    Paragraph('Gesamttotal Material:', mat_totals_style),
+                    '',
+                    '',
+                    '',
+                    Paragraph(format_chf(material_grand_total), mat_totals_style)
+                ])
+        
+        # Calculate number of data rows (excluding totals row)
+        num_material_data_rows = len(sorted_materials) if materials_list else 0
+        total_material_rows = len(material_rows) + 1  # +1 for header
+        has_material_total_row = show_material_totals and material_grand_total > 0
         
         # Create material table - Same total width as work_table (180mm)
         # Distribute: 25mm + 85mm + 18mm + 20mm + 16mm + 16mm = 180mm
         material_table = Table(material_header + material_rows, colWidths=[25*mm, 85*mm, 18*mm, 20*mm, 16*mm, 16*mm])
-        material_table.setStyle(TableStyle([
+        
+        # Build style commands dynamically
+        mat_style_commands = [
             ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-            ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
+            ('FONTNAME', (0, 1), (-1, num_material_data_rows), 'Helvetica'),
             ('FONTSIZE', (0, 0), (-1, -1), 9),
             ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
             ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#475569')),
@@ -1384,35 +1411,16 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
             ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
             ('TOPPADDING', (0, 0), (-1, -1), 6),
             ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#cbd5e1')),
-        ]))
+        ]
+        
+        # Add special styling for totals row (background color)
+        if has_material_total_row:
+            mat_totals_row = num_material_data_rows + 1  # +1 for header
+            mat_style_commands.append(('BACKGROUND', (0, mat_totals_row), (-1, mat_totals_row), colors.HexColor('#f0f9ff')))
+        
+        material_table.setStyle(TableStyle(mat_style_commands))
         
         content.append(material_table)
-        
-        # Add material grand total only for non-active status
-        if show_material_totals and material_grand_total > 0:
-            content.append(Spacer(1, 2*mm))
-            
-            # Material total table
-            mat_total_data = [
-                ['Gesamttotal Material:', format_chf(material_grand_total)]
-            ]
-            
-            mat_total_table = Table(mat_total_data, colWidths=[60*mm, 40*mm])
-            mat_total_table.setStyle(TableStyle([
-                ('FONTNAME', (0, 0), (-1, -1), 'Helvetica-Bold'),
-                ('FONTSIZE', (0, 0), (-1, -1), 9),
-                ('TEXTCOLOR', (0, 0), (-1, -1), colors.HexColor('#0c4a6e')),
-                ('ALIGN', (0, 0), (0, -1), 'LEFT'),
-                ('ALIGN', (1, 0), (1, -1), 'RIGHT'),
-                ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#f0f9ff')),
-                ('LEFTPADDING', (0, 0), (-1, -1), 4),
-                ('RIGHTPADDING', (0, 0), (-1, -1), 4),
-                ('TOPPADDING', (0, 0), (-1, -1), 3),
-                ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
-                ('BOX', (0, 0), (-1, -1), 1, colors.HexColor('#0ea5e9')),
-            ]))
-            
-            content.append(mat_total_table)
         
         content.append(Spacer(1, 5*mm))
         
