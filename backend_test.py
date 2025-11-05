@@ -2369,8 +2369,11 @@ Price: 3.25 CHF
             
             if response.status_code != 400:
                 try:
-                    error_detail = response.json().get('detail', 'No detail')
-                    self.log_test("Validation Test - Invalid Role", False, f"Expected 400, got {response.status_code}, Response: {error_detail}")
+                    response_data = response.json()
+                    error_detail = response_data.get('detail', 'No detail')
+                    # Check if user was actually created with invalid role
+                    created_role = response_data.get('role', 'N/A') if response.status_code == 200 else 'N/A'
+                    self.log_test("Validation Test - Invalid Role", False, f"Expected 400, got {response.status_code}, Created role: {created_role}, Response: {error_detail}")
                 except:
                     self.log_test("Validation Test - Invalid Role", False, f"Expected 400, got {response.status_code}, Raw: {response.text[:200]}")
                 # Continue with other tests instead of returning False
