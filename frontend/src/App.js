@@ -954,6 +954,16 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                 <UserIcon size={20} />
                 <span>Kunden</span>
               </Button>
+              {currentUser?.role === 'admin' && (
+                <Button
+                  variant={currentSection === 'users' ? 'default' : 'ghost'}
+                  className="sidebar-btn"
+                  onClick={() => setCurrentSection('users')}
+                >
+                  <UsersIcon size={20} />
+                  <span>Benutzer</span>
+                </Button>
+              )}
             </nav>
           </aside>
 
