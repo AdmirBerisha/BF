@@ -79,6 +79,19 @@ class PasswordChange(BaseModel):
     old_password: str
     new_password: str
 
+class UserCreate(BaseModel):
+    username: str
+    password: str
+    role: str = "handwerker"
+    full_name: Optional[str] = None
+    email: Optional[str] = None
+
+class UserUpdate(BaseModel):
+    full_name: Optional[str] = None
+    email: Optional[str] = None
+    role: Optional[str] = None
+    is_active: Optional[bool] = None
+
 class Token(BaseModel):
     access_token: str
     token_type: str
