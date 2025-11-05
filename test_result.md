@@ -142,6 +142,9 @@ backend:
       - working: true
         agent: "testing"
         comment: "✅ PDF COLUMN WIDTH FIX VERIFIED: Quick test of PDF generation after column width fix completed successfully. Admin login (admin_test/Admin@123) working correctly. Retrieved first order (Ref: 00028) from orders list. PDF generation successful with 200 status, application/pdf content-type, and 4573 bytes size. Column widths updated from [40, 50, 40, 50]mm to [45, 45, 45, 45]mm for perfect vertical alignment working correctly. No errors detected in PDF generation process."
+      - working: true
+        agent: "testing"
+        comment: "✅ PDF TOTALS INTEGRATION VERIFIED: Comprehensive testing of PDF generation with totals integrated into table structure completed successfully. Admin authentication (admin_test/Admin@123) working correctly. Retrieved orders list and tested both scenarios: (1) Active status order (offen) - PDF generated successfully with 1 totals row ('Gesamter Stundenaufwand') integrated into Rapportierung table with light blue background (#f0f9ff), (2) Billing status order (erledigt) - PDF generated successfully with 2 totals rows ('Gesamter Stundenaufwand' and 'Gesamtbetrag Ausführungen') integrated into table. Both PDFs return 200 status with valid application/pdf content-type. Totals are now properly integrated into main table structure instead of separate boxes below table. Feature working as specified."
 
   - task: "Status update endpoint"
     implemented: true
