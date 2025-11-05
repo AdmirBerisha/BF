@@ -79,6 +79,9 @@ class PasswordChange(BaseModel):
     old_password: str
     new_password: str
 
+class PasswordReset(BaseModel):
+    new_password: str
+
 class UserCreate(BaseModel):
     username: str
     password: str
