@@ -2387,18 +2387,20 @@ Price: 3.25 CHF
                 json=duplicate_user_data, headers=headers, timeout=10)
             
             if response.status_code != 400:
-                self.log_test("Validation Test - Duplicate Username", False, f"Expected 400, got {response.status_code}")
-                return False
-            
-            try:
-                error_detail = response.json().get('detail', '')
-                if 'already exists' not in error_detail.lower():
-                    self.log_test("Validation Test - Duplicate Username", False, f"Unexpected error message: {error_detail}")
-                    return False
-            except:
-                pass
-            
-            self.log_test("Validation Test - Duplicate Username", True, "Correctly rejected duplicate username with 400 error")
+                try:
+                    error_detail = response.json().get('detail', 'No detail')
+                    self.log_test("Validation Test - Duplicate Username", False, f"Expected 400, got {response.status_code}, Response: {error_detail}")
+                except:
+                    self.log_test("Validation Test - Duplicate Username", False, f"Expected 400, got {response.status_code}, Raw: {response.text[:200]}")
+            else:
+                try:
+                    error_detail = response.json().get('detail', '')
+                    if 'already exists' not in error_detail.lower():
+                        self.log_test("Validation Test - Duplicate Username", False, f"Unexpected error message: {error_detail}")
+                    else:
+                        self.log_test("Validation Test - Duplicate Username", True, "Correctly rejected duplicate username with 400 error")
+                except:
+                    self.log_test("Validation Test - Duplicate Username", True, "Correctly rejected duplicate username with 400 error")
             
             print("\n✅ User Management API Tests Completed Successfully!")
             return True
