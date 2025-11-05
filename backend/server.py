@@ -2763,6 +2763,270 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+
+# ============================================
+# OWNER-ONLY Helper Function
+# ============================================
+
+async def get_current_owner(current_user: User = Depends(get_current_user)):
+    """Verify that the current user is the platform owner"""
+    if not current_user.is_owner:
+        raise HTTPException(
+            status_code=403,
+            detail="Access denied. Owner privileges required."
+        )
+    return current_user
+
+# ============================================
+# OWNER DASHBOARD ENDPOINTS
+# ============================================
+
+@api_router.get("/owner/dashboard/overview")
+async def get_owner_dashboard_overview(owner: User = Depends(get_current_owner)):
+    """Get system-wide overview for owner dashboard"""
+    try:
+        # Get all tenants
+        tenants = await db.tenants.find({}, {"_id": 0}).to_list(None)
+        total_tenants = len(tenants)
+        active_tenants = len([t for t in tenants if t.get('is_active', True)])
+        
+        # Get all users (excluding owner)
+        total_users = await db.users.count_documents({"is_owner": False})
+        
+        # Get all orders
+        total_orders = await db.orders.count_documents({})
+        
+        # Calculate subscription stats
+        subscription_stats = {
+            "trial": 0,
+            "basic": 0,
+            "professional": 0,
+            "enterprise": 0
+        }
+        
+        status_stats = {
+            "active": 0,
+            "suspended": 0,
+            "cancelled": 0,
+            "expired": 0
+        }
+        
+        for tenant in tenants:
+            plan = tenant.get('subscription_plan', 'trial')
+            status = tenant.get('subscription_status', 'active')
+            if plan in subscription_stats:
+                subscription_stats[plan] += 1
+            if status in status_stats:
+                status_stats[status] += 1
+        
+        return {
+            "total_tenants": total_tenants,
+            "active_tenants": active_tenants,
+            "inactive_tenants": total_tenants - active_tenants,
+            "total_users": total_users,
+            "total_orders": total_orders,
+            "subscription_stats": subscription_stats,
+            "status_stats": status_stats
+        }
+    except Exception as e:
+        logging.error(f"Error getting dashboard overview: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/owner/tenants")
+async def get_all_tenants(owner: User = Depends(get_current_owner)):
+    """Get list of all tenants with statistics"""
+    try:
+        tenants = await db.tenants.find({}, {"_id": 0}).to_list(None)
+        
+        # Enrich each tenant with statistics
+        enriched_tenants = []
+        for tenant in tenants:
+            tenant_id = tenant['id']
+            
+            # Count users
+            user_count = await db.users.count_documents({"tenant_id": tenant_id})
+            
+            # Count orders
+            order_count = await db.orders.count_documents({"tenant_id": tenant_id})
+            
+            # Get admin users
+            admins = await db.users.find(
+                {"tenant_id": tenant_id, "role": "admin"},
+                {"_id": 0, "username": 1, "email": 1}
+            ).to_list(None)
+            
+            enriched_tenants.append({
+                **tenant,
+                "user_count": user_count,
+                "order_count": order_count,
+                "admins": admins
+            })
+        
+        # Sort by created_at descending
+        enriched_tenants.sort(key=lambda x: x.get('created_at', datetime.min), reverse=True)
+        
+        return enriched_tenants
+    except Exception as e:
+        logging.error(f"Error getting tenants: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.post("/owner/tenants")
+async def create_tenant(tenant_create: TenantCreate, owner: User = Depends(get_current_owner)):
+    """Create a new tenant"""
+    try:
+        # Create tenant object
+        tenant = Tenant(
+            **tenant_create.model_dump(),
+            created_by=owner.id
+        )
+        
+        # Convert to dict and serialize datetime
+        tenant_dict = tenant.model_dump()
+        tenant_dict['created_at'] = tenant_dict['created_at'].isoformat()
+        tenant_dict['updated_at'] = tenant_dict['updated_at'].isoformat()
+        if tenant_dict.get('subscription_expires'):
+            tenant_dict['subscription_expires'] = tenant_dict['subscription_expires'].isoformat()
+        
+        # Insert into database
+        await db.tenants.insert_one(tenant_dict)
+        
+        logging.info(f"Owner {owner.username} created new tenant: {tenant.name} ({tenant.id})")
+        
+        return tenant
+    except Exception as e:
+        logging.error(f"Error creating tenant: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.put("/owner/tenants/{tenant_id}")
+async def update_tenant(tenant_id: str, tenant_update: TenantUpdate, owner: User = Depends(get_current_owner)):
+    """Update an existing tenant"""
+    try:
+        # Check if tenant exists
+        existing_tenant = await db.tenants.find_one({"id": tenant_id}, {"_id": 0})
+        if not existing_tenant:
+            raise HTTPException(status_code=404, detail="Tenant not found")
+        
+        # Prepare update data (only non-None fields)
+        update_data = {k: v for k, v in tenant_update.model_dump().items() if v is not None}
+        
+        if not update_data:
+            raise HTTPException(status_code=400, detail="No update data provided")
+        
+        # Add updated_at timestamp
+        update_data['updated_at'] = datetime.now(timezone.utc).isoformat()
+        
+        # Serialize datetime fields
+        if 'subscription_expires' in update_data and update_data['subscription_expires']:
+            update_data['subscription_expires'] = update_data['subscription_expires'].isoformat()
+        
+        # Update in database
+        await db.tenants.update_one(
+            {"id": tenant_id},
+            {"$set": update_data}
+        )
+        
+        logging.info(f"Owner {owner.username} updated tenant: {tenant_id}")
+        
+        # Return updated tenant
+        updated_tenant = await db.tenants.find_one({"id": tenant_id}, {"_id": 0})
+        return updated_tenant
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error updating tenant: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.delete("/owner/tenants/{tenant_id}")
+async def deactivate_tenant(tenant_id: str, owner: User = Depends(get_current_owner)):
+    """Deactivate a tenant (soft delete)"""
+    try:
+        # Check if tenant exists
+        existing_tenant = await db.tenants.find_one({"id": tenant_id}, {"_id": 0})
+        if not existing_tenant:
+            raise HTTPException(status_code=404, detail="Tenant not found")
+        
+        # Deactivate tenant
+        await db.tenants.update_one(
+            {"id": tenant_id},
+            {"$set": {
+                "is_active": False,
+                "subscription_status": "cancelled",
+                "updated_at": datetime.now(timezone.utc).isoformat()
+            }}
+        )
+        
+        # Deactivate all users in this tenant
+        await db.users.update_many(
+            {"tenant_id": tenant_id},
+            {"$set": {"is_active": False}}
+        )
+        
+        logging.info(f"Owner {owner.username} deactivated tenant: {tenant_id}")
+        
+        return {"message": "Tenant deactivated successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error deactivating tenant: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/owner/tenants/{tenant_id}/stats")
+async def get_tenant_statistics(tenant_id: str, owner: User = Depends(get_current_owner)):
+    """Get detailed statistics for a specific tenant"""
+    try:
+        # Check if tenant exists
+        tenant = await db.tenants.find_one({"id": tenant_id}, {"_id": 0})
+        if not tenant:
+            raise HTTPException(status_code=404, detail="Tenant not found")
+        
+        # Get user statistics
+        users = await db.users.find({"tenant_id": tenant_id}, {"_id": 0}).to_list(None)
+        user_stats = {
+            "total": len(users),
+            "active": len([u for u in users if u.get('is_active', True)]),
+            "by_role": {}
+        }
+        
+        for user in users:
+            role = user.get('role', 'handwerker')
+            user_stats['by_role'][role] = user_stats['by_role'].get(role, 0) + 1
+        
+        # Get order statistics
+        orders = await db.orders.find({"tenant_id": tenant_id}, {"_id": 0}).to_list(None)
+        order_stats = {
+            "total": len(orders),
+            "by_status": {},
+            "archived": len([o for o in orders if o.get('archived', False)])
+        }
+        
+        for order in orders:
+            status = order.get('status', 'offen')
+            order_stats['by_status'][status] = order_stats['by_status'].get(status, 0) + 1
+        
+        # Get material pool size
+        material_pool_count = await db.material_pool.count_documents({"tenant_id": tenant_id})
+        
+        # Get supplier count
+        supplier_count = await db.suppliers.count_documents({"tenant_id": tenant_id})
+        
+        # Get customer count
+        customer_count = await db.customers.count_documents({"tenant_id": tenant_id})
+        
+        return {
+            "tenant": tenant,
+            "users": user_stats,
+            "orders": order_stats,
+            "material_pool_items": material_pool_count,
+            "suppliers": supplier_count,
+            "customers": customer_count
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error getting tenant statistics: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 # Include the router in the main app (must be after all endpoints are defined)
 app.include_router(api_router)
 
