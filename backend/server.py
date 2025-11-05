@@ -3006,7 +3006,85 @@ async def deactivate_user(user_id: str, admin: User = Depends(get_current_admin)
         if not existing_user:
             raise HTTPException(status_code=404, detail="User not found")
         
+        # Check permissions
+        if not admin.is_owner and existing_user.get('tenant_id') != admin.tenant_id:
+            raise HTTPException(status_code=403, detail="Access denied")
+        
+        # Prevent deactivating owner users
+        if existing_user.get('is_owner'):
+            raise HTTPException(status_code=403, detail="Cannot deactivate owner users")
+        
+        # Prevent admin from deactivating themselves
+        if user_id == admin.id:
+            raise HTTPException(status_code=400, detail="Cannot deactivate yourself")
+        
+        # Deactivate user
+        await db.users.update_one(
+            {"id": user_id},
+            {"$set": {"is_active": False}}
+        )
+        
+        # Audit log
+        await create_audit_log(
+            user=admin,
+            action="user_deactivated",
+            resource_type="user",
+            resource_id=user_id,
+            details={"username": existing_user.get('username')}
+        )
+        
+        logging.info(f"Admin {admin.username} deactivated user: {user_id}")
+        
+        return {"message": "User deactivated successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error deactivating user: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
+@api_router.post("/users/{user_id}/reset-password")
+async def reset_user_password(user_id: str, password_reset: PasswordReset, admin: User = Depends(get_current_admin)):
+    """Reset a user's password (admin only)"""
+    try:
+        # Find the user
+        existing_user = await db.users.find_one({"id": user_id}, {"_id": 0})
+        if not existing_user:
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        # Check permissions
+        if not admin.is_owner and existing_user.get('tenant_id') != admin.tenant_id:
+            raise HTTPException(status_code=403, detail="Access denied")
+        
+        # Prevent resetting owner passwords
+        if existing_user.get('is_owner'):
+            raise HTTPException(status_code=403, detail="Cannot reset owner passwords")
+        
+        # Hash new password
+        hashed_password = pwd_context.hash(password_reset.new_password)
+        
+        # Update password
+        await db.users.update_one(
+            {"id": user_id},
+            {"$set": {"hashed_password": hashed_password}}
+        )
+        
+        # Audit log
+        await create_audit_log(
+            user=admin,
+            action="password_reset",
+            resource_type="user",
+            resource_id=user_id,
+            details={"username": existing_user.get('username')}
+        )
+        
+        logging.info(f"Admin {admin.username} reset password for user: {user_id}")
+        
+        return {"message": "Password reset successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error resetting password: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 # ============================================
 # AUDIT LOG ENDPOINTS (Admin/Owner)
