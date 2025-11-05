@@ -1524,8 +1524,17 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
         doc.build(content)
         buffer.seek(0)
         
-        # Return PDF as response
-        filename = f"Auftrag_{order.get('internal_reference', order_id)}.pdf"
+        # Create filename: InterneRef_ErstellungsdatumZeit_Auftraggeber.pdf
+        internal_ref = order.get('internal_reference', order_id)
+        client = order.get('client', 'Unbekannt')
+        # Clean client name (remove special characters for filename)
+        client_clean = ''.join(c for c in client if c.isalnum() or c in (' ', '-', '_')).replace(' ', '_')
+        # Get current datetime
+        now = datetime.now(timezone.utc)
+        datetime_str = now.strftime('%Y%m%d%H%M')
+        
+        filename = f"{internal_ref}_{datetime_str}_{client_clean}.pdf"
+        
         return StreamingResponse(
             buffer,
             media_type="application/pdf",
