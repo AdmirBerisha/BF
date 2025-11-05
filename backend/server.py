@@ -1245,11 +1245,52 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
                     rate_str
                 ])
             
+            # Add totals as rows at the bottom of the table
+            if show_hours_totals and total_hours > 0:
+                # Bold style for totals
+                totals_style = ParagraphStyle(
+                    'TotalsStyle',
+                    parent=cell_style,
+                    fontName='Helvetica-Bold',
+                    fontSize=9,
+                    textColor=colors.HexColor('#0c4a6e'),
+                )
+                
+                # For active status: only hours row
+                # For billing status: hours + cost rows
+                if is_active_status:
+                    work_rows.append([
+                        Paragraph('Gesamter Stundenaufwand:', totals_style),
+                        '',
+                        Paragraph(f'{total_hours:.2f}', totals_style),
+                        ''
+                    ])
+                else:
+                    work_rows.append([
+                        Paragraph('Gesamter Stundenaufwand:', totals_style),
+                        '',
+                        Paragraph(f'{total_hours:.2f}', totals_style),
+                        ''
+                    ])
+                    work_rows.append([
+                        Paragraph('Gesamtbetrag Ausführungen:', totals_style),
+                        '',
+                        '',
+                        Paragraph(format_chf(total_cost), totals_style)
+                    ])
+            
+            # Calculate number of data rows (excluding totals rows)
+            num_data_rows = len(reports)
+            total_rows = len(work_rows) + 1  # +1 for header
+            num_totals_rows = total_rows - num_data_rows - 1
+            
             # Create table with proper column widths - Total width = 180mm
             work_table = Table(work_header + work_rows, colWidths=[35*mm, 100*mm, 20*mm, 25*mm])
-            work_table.setStyle(TableStyle([
+            
+            # Build style commands dynamically
+            style_commands = [
                 ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-                ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
+                ('FONTNAME', (0, 1), (-1, num_data_rows), 'Helvetica'),
                 ('FONTSIZE', (0, 0), (-1, -1), 9),
                 ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
                 ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#475569')),
@@ -1261,38 +1302,16 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
                 ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
                 ('TOPPADDING', (0, 0), (-1, -1), 6),
                 ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#cbd5e1')),
-            ]))
+            ]
+            
+            # Add special styling for totals rows (background color)
+            if num_totals_rows > 0:
+                totals_start_row = num_data_rows + 1  # +1 for header
+                style_commands.append(('BACKGROUND', (0, totals_start_row), (-1, -1), colors.HexColor('#f0f9ff')))
+            
+            work_table.setStyle(TableStyle(style_commands))
             
             content.append(work_table)
-            
-            # Add hours totals ALWAYS (show_hours_totals is always True)
-            if show_hours_totals and total_hours > 0:
-                content.append(Spacer(1, 2*mm))
-                
-                # Totals table - aligned to the right side
-                # For active status: only hours, for billing status: hours + cost
-                if is_active_status:
-                    totals_data = [
-                        ['Gesamter Stundenaufwand:', f'{total_hours:.2f} Std.']
-                    ]
-                else:
-                    totals_data = [
-                        ['Gesamter Stundenaufwand:', f'{total_hours:.2f} Std.'],
-                        ['Gesamtbetrag Ausführungen:', format_chf(total_cost)]
-                    ]
-                
-                totals_table = Table(totals_data, colWidths=[60*mm, 40*mm])
-                totals_table.setStyle(TableStyle([
-                    ('FONTNAME', (0, 0), (-1, -1), 'Helvetica-Bold'),
-                    ('FONTSIZE', (0, 0), (-1, -1), 9),
-                    ('TEXTCOLOR', (0, 0), (-1, -1), colors.HexColor('#0c4a6e')),
-                    ('ALIGN', (0, 0), (0, -1), 'LEFT'),
-                    ('ALIGN', (1, 0), (1, -1), 'RIGHT'),
-                    ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#f0f9ff')),
-                    ('BACKGROUND', (0, 1), (-1, 1), colors.HexColor('#e0f2fe')),
-                    ('LEFTPADDING', (0, 0), (-1, -1), 4),
-                    ('RIGHTPADDING', (0, 0), (-1, -1), 4),
-                    ('TOPPADDING', (0, 0), (-1, -1), 3),
                     ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
                     ('BOX', (0, 0), (-1, -1), 1, colors.HexColor('#0ea5e9')),
                 ]))
