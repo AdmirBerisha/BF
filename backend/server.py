@@ -242,6 +242,14 @@ class TenantUpdate(BaseModel):
     is_active: Optional[bool] = None
     owner_notes: Optional[str] = None
 
+class TenantSettings(BaseModel):
+    default_hourly_rate: Optional[float] = 115.00
+    currency: Optional[str] = "CHF"
+    logo_url: Optional[str] = None
+    primary_color: Optional[str] = "#0ea5e9"
+    invoice_footer: Optional[str] = None
+    auto_archive_days: Optional[int] = 90
+
 class AuditLog(BaseModel):
     model_config = ConfigDict(extra="ignore")
     
