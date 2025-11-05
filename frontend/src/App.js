@@ -1981,6 +1981,11 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
           </CardContent>
         </Card>
       )}
+
+      {/* Users Section - Admin only */}
+      {currentSection === 'users' && currentUser?.role === 'admin' && (
+        <UserManagement currentUser={currentUser} />
+      )}
     </main>
   </div>
 </div>
