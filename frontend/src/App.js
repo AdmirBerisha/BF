@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { toast } from 'sonner';
 import { RapportDialog } from '@/components/RapportDialog';
 import { OwnerDashboard } from '@/components/OwnerDashboard';
+import { UserManagement } from '@/components/UserManagement';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
