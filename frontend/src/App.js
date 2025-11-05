@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { RapportDialog } from '@/components/RapportDialog';
 import { OwnerDashboard } from '@/components/OwnerDashboard';
 import { UserManagement } from '@/components/UserManagement';
+import { AuditLog } from '@/components/AuditLog';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
