@@ -3507,23 +3507,6 @@ async def export_orders_csv(admin: User = Depends(get_current_admin)):
         logging.error(f"Error exporting orders to CSV: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
-                "total_revenue": round(total_revenue, 2)
-            },
-            "resources": {
-                "material_pool_items": material_pool_count,
-                "suppliers": supplier_count,
-                "customers": customer_count
-            },
-            "recent_activity": {
-                "orders_last_30_days": recent_orders
-            }
-        }
-    except HTTPException:
-        raise
-    except Exception as e:
-        logging.error(f"Error getting tenant statistics: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
-
 # ============================================
 # AUDIT LOG ENDPOINTS (Admin/Owner)
 # ============================================
