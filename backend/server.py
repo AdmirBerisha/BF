@@ -2790,6 +2790,207 @@ async def get_current_owner(current_user: User = Depends(get_current_user)):
         )
     return current_user
 
+
+# ============================================
+# ADMIN-ONLY Helper Function
+# ============================================
+
+async def get_current_admin(current_user: User = Depends(get_current_user)):
+    """Verify that the current user is an admin (or owner)"""
+    if not (current_user.role == "admin" or current_user.is_owner):
+        raise HTTPException(
+            status_code=403,
+            detail="Access denied. Admin privileges required."
+        )
+    return current_user
+
+# ============================================
+# USER MANAGEMENT ENDPOINTS (Admin/Owner)
+# ============================================
+
+@api_router.get("/users")
+async def get_all_users(admin: User = Depends(get_current_admin)):
+    """Get all users in the current tenant (admin) or all users (owner)"""
+    try:
+        if admin.is_owner:
+            # Owner can see all users across all tenants
+            users = await db.users.find({"is_owner": False}, {"_id": 0, "hashed_password": 0}).to_list(None)
+        else:
+            # Admin can only see users in their tenant
+            users = await db.users.find(
+                {"tenant_id": admin.tenant_id},
+                {"_id": 0, "hashed_password": 0}
+            ).to_list(None)
+        
+        # Sort by created_at descending
+        users.sort(key=lambda x: x.get('created_at', datetime.min), reverse=True)
+        
+        return users
+    except Exception as e:
+        logging.error(f"Error getting users: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.post("/users")
+async def create_user(user_create: UserCreate, admin: User = Depends(get_current_admin)):
+    """Create a new user (admin creates user in their tenant)"""
+    try:
+        # Check if username already exists
+        existing_user = await db.users.find_one({"username": user_create.username})
+        if existing_user:
+            raise HTTPException(status_code=400, detail="Username already exists")
+        
+        # Validate role
+        allowed_roles = ["handwerker", "buero", "admin"]
+        if user_create.role not in allowed_roles:
+            raise HTTPException(status_code=400, detail=f"Invalid role. Allowed: {allowed_roles}")
+        
+        # Create user
+        new_user = User(
+            username=user_create.username,
+            hashed_password=pwd_context.hash(user_create.password),
+            tenant_id=admin.tenant_id,  # User belongs to admin's tenant
+            role=user_create.role,
+            full_name=user_create.full_name,
+            email=user_create.email,
+            created_by=admin.id
+        )
+        
+        # Convert to dict and serialize
+        user_dict = new_user.model_dump()
+        user_dict['created_at'] = user_dict['created_at'].isoformat()
+        
+        # Insert into database
+        await db.users.insert_one(user_dict)
+        
+        logging.info(f"Admin {admin.username} created new user: {new_user.username}")
+        
+        # Return user without password
+        user_response = {k: v for k, v in user_dict.items() if k != 'hashed_password'}
+        return user_response
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error creating user: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.put("/users/{user_id}")
+async def update_user(user_id: str, user_update: UserUpdate, admin: User = Depends(get_current_admin)):
+    """Update a user"""
+    try:
+        # Find the user
+        existing_user = await db.users.find_one({"id": user_id}, {"_id": 0})
+        if not existing_user:
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        # Check permissions: Admin can only edit users in their tenant
+        if not admin.is_owner and existing_user.get('tenant_id') != admin.tenant_id:
+            raise HTTPException(status_code=403, detail="Access denied")
+        
+        # Prevent editing owner users
+        if existing_user.get('is_owner'):
+            raise HTTPException(status_code=403, detail="Cannot edit owner users")
+        
+        # Prepare update data
+        update_data = {k: v for k, v in user_update.model_dump().items() if v is not None}
+        
+        if not update_data:
+            raise HTTPException(status_code=400, detail="No update data provided")
+        
+        # Validate role if being updated
+        if 'role' in update_data:
+            allowed_roles = ["handwerker", "buero", "admin"]
+            if update_data['role'] not in allowed_roles:
+                raise HTTPException(status_code=400, detail=f"Invalid role. Allowed: {allowed_roles}")
+        
+        # Update in database
+        await db.users.update_one(
+            {"id": user_id},
+            {"$set": update_data}
+        )
+        
+        logging.info(f"Admin {admin.username} updated user: {user_id}")
+        
+        # Return updated user
+        updated_user = await db.users.find_one({"id": user_id}, {"_id": 0, "hashed_password": 0})
+        return updated_user
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error updating user: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.delete("/users/{user_id}")
+async def deactivate_user(user_id: str, admin: User = Depends(get_current_admin)):
+    """Deactivate a user"""
+    try:
+        # Find the user
+        existing_user = await db.users.find_one({"id": user_id}, {"_id": 0})
+        if not existing_user:
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        # Check permissions
+        if not admin.is_owner and existing_user.get('tenant_id') != admin.tenant_id:
+            raise HTTPException(status_code=403, detail="Access denied")
+        
+        # Prevent deactivating owner users
+        if existing_user.get('is_owner'):
+            raise HTTPException(status_code=403, detail="Cannot deactivate owner users")
+        
+        # Prevent admin from deactivating themselves
+        if user_id == admin.id:
+            raise HTTPException(status_code=400, detail="Cannot deactivate yourself")
+        
+        # Deactivate user
+        await db.users.update_one(
+            {"id": user_id},
+            {"$set": {"is_active": False}}
+        )
+        
+        logging.info(f"Admin {admin.username} deactivated user: {user_id}")
+        
+        return {"message": "User deactivated successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error deactivating user: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.post("/users/{user_id}/reset-password")
+async def reset_user_password(user_id: str, new_password: str, admin: User = Depends(get_current_admin)):
+    """Reset a user's password (admin only)"""
+    try:
+        # Find the user
+        existing_user = await db.users.find_one({"id": user_id}, {"_id": 0})
+        if not existing_user:
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        # Check permissions
+        if not admin.is_owner and existing_user.get('tenant_id') != admin.tenant_id:
+            raise HTTPException(status_code=403, detail="Access denied")
+        
+        # Prevent resetting owner passwords
+        if existing_user.get('is_owner'):
+            raise HTTPException(status_code=403, detail="Cannot reset owner passwords")
+        
+        # Hash new password
+        hashed_password = pwd_context.hash(new_password)
+        
+        # Update password
+        await db.users.update_one(
+            {"id": user_id},
+            {"$set": {"hashed_password": hashed_password}}
+        )
+        
+        logging.info(f"Admin {admin.username} reset password for user: {user_id}")
+        
+        return {"message": "Password reset successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error resetting password: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 # ============================================
 # OWNER DASHBOARD ENDPOINTS
 # ============================================
