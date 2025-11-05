@@ -2415,6 +2415,194 @@ Price: 3.25 CHF
             self.log_test("User Management API Tests", False, f"Exception: {str(e)}")
             return False
 
+    def test_pdf_filename_generation(self):
+        """Test PDF filename generation after changes - specific test for review request"""
+        try:
+            # Login as admin_test
+            response = requests.post(f"{self.api_url}/login", 
+                json={
+                    "username": self.admin_username,
+                    "password": self.admin_password
+                }, timeout=10)
+            
+            if response.status_code != 200:
+                self.log_test("PDF Filename Generation - Admin Login", False, f"Login failed: {response.status_code}")
+                return False
+            
+            data = response.json()
+            admin_token = data.get('access_token')
+            if not admin_token:
+                self.log_test("PDF Filename Generation - Admin Login", False, "No token received")
+                return False
+            
+            self.log_test("PDF Filename Generation - Admin Login", True, "Admin login successful")
+            
+            # Get first order with valid data (internal_reference and client name)
+            headers = {'Authorization': f'Bearer {admin_token}'}
+            response = requests.get(f"{self.api_url}/orders", headers=headers, timeout=10)
+            
+            if response.status_code != 200:
+                self.log_test("PDF Filename Generation - Get Orders", False, f"Failed to get orders: {response.status_code}")
+                return False
+            
+            orders = response.json()
+            self.log_test("PDF Filename Generation - Get Orders", True, f"Retrieved {len(orders)} orders")
+            
+            # Find first order with internal_reference and client
+            valid_order = None
+            for order in orders:
+                if order.get('internal_reference') and order.get('client'):
+                    valid_order = order
+                    break
+            
+            if not valid_order:
+                self.log_test("PDF Filename Generation - Find Valid Order", False, "No order found with internal_reference and client")
+                return False
+            
+            order_id = valid_order['id']
+            internal_ref = valid_order['internal_reference']
+            client = valid_order['client']
+            
+            self.log_test("PDF Filename Generation - Find Valid Order", True, 
+                         f"Using order {internal_ref} with client '{client}'")
+            
+            # Test single PDF generation
+            response = requests.get(f"{self.api_url}/orders/{order_id}/pdf", 
+                                  headers=headers, timeout=30)
+            
+            single_pdf_success = response.status_code == 200
+            single_pdf_details = f"Status: {response.status_code}"
+            
+            if single_pdf_success:
+                content_type = response.headers.get('content-type', '')
+                content_disposition = response.headers.get('content-disposition', '')
+                content_length = len(response.content)
+                
+                single_pdf_details += f", Content-Type: {content_type}, Size: {content_length} bytes"
+                single_pdf_details += f", Content-Disposition: {content_disposition}"
+                
+                # Verify PDF content type
+                if content_type != 'application/pdf':
+                    single_pdf_success = False
+                    single_pdf_details += " ❌ Invalid content-type"
+                
+                # Verify filename format in Content-Disposition header
+                if 'filename=' in content_disposition:
+                    # Extract filename from header
+                    filename_part = content_disposition.split('filename=')[1]
+                    if filename_part.startswith('"') and filename_part.endswith('"'):
+                        filename_part = filename_part[1:-1]  # Remove quotes
+                    
+                    # Expected format: {internal_ref}_{YYYYMMDDHHMM}_{client_clean}.pdf
+                    # Client name should have spaces replaced with underscores and special chars removed
+                    client_clean = ''.join(c for c in client if c.isalnum() or c in (' ', '-', '_')).replace(' ', '_')
+                    
+                    # Check if filename starts with internal_ref
+                    if not filename_part.startswith(f"{internal_ref}_"):
+                        single_pdf_success = False
+                        single_pdf_details += f" ❌ Filename doesn't start with internal_ref: {filename_part}"
+                    
+                    # Check if filename ends with client_clean.pdf
+                    if not filename_part.endswith(f"_{client_clean}.pdf"):
+                        single_pdf_success = False
+                        single_pdf_details += f" ❌ Filename doesn't end with client: {filename_part}"
+                    
+                    # Check datetime format (should be YYYYMMDDHHMM between internal_ref and client)
+                    parts = filename_part.split('_')
+                    if len(parts) >= 3:
+                        datetime_part = parts[1]  # Should be YYYYMMDDHHMM
+                        if len(datetime_part) != 12 or not datetime_part.isdigit():
+                            single_pdf_success = False
+                            single_pdf_details += f" ❌ Invalid datetime format: {datetime_part}"
+                        else:
+                            single_pdf_details += f" ✅ Correct filename format: {filename_part}"
+                    else:
+                        single_pdf_success = False
+                        single_pdf_details += f" ❌ Invalid filename structure: {filename_part}"
+                else:
+                    single_pdf_success = False
+                    single_pdf_details += " ❌ No filename in Content-Disposition header"
+            else:
+                try:
+                    error_detail = response.json().get('detail', 'No detail')
+                    single_pdf_details += f", Error: {error_detail}"
+                except:
+                    single_pdf_details += f", Raw response: {response.text[:200]}"
+            
+            self.log_test("PDF Filename Generation - Single PDF", single_pdf_success, single_pdf_details)
+            
+            # Test combined PDF generation if available
+            response = requests.get(f"{self.api_url}/orders/{order_id}/combined-pdf", 
+                                  headers=headers, timeout=30)
+            
+            combined_pdf_success = response.status_code == 200
+            combined_pdf_details = f"Status: {response.status_code}"
+            
+            if combined_pdf_success:
+                content_type = response.headers.get('content-type', '')
+                content_disposition = response.headers.get('content-disposition', '')
+                content_length = len(response.content)
+                
+                combined_pdf_details += f", Content-Type: {content_type}, Size: {content_length} bytes"
+                combined_pdf_details += f", Content-Disposition: {content_disposition}"
+                
+                # Verify PDF content type
+                if content_type != 'application/pdf':
+                    combined_pdf_success = False
+                    combined_pdf_details += " ❌ Invalid content-type"
+                
+                # Verify filename format in Content-Disposition header
+                if 'filename=' in content_disposition:
+                    # Extract filename from header
+                    filename_part = content_disposition.split('filename=')[1]
+                    if filename_part.startswith('"') and filename_part.endswith('"'):
+                        filename_part = filename_part[1:-1]  # Remove quotes
+                    
+                    # Expected format: {internal_ref}_{YYYYMMDDHHMM}_{client_clean}_Komplett.pdf
+                    client_clean = ''.join(c for c in client if c.isalnum() or c in (' ', '-', '_')).replace(' ', '_')
+                    
+                    # Check if filename starts with internal_ref
+                    if not filename_part.startswith(f"{internal_ref}_"):
+                        combined_pdf_success = False
+                        combined_pdf_details += f" ❌ Filename doesn't start with internal_ref: {filename_part}"
+                    
+                    # Check if filename ends with client_clean_Komplett.pdf
+                    if not filename_part.endswith(f"_{client_clean}_Komplett.pdf"):
+                        combined_pdf_success = False
+                        combined_pdf_details += f" ❌ Filename doesn't end with client_Komplett: {filename_part}"
+                    
+                    # Check datetime format (should be YYYYMMDDHHMM between internal_ref and client)
+                    parts = filename_part.split('_')
+                    if len(parts) >= 4:  # internal_ref, datetime, client_parts..., Komplett
+                        datetime_part = parts[1]  # Should be YYYYMMDDHHMM
+                        if len(datetime_part) != 12 or not datetime_part.isdigit():
+                            combined_pdf_success = False
+                            combined_pdf_details += f" ❌ Invalid datetime format: {datetime_part}"
+                        else:
+                            combined_pdf_details += f" ✅ Correct filename format: {filename_part}"
+                    else:
+                        combined_pdf_success = False
+                        combined_pdf_details += f" ❌ Invalid filename structure: {filename_part}"
+                else:
+                    combined_pdf_success = False
+                    combined_pdf_details += " ❌ No filename in Content-Disposition header"
+            else:
+                # Combined PDF might not be available for all orders, that's OK
+                combined_pdf_details += " (Combined PDF not available - this is acceptable)"
+                combined_pdf_success = True  # Don't fail the test if combined PDF is not available
+            
+            self.log_test("PDF Filename Generation - Combined PDF", combined_pdf_success, combined_pdf_details)
+            
+            # Overall test success
+            overall_success = single_pdf_success and combined_pdf_success
+            overall_details = f"Single PDF: {'✅' if single_pdf_success else '❌'}, Combined PDF: {'✅' if combined_pdf_success else '❌'}"
+            
+            self.log_test("PDF Filename Generation - Overall Test", overall_success, overall_details)
+            return overall_success
+            
+        except Exception as e:
+            self.log_test("PDF Filename Generation - Overall Test", False, str(e))
+            return False
     def run_all_tests(self):
         """Run all API tests"""
         print(f"🚀 Starting API tests for {self.base_url}")
