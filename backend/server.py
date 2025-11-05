@@ -3079,7 +3079,20 @@ async def reset_user_password(user_id: str, password_reset: PasswordReset, admin
         # Audit log
         await create_audit_log(
             user=admin,
-
+            action="password_reset",
+            resource_type="user",
+            resource_id=user_id,
+            details={"username": existing_user.get('username')}
+        )
+        
+        logging.info(f"Admin {admin.username} reset password for user: {user_id}")
+        
+        return {"message": "Password reset successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error resetting password: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 # ============================================
 # TENANT SETTINGS ENDPOINTS (Admin)
