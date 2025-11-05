@@ -1424,52 +1424,6 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
         
         content.append(Spacer(1, 5*mm))
         
-        # Calculate and display grand total for materials
-        if materials_list:
-            grand_total = 0.0
-            for material in materials_list:
-                mat_qty = material.get('quantity', 0)
-                mat_price = material.get('price')
-                if mat_qty and mat_price is not None:
-                    try:
-                        total = float(mat_qty) * float(mat_price)
-                        grand_total += total
-                    except:
-                        pass
-            
-            if grand_total > 0:
-                content.append(Spacer(1, 2*mm))
-                # Grand total row
-                grand_total_style = ParagraphStyle(
-                    'GrandTotal',
-                    parent=styles['Normal'],
-                    fontSize=10,
-                    fontName='Helvetica-Bold',
-                    textColor=colors.HexColor('#0c4a6e'),
-                    alignment=2,  # Right align
-                )
-                grand_total_data = [[
-                    Paragraph('', grand_total_style),
-                    Paragraph('', grand_total_style),
-                    Paragraph('', grand_total_style),
-                    Paragraph('', grand_total_style),
-                    Paragraph('Gesamttotal:', grand_total_style),
-                    Paragraph(f"CHF {grand_total:.2f}", grand_total_style)
-                ]]
-                grand_total_table = Table(grand_total_data, colWidths=[25*mm, 60*mm, 18*mm, 20*mm, 25*mm, 25*mm])
-                grand_total_table.setStyle(TableStyle([
-                    ('FONTNAME', (0, 0), (-1, -1), 'Helvetica-Bold'),
-                    ('FONTSIZE', (0, 0), (-1, -1), 10),
-                    ('TEXTCOLOR', (0, 0), (-1, -1), colors.HexColor('#0c4a6e')),
-                    ('ALIGN', (4, 0), (4, 0), 'RIGHT'),
-                    ('ALIGN', (5, 0), (5, 0), 'RIGHT'),
-                    ('LINEABOVE', (4, 0), (5, 0), 2, colors.HexColor('#0c4a6e')),
-                    ('TOPPADDING', (0, 0), (-1, -1), 6),
-                ]))
-                content.append(grand_total_table)
-        
-        content.append(Spacer(1, 4*mm))
-        
         # Footer
         footer_text = f"Erstellt am: {datetime.now(timezone.utc).strftime('%d.%m.%Y %H:%M')} | Quelldatei: {order.get('filename', 'N/A')}"
         footer_style = ParagraphStyle(
