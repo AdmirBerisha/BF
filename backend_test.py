@@ -2356,8 +2356,9 @@ Price: 3.25 CHF
             
             # Test 7: Validation Test - Invalid Role
             print("\n❌ Test 7: Validation - Invalid Role")
+            unique_invalid_username = f"test_invalid_{int(time.time())}"
             invalid_user_data = {
-                "username": "test_invalid",
+                "username": unique_invalid_username,
                 "password": "Test@123",
                 "role": "invalid_role",
                 "full_name": "Test Invalid"
