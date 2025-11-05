@@ -188,11 +188,18 @@ class Tenant(BaseModel):
     
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     name: str  # Company/Firm name
+    company_name: Optional[str] = None  # Official company name (can differ from display name)
+    address: Optional[str] = None  # Company address
+    contact_email: Optional[str] = None  # Primary contact email
+    contact_phone: Optional[str] = None  # Primary contact phone
     is_active: bool = True  # Can be deactivated by owner
-    subscription_status: str = "trial"  # trial, active, suspended, cancelled
+    subscription_plan: str = "trial"  # trial, basic, professional, enterprise
+    subscription_status: str = "active"  # active, suspended, cancelled, expired
     subscription_expires: Optional[datetime] = None
+    billing_info: Optional[dict] = None  # Billing details (JSON)
     owner_notes: Optional[str] = None  # Notes from platform owner
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     created_by: Optional[str] = None  # Owner user ID who created this tenant
 
 class Comment(BaseModel):
