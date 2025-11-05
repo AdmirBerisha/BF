@@ -202,6 +202,30 @@ class Tenant(BaseModel):
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     created_by: Optional[str] = None  # Owner user ID who created this tenant
 
+class TenantCreate(BaseModel):
+    name: str
+    company_name: Optional[str] = None
+    address: Optional[str] = None
+    contact_email: Optional[str] = None
+    contact_phone: Optional[str] = None
+    subscription_plan: str = "trial"
+    subscription_expires: Optional[datetime] = None
+    billing_info: Optional[dict] = None
+    owner_notes: Optional[str] = None
+
+class TenantUpdate(BaseModel):
+    name: Optional[str] = None
+    company_name: Optional[str] = None
+    address: Optional[str] = None
+    contact_email: Optional[str] = None
+    contact_phone: Optional[str] = None
+    subscription_plan: Optional[str] = None
+    subscription_status: Optional[str] = None
+    subscription_expires: Optional[datetime] = None
+    billing_info: Optional[dict] = None
+    is_active: Optional[bool] = None
+    owner_notes: Optional[str] = None
+
 class Comment(BaseModel):
     model_config = ConfigDict(extra="ignore")
     
