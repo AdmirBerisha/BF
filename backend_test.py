@@ -2262,8 +2262,10 @@ Price: 3.25 CHF
             
             # Test 3: Create New User Test
             print("\n➕ Test 3: Create New User")
+            import time
+            unique_username = f"test_handwerker_{int(time.time())}"
             new_user_data = {
-                "username": "test_handwerker",
+                "username": unique_username,
                 "password": "Test@123",
                 "role": "handwerker",
                 "full_name": "Test Handwerker"
