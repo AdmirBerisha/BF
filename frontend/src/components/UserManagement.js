@@ -325,68 +325,94 @@ export function UserManagement({ currentUser }) {
       {/* Edit User Dialog */}
       {selectedUser && (
         <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
-          <DialogContent className="user-dialog">
+          <DialogContent className="user-dialog edit-user-dialog">
             <DialogHeader>
-              <DialogTitle>Benutzer bearbeiten</DialogTitle>
-              <DialogDescription>Bearbeiten Sie die Benutzer-Informationen</DialogDescription>
+              <DialogTitle>Benutzer bearbeiten: {selectedUser.username}</DialogTitle>
+              <DialogDescription>Bearbeiten Sie die Benutzer-Informationen und Berechtigungen</DialogDescription>
             </DialogHeader>
             <form onSubmit={handleUpdateUser} className="user-form">
               <div className="form-group">
-                <Label>Benutzername</Label>
-                <Input value={selectedUser.username} disabled />
+                <Label>Benutzername (nicht änderbar)</Label>
+                <Input value={selectedUser.username} disabled className="disabled-input" />
+                <span className="field-hint">Der Benutzername kann nicht geändert werden</span>
               </div>
 
-              <div className="form-group">
-                <Label htmlFor="edit_full_name">Vollständiger Name</Label>
-                <Input
-                  id="edit_full_name"
-                  value={selectedUser.full_name || ''}
-                  onChange={(e) => setSelectedUser({ ...selectedUser, full_name: e.target.value })}
-                />
+              <div className="form-row">
+                <div className="form-group">
+                  <Label htmlFor="edit_full_name">Vollständiger Name</Label>
+                  <Input
+                    id="edit_full_name"
+                    value={selectedUser.full_name || ''}
+                    onChange={(e) => setSelectedUser({ ...selectedUser, full_name: e.target.value })}
+                    placeholder="z.B. Max Mustermann"
+                  />
+                </div>
+
+                <div className="form-group">
+                  <Label htmlFor="edit_email">E-Mail</Label>
+                  <Input
+                    id="edit_email"
+                    type="email"
+                    value={selectedUser.email || ''}
+                    onChange={(e) => setSelectedUser({ ...selectedUser, email: e.target.value })}
+                    placeholder="max@example.com"
+                  />
+                </div>
               </div>
 
-              <div className="form-group">
-                <Label htmlFor="edit_email">E-Mail</Label>
-                <Input
-                  id="edit_email"
-                  type="email"
-                  value={selectedUser.email || ''}
-                  onChange={(e) => setSelectedUser({ ...selectedUser, email: e.target.value })}
-                />
+              <div className="form-row">
+                <div className="form-group">
+                  <Label htmlFor="edit_role">Rolle</Label>
+                  <select
+                    id="edit_role"
+                    value={selectedUser.role}
+                    onChange={(e) => setSelectedUser({ ...selectedUser, role: e.target.value })}
+                    className="form-select"
+                  >
+                    <option value="handwerker">Handwerker - Kann Aufträge ansehen und bearbeiten</option>
+                    <option value="buero">Büro - Kann Aufträge verwalten und Berichte erstellen</option>
+                    <option value="admin">Administrator - Volle Berechtigungen inkl. Benutzerverwaltung</option>
+                  </select>
+                  <span className="field-hint">Legt die Berechtigungen des Benutzers fest</span>
+                </div>
+
+                <div className="form-group">
+                  <Label htmlFor="edit_is_active">Status</Label>
+                  <select
+                    id="edit_is_active"
+                    value={selectedUser.is_active ? 'active' : 'inactive'}
+                    onChange={(e) => setSelectedUser({ ...selectedUser, is_active: e.target.value === 'active' })}
+                    className="form-select"
+                  >
+                    <option value="active">✓ Aktiv - Kann sich anmelden</option>
+                    <option value="inactive">✗ Inaktiv - Zugriff gesperrt</option>
+                  </select>
+                  <span className="field-hint">
+                    {selectedUser.is_active ? 'Benutzer kann sich anmelden' : 'Benutzer ist gesperrt'}
+                  </span>
+                </div>
               </div>
 
-              <div className="form-group">
-                <Label htmlFor="edit_role">Rolle</Label>
-                <select
-                  id="edit_role"
-                  value={selectedUser.role}
-                  onChange={(e) => setSelectedUser({ ...selectedUser, role: e.target.value })}
-                  className="form-select"
-                >
-                  <option value="handwerker">Handwerker</option>
-                  <option value="buero">Büro</option>
-                  <option value="admin">Administrator</option>
-                </select>
-              </div>
-
-              <div className="form-group">
-                <Label htmlFor="edit_is_active">Status</Label>
-                <select
-                  id="edit_is_active"
-                  value={selectedUser.is_active ? 'active' : 'inactive'}
-                  onChange={(e) => setSelectedUser({ ...selectedUser, is_active: e.target.value === 'active' })}
-                  className="form-select"
-                >
-                  <option value="active">Aktiv</option>
-                  <option value="inactive">Inaktiv</option>
-                </select>
+              <div className="info-section">
+                <div className="info-item">
+                  <span className="info-label">Erstellt am:</span>
+                  <span className="info-value">
+                    {selectedUser.created_at ? new Date(selectedUser.created_at).toLocaleString('de-DE') : '-'}
+                  </span>
+                </div>
+                <div className="info-item">
+                  <span className="info-label">Tenant ID:</span>
+                  <span className="info-value">{selectedUser.tenant_id || '-'}</span>
+                </div>
               </div>
 
               <div className="dialog-actions">
                 <Button type="button" variant="outline" onClick={() => setShowEditDialog(false)}>
                   Abbrechen
                 </Button>
-                <Button type="submit">Speichern</Button>
+                <Button type="submit">
+                  Änderungen speichern
+                </Button>
               </div>
             </form>
           </DialogContent>
