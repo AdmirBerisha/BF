@@ -2186,6 +2186,223 @@ Price: 3.25 CHF
             self.log_test("PDF Material Totals Integration Review", False, str(e))
             return False
 
+    def test_user_management_api(self):
+        """Test User Management API endpoints for Craftman application"""
+        try:
+            print("\n👥 Testing User Management API...")
+            
+            # Test 1: Admin Login Test
+            print("\n🔐 Test 1: Admin Login with JWT Verification")
+            response = requests.post(f"{self.api_url}/login", 
+                json={
+                    "username": self.admin_username,
+                    "password": self.admin_password
+                }, timeout=10)
+            
+            if response.status_code != 200:
+                self.log_test("Admin Login Test", False, f"Login failed: {response.status_code}")
+                return False
+            
+            data = response.json()
+            admin_token = data.get('access_token')
+            if not admin_token:
+                self.log_test("Admin Login Test", False, "No token received")
+                return False
+            
+            # Decode JWT to verify role and tenant_id
+            import jwt as jwt_lib
+            try:
+                # Decode without verification for testing (we just want to check contents)
+                decoded = jwt_lib.decode(admin_token, options={"verify_signature": False})
+                role = decoded.get('role')
+                tenant_id = decoded.get('tenant_id')
+                
+                if role != 'admin':
+                    self.log_test("Admin Login Test", False, f"Expected role='admin', got '{role}'")
+                    return False
+                
+                if not tenant_id:
+                    self.log_test("Admin Login Test", False, "JWT token missing tenant_id")
+                    return False
+                
+                self.log_test("Admin Login Test", True, f"JWT contains role='{role}', tenant_id='{tenant_id}'")
+            except Exception as e:
+                self.log_test("Admin Login Test", False, f"JWT decode error: {e}")
+                return False
+            
+            headers = {'Authorization': f'Bearer {admin_token}'}
+            
+            # Test 2: Get All Users Test
+            print("\n👤 Test 2: Get All Users")
+            response = requests.get(f"{self.api_url}/users", headers=headers, timeout=10)
+            
+            if response.status_code != 200:
+                self.log_test("Get All Users Test", False, f"Status: {response.status_code}")
+                return False
+            
+            users = response.json()
+            if not isinstance(users, list):
+                self.log_test("Get All Users Test", False, "Response is not a list")
+                return False
+            
+            # Verify no hashed_password field in response
+            has_password_field = any('hashed_password' in user for user in users)
+            if has_password_field:
+                self.log_test("Get All Users Test", False, "Response contains hashed_password field")
+                return False
+            
+            # Verify users are in admin's tenant only
+            admin_tenant_id = tenant_id
+            wrong_tenant_users = [u for u in users if u.get('tenant_id') != admin_tenant_id]
+            if wrong_tenant_users:
+                self.log_test("Get All Users Test", False, f"Found {len(wrong_tenant_users)} users from other tenants")
+                return False
+            
+            self.log_test("Get All Users Test", True, f"Retrieved {len(users)} users in admin's tenant, no password fields")
+            
+            # Test 3: Create New User Test
+            print("\n➕ Test 3: Create New User")
+            new_user_data = {
+                "username": "test_handwerker",
+                "password": "Test@123",
+                "role": "handwerker",
+                "full_name": "Test Handwerker"
+            }
+            
+            response = requests.post(f"{self.api_url}/users", 
+                json=new_user_data, headers=headers, timeout=10)
+            
+            if response.status_code != 200:
+                try:
+                    error_detail = response.json().get('detail', 'No detail')
+                    self.log_test("Create New User Test", False, f"Status: {response.status_code}, Error: {error_detail}")
+                except:
+                    self.log_test("Create New User Test", False, f"Status: {response.status_code}")
+                return False
+            
+            created_user = response.json()
+            created_user_id = created_user.get('id')
+            
+            # Verify user created with correct tenant_id
+            if created_user.get('tenant_id') != admin_tenant_id:
+                self.log_test("Create New User Test", False, f"User created with wrong tenant_id: {created_user.get('tenant_id')}")
+                return False
+            
+            self.log_test("Create New User Test", True, f"User created with ID: {created_user_id}, correct tenant_id")
+            
+            # Test 4: Update User Test
+            print("\n✏️ Test 4: Update User")
+            update_data = {
+                "role": "buero",
+                "full_name": "Updated Name"
+            }
+            
+            response = requests.put(f"{self.api_url}/users/{created_user_id}", 
+                json=update_data, headers=headers, timeout=10)
+            
+            if response.status_code != 200:
+                try:
+                    error_detail = response.json().get('detail', 'No detail')
+                    self.log_test("Update User Test", False, f"Status: {response.status_code}, Error: {error_detail}")
+                except:
+                    self.log_test("Update User Test", False, f"Status: {response.status_code}")
+                return False
+            
+            updated_user = response.json()
+            if updated_user.get('role') != 'buero' or updated_user.get('full_name') != 'Updated Name':
+                self.log_test("Update User Test", False, "User not updated correctly")
+                return False
+            
+            self.log_test("Update User Test", True, "User updated successfully")
+            
+            # Test 5: Deactivate User Test
+            print("\n🚫 Test 5: Deactivate User")
+            response = requests.delete(f"{self.api_url}/users/{created_user_id}", 
+                headers=headers, timeout=10)
+            
+            if response.status_code != 200:
+                try:
+                    error_detail = response.json().get('detail', 'No detail')
+                    self.log_test("Deactivate User Test", False, f"Status: {response.status_code}, Error: {error_detail}")
+                except:
+                    self.log_test("Deactivate User Test", False, f"Status: {response.status_code}")
+                return False
+            
+            result = response.json()
+            if result.get('message') != 'User deactivated successfully':
+                self.log_test("Deactivate User Test", False, f"Unexpected message: {result.get('message')}")
+                return False
+            
+            self.log_test("Deactivate User Test", True, "User deactivated successfully")
+            
+            # Test 6: Access Control Test - Get Users (verify admin can only see users in their tenant)
+            print("\n🔒 Test 6: Access Control - Get Users")
+            response = requests.get(f"{self.api_url}/users", headers=headers, timeout=10)
+            
+            if response.status_code != 200:
+                self.log_test("Access Control Test - Get Users", False, f"Status: {response.status_code}")
+                return False
+            
+            users = response.json()
+            # Verify no owner users in response
+            owner_users = [u for u in users if u.get('is_owner', False)]
+            if owner_users:
+                self.log_test("Access Control Test - Get Users", False, f"Response includes {len(owner_users)} owner users")
+                return False
+            
+            self.log_test("Access Control Test - Get Users", True, "Admin can only see tenant users, no owner users")
+            
+            # Test 7: Validation Test - Invalid Role
+            print("\n❌ Test 7: Validation - Invalid Role")
+            invalid_user_data = {
+                "username": "test_invalid",
+                "password": "Test@123",
+                "role": "invalid_role",
+                "full_name": "Test Invalid"
+            }
+            
+            response = requests.post(f"{self.api_url}/users", 
+                json=invalid_user_data, headers=headers, timeout=10)
+            
+            if response.status_code != 400:
+                self.log_test("Validation Test - Invalid Role", False, f"Expected 400, got {response.status_code}")
+                return False
+            
+            self.log_test("Validation Test - Invalid Role", True, "Correctly rejected invalid role with 400 error")
+            
+            # Test 8: Validation Test - Duplicate Username
+            print("\n🔄 Test 8: Validation - Duplicate Username")
+            duplicate_user_data = {
+                "username": "admin_test",  # This username already exists
+                "password": "Test@123",
+                "role": "handwerker",
+                "full_name": "Duplicate Test"
+            }
+            
+            response = requests.post(f"{self.api_url}/users", 
+                json=duplicate_user_data, headers=headers, timeout=10)
+            
+            if response.status_code != 400:
+                self.log_test("Validation Test - Duplicate Username", False, f"Expected 400, got {response.status_code}")
+                return False
+            
+            try:
+                error_detail = response.json().get('detail', '')
+                if 'already exists' not in error_detail.lower():
+                    self.log_test("Validation Test - Duplicate Username", False, f"Unexpected error message: {error_detail}")
+                    return False
+            except:
+                pass
+            
+            self.log_test("Validation Test - Duplicate Username", True, "Correctly rejected duplicate username with 400 error")
+            
+            print("\n✅ User Management API Tests Completed Successfully!")
+            return True
+            
+        except Exception as e:
+            self.log_test("User Management API Tests", False, f"Exception: {str(e)}")
+            return False
+
     def run_all_tests(self):
         """Run all API tests"""
         print(f"🚀 Starting API tests for {self.base_url}")
@@ -2202,11 +2419,15 @@ Price: 3.25 CHF
             print("❌ Admin login failed - stopping tests")
             return self.get_summary()
         
-        # Test 3: Orders API with Location Field (NEW)
+        # Test 3: User Management API Tests (NEW)
+        print("\n👥 Testing User Management API...")
+        self.test_user_management_api()
+        
+        # Test 4: Orders API with Location Field (NEW)
         print("\n📋 Testing Orders API...")
         self.test_orders_api_with_location_field()
         
-        # Test 4: Get orders to have test data
+        # Test 5: Get orders to have test data
         success, orders = self.test_get_orders_with_data()
         test_order_id = None
         if success and orders:
@@ -2222,15 +2443,15 @@ Price: 3.25 CHF
         if test_order_id:
             print(f"\n🧪 Using test order: {test_order_id[:8]}...")
             
-            # Test 5: Comments API (NEW)
+            # Test 6: Comments API (NEW)
             print("\n💬 Testing Comments API...")
             self.test_comments_api_crud(test_order_id)
             
-            # Test 6: Material Extraction API (NEW)
+            # Test 7: Material Extraction API (NEW)
             print("\n🔧 Testing Material Extraction API...")
             self.test_material_extraction_api(test_order_id)
             
-            # Test 7: Regression Tests
+            # Test 8: Regression Tests
             print("\n🔄 Running Regression Tests...")
             self.test_regression_reports_crud(test_order_id)
             self.test_regression_materials_crud(test_order_id)
@@ -2238,11 +2459,11 @@ Price: 3.25 CHF
         else:
             print("⚠️ No test order available - skipping order-specific tests")
         
-        # Test 8: PDF Totals Integration (NEW TEST)
+        # Test 9: PDF Totals Integration (NEW TEST)
         print("\n📊 Testing PDF Totals Integration...")
         self.test_pdf_totals_integration()
         
-        # Test 9: Unauthorized access protection
+        # Test 10: Unauthorized access protection
         self.test_unauthorized_access()
         
         return self.get_summary()
