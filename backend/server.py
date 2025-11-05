@@ -2489,8 +2489,17 @@ async def generate_combined_pdf(order_id: str, current_user: User = Depends(get_
         merger.close()
         output_buffer.seek(0)
         
-        # Return combined PDF
-        filename = f"Auftrag_{order.get('internal_reference', order_id)}_Komplett.pdf"
+        # Create filename: InterneRef_ErstellungsdatumZeit_Auftraggeber_Komplett.pdf
+        internal_ref = order.get('internal_reference', order_id)
+        client = order.get('client', 'Unbekannt')
+        # Clean client name (remove special characters for filename)
+        client_clean = ''.join(c for c in client if c.isalnum() or c in (' ', '-', '_')).replace(' ', '_')
+        # Get current datetime
+        now = datetime.now(timezone.utc)
+        datetime_str = now.strftime('%Y%m%d%H%M')
+        
+        filename = f"{internal_ref}_{datetime_str}_{client_clean}_Komplett.pdf"
+        
         return StreamingResponse(
             output_buffer,
             media_type="application/pdf",
