@@ -2964,6 +2964,15 @@ async def update_user(user_id: str, user_update: UserUpdate, admin: User = Depen
             {"$set": update_data}
         )
         
+        # Audit log
+        await create_audit_log(
+            user=admin,
+            action="user_updated",
+            resource_type="user",
+            resource_id=user_id,
+            details={"updated_fields": list(update_data.keys())}
+        )
+        
         logging.info(f"Admin {admin.username} updated user: {user_id}")
         
         # Return updated user
