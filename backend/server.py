@@ -1312,11 +1312,6 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
             work_table.setStyle(TableStyle(style_commands))
             
             content.append(work_table)
-                    ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
-                    ('BOX', (0, 0), (-1, -1), 1, colors.HexColor('#0ea5e9')),
-                ]))
-                
-                content.append(totals_table)
             
             content.append(Spacer(1, 3*mm))
         
