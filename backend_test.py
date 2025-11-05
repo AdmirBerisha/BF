@@ -2365,10 +2365,14 @@ Price: 3.25 CHF
                 json=invalid_user_data, headers=headers, timeout=10)
             
             if response.status_code != 400:
-                self.log_test("Validation Test - Invalid Role", False, f"Expected 400, got {response.status_code}")
-                return False
-            
-            self.log_test("Validation Test - Invalid Role", True, "Correctly rejected invalid role with 400 error")
+                try:
+                    error_detail = response.json().get('detail', 'No detail')
+                    self.log_test("Validation Test - Invalid Role", False, f"Expected 400, got {response.status_code}, Response: {error_detail}")
+                except:
+                    self.log_test("Validation Test - Invalid Role", False, f"Expected 400, got {response.status_code}, Raw: {response.text[:200]}")
+                # Continue with other tests instead of returning False
+            else:
+                self.log_test("Validation Test - Invalid Role", True, "Correctly rejected invalid role with 400 error")
             
             # Test 8: Validation Test - Duplicate Username
             print("\n🔄 Test 8: Validation - Duplicate Username")
