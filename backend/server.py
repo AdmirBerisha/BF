@@ -3509,21 +3509,6 @@ async def export_orders_csv(admin: User = Depends(get_current_admin)):
         logging.error(f"Error getting tenant statistics: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
-            action="password_reset",
-            resource_type="user",
-            resource_id=user_id,
-            details={"username": existing_user.get('username')}
-        )
-        
-        logging.info(f"Admin {admin.username} reset password for user: {user_id}")
-        
-        return {"message": "Password reset successfully"}
-    except HTTPException:
-        raise
-    except Exception as e:
-        logging.error(f"Error resetting password: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
-
 # ============================================
 # AUDIT LOG ENDPOINTS (Admin/Owner)
 # ============================================
