@@ -485,6 +485,90 @@ export function UserManagement({ currentUser }) {
           </DialogContent>
         </Dialog>
       )}
+
+      {/* Password Reset Dialog */}
+      {selectedUser && (
+        <Dialog open={showPasswordResetDialog} onOpenChange={setShowPasswordResetDialog}>
+          <DialogContent className="password-reset-dialog">
+            <DialogHeader>
+              <DialogTitle>
+                <Key size={20} style={{ display: 'inline', marginRight: '0.5rem' }} />
+                Passwort zurücksetzen
+              </DialogTitle>
+              <DialogDescription>
+                Setzen Sie ein neues Passwort für <strong>{selectedUser.username}</strong>
+              </DialogDescription>
+            </DialogHeader>
+            <form onSubmit={handleResetPassword} className="password-reset-form">
+              <div className="password-generator-section">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleGeneratePassword}
+                  className="generate-btn"
+                >
+                  🎲 Sicheres Passwort generieren
+                </Button>
+                <span className="generator-hint">Empfohlen: Generieren Sie ein starkes Passwort</span>
+              </div>
+
+              <div className="form-group">
+                <Label htmlFor="new_password">Neues Passwort *</Label>
+                <div className="password-input-group">
+                  <Input
+                    id="new_password"
+                    type="text"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    required
+                    minLength={6}
+                    placeholder="Mindestens 6 Zeichen"
+                    className="password-input"
+                  />
+                  {generatedPassword && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleCopyPassword}
+                      title="Passwort kopieren"
+                      className="copy-password-btn"
+                    >
+                      <Copy size={16} />
+                    </Button>
+                  )}
+                </div>
+                <span className="field-hint">
+                  Geben Sie dieses Passwort dem Benutzer. Er kann es nach dem Login ändern.
+                </span>
+              </div>
+
+              {generatedPassword && (
+                <div className="password-display">
+                  <div className="password-display-label">Generiertes Passwort:</div>
+                  <div className="password-display-value">{generatedPassword}</div>
+                  <div className="password-display-hint">
+                    ⚠️ Bitte notieren oder kopieren Sie dieses Passwort. Es wird nicht erneut angezeigt.
+                  </div>
+                </div>
+              )}
+
+              <div className="dialog-actions">
+                <Button type="button" variant="outline" onClick={() => {
+                  setShowPasswordResetDialog(false);
+                  setNewPassword('');
+                  setGeneratedPassword('');
+                }}>
+                  Abbrechen
+                </Button>
+                <Button type="submit" className="reset-btn">
+                  Passwort zurücksetzen
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }
