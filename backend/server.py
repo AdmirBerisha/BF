@@ -946,6 +946,10 @@ async def get_orders(current_user: User = Depends(get_current_user), archived: b
         if not current_user.is_owner and current_user.tenant_id:
             query["tenant_id"] = current_user.tenant_id
         
+        # Handwerker role: only see "active" status orders (offen, terminiert, in_bearbeitung)
+        if current_user.role == "handwerker":
+            query["status"] = {"$in": ["offen", "terminiert", "in_bearbeitung"]}
+        
         orders = await db.orders.find(query, {"_id": 0}).sort("date_received", -1).to_list(1000)
         
         for order in orders:
