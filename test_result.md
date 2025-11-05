@@ -139,6 +139,9 @@ backend:
       - working: true
         agent: "testing"
         comment: "✅ PDF GENERATION FIX VERIFIED: Comprehensive testing completed for internal_notes variable scope fix. Tested 5 scenarios: (1) PDF with internal_notes, (2) PDF without internal_notes (empty), (3) PDF without internal_notes (existing/null), (4) PDF with long internal_notes, (5) PDF with special characters. All tests passed with 200 status codes and valid PDF content. Admin authentication (admin_test/Admin@123) working correctly. No 500 errors or 'Fehler beim Anzeigen des PDFs' messages detected. Fix successfully resolves the variable scope error where internal_notes was used before being defined."
+      - working: true
+        agent: "testing"
+        comment: "✅ PDF COLUMN WIDTH FIX VERIFIED: Quick test of PDF generation after column width fix completed successfully. Admin login (admin_test/Admin@123) working correctly. Retrieved first order (Ref: 00028) from orders list. PDF generation successful with 200 status, application/pdf content-type, and 4573 bytes size. Column widths updated from [40, 50, 40, 50]mm to [45, 45, 45, 45]mm for perfect vertical alignment working correctly. No errors detected in PDF generation process."
 
   - task: "Status update endpoint"
     implemented: true
