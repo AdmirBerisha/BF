@@ -2663,7 +2663,11 @@ Price: 3.25 CHF
         print("\n📊 Testing PDF Totals Integration...")
         self.test_pdf_totals_integration()
         
-        # Test 10: Unauthorized access protection
+        # Test 10: PDF Filename Generation (REVIEW REQUEST TEST)
+        print("\n📄 Testing PDF Filename Generation...")
+        self.test_pdf_filename_generation()
+        
+        # Test 11: Unauthorized access protection
         self.test_unauthorized_access()
         
         return self.get_summary()
