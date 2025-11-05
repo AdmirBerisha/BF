@@ -2959,7 +2959,7 @@ async def deactivate_user(user_id: str, admin: User = Depends(get_current_admin)
         raise HTTPException(status_code=500, detail=str(e))
 
 @api_router.post("/users/{user_id}/reset-password")
-async def reset_user_password(user_id: str, new_password: str, admin: User = Depends(get_current_admin)):
+async def reset_user_password(user_id: str, password_reset: PasswordReset, admin: User = Depends(get_current_admin)):
     """Reset a user's password (admin only)"""
     try:
         # Find the user
@@ -2976,7 +2976,7 @@ async def reset_user_password(user_id: str, new_password: str, admin: User = Dep
             raise HTTPException(status_code=403, detail="Cannot reset owner passwords")
         
         # Hash new password
-        hashed_password = pwd_context.hash(new_password)
+        hashed_password = pwd_context.hash(password_reset.new_password)
         
         # Update password
         await db.users.update_one(
