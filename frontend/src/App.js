@@ -1997,6 +1997,11 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
       {currentSection === 'users' && currentUser?.role === 'admin' && (
         <UserManagement currentUser={currentUser} />
       )}
+
+      {/* Audit Log Section - Admin only */}
+      {currentSection === 'audit' && currentUser?.role === 'admin' && (
+        <AuditLog />
+      )}
     </main>
   </div>
 </div>
