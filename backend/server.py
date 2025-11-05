@@ -1135,7 +1135,8 @@ async def generate_order_pdf(order_id: str, current_user: User = Depends(get_cur
              Paragraph('Interne Notizen:', label_style), Paragraph(notes_text, notes_style)],
         ]
         
-        order_table = Table(order_data, colWidths=[40*mm, 50*mm, 40*mm, 50*mm])
+        # Equal column widths for perfect vertical alignment: 45mm for each column
+        order_table = Table(order_data, colWidths=[45*mm, 45*mm, 45*mm, 45*mm])
         order_table.setStyle(TableStyle([
             ('FONTSIZE', (0, 0), (-1, -1), 9),
             ('TEXTCOLOR', (0, 0), (0, -1), colors.HexColor('#475569')),
