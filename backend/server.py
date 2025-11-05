@@ -2809,6 +2809,36 @@ async def get_current_owner(current_user: User = Depends(get_current_user)):
 
 
 # ============================================
+# AUDIT LOG Helper Function
+# ============================================
+
+async def create_audit_log(
+    user: User,
+    action: str,
+    resource_type: str,
+    resource_id: Optional[str] = None,
+    details: Optional[dict] = None
+):
+    """Create an audit log entry"""
+    try:
+        audit_log = AuditLog(
+            tenant_id=user.tenant_id,
+            user_id=user.id,
+            username=user.username,
+            action=action,
+            resource_type=resource_type,
+            resource_id=resource_id,
+            details=details
+        )
+        
+        log_dict = audit_log.model_dump()
+        log_dict['created_at'] = log_dict['created_at'].isoformat()
+        
+        await db.audit_logs.insert_one(log_dict)
+    except Exception as e:
+        logging.error(f"Error creating audit log: {e}")
+
+# ============================================
 # ADMIN-ONLY Helper Function
 # ============================================
 
