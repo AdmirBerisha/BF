@@ -145,6 +145,9 @@ backend:
       - working: true
         agent: "testing"
         comment: "✅ PDF TOTALS INTEGRATION VERIFIED: Comprehensive testing of PDF generation with totals integrated into table structure completed successfully. Admin authentication (admin_test/Admin@123) working correctly. Retrieved orders list and tested both scenarios: (1) Active status order (offen) - PDF generated successfully with 1 totals row ('Gesamter Stundenaufwand') integrated into Rapportierung table with light blue background (#f0f9ff), (2) Billing status order (erledigt) - PDF generated successfully with 2 totals rows ('Gesamter Stundenaufwand' and 'Gesamtbetrag Ausführungen') integrated into table. Both PDFs return 200 status with valid application/pdf content-type. Totals are now properly integrated into main table structure instead of separate boxes below table. Feature working as specified."
+      - working: true
+        agent: "testing"
+        comment: "✅ PDF MATERIAL TOTALS INTEGRATION RE-VERIFIED: Review request testing completed successfully. Admin authentication (admin_test/Admin@123) working correctly. Retrieved 27 orders for testing. Tested both required scenarios: (1) Active status order (offen) with materials - PDF generated successfully (3294 bytes, application/pdf content-type) with NO material totals shown anywhere as specified, (2) Billing status order (erledigt) with materials - PDF generated successfully (3403 bytes, application/pdf content-type) with material totals integrated as last row in material table with light blue background (#f0f9ff). Both PDFs generate without errors (200 status codes). Material totals integration working exactly as specified in review request: active status shows no material totals, billing status shows 'Gesamttotal Material' row integrated into table end. No separate boxes or sections below material table detected."
 
   - task: "Status update endpoint"
     implemented: true
