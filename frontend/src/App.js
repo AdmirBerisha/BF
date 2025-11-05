@@ -830,36 +830,40 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
               <FileText size={16} />
               Aktiv
             </Button>
-            <Button 
-              data-testid="toggle-billing-button" 
-              variant={currentView === 'billing' ? "default" : "outline"} 
-              size="sm" 
-              onClick={() => setCurrentView('billing')} 
-              className="action-btn"
-            >
-              <Archive size={16} />
-              Abrechnen
-            </Button>
-            <Button 
-              data-testid="toggle-invoiced-button" 
-              variant={currentView === 'invoiced' ? "default" : "outline"} 
-              size="sm" 
-              onClick={() => setCurrentView('invoiced')} 
-              className="action-btn"
-            >
-              <Archive size={16} />
-              Verrechnet
-            </Button>
-            <Button 
-              data-testid="toggle-archive-button" 
-              variant={currentView === 'archived' ? "default" : "outline"} 
-              size="sm" 
-              onClick={() => setCurrentView('archived')} 
-              className="action-btn"
-            >
-              <Archive size={16} />
-              Archiv
-            </Button>
+            {currentUser?.role !== 'handwerker' && (
+              <>
+                <Button 
+                  data-testid="toggle-billing-button" 
+                  variant={currentView === 'billing' ? "default" : "outline"} 
+                  size="sm" 
+                  onClick={() => setCurrentView('billing')} 
+                  className="action-btn"
+                >
+                  <Archive size={16} />
+                  Abrechnen
+                </Button>
+                <Button 
+                  data-testid="toggle-invoiced-button" 
+                  variant={currentView === 'invoiced' ? "default" : "outline"} 
+                  size="sm" 
+                  onClick={() => setCurrentView('invoiced')} 
+                  className="action-btn"
+                >
+                  <Archive size={16} />
+                  Verrechnet
+                </Button>
+                <Button 
+                  data-testid="toggle-archive-button" 
+                  variant={currentView === 'archived' ? "default" : "outline"} 
+                  size="sm" 
+                  onClick={() => setCurrentView('archived')} 
+                  className="action-btn"
+                >
+                  <Archive size={16} />
+                  Archiv
+                </Button>
+              </>
+            )}
             <Dialog open={showPasswordDialog} onOpenChange={setShowPasswordDialog}>
               <DialogTrigger asChild>
                 <Button data-testid="change-password-button" variant="outline" size="sm" className="action-btn">
