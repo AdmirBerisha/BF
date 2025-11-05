@@ -983,6 +983,14 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                     <Settings size={20} />
                     <span>Einstellungen</span>
                   </Button>
+                  <Button
+                    variant={currentSection === 'reports' ? 'default' : 'ghost'}
+                    className="sidebar-btn"
+                    onClick={() => setCurrentSection('reports')}
+                  >
+                    <BarChart3 size={20} />
+                    <span>Reports</span>
+                  </Button>
                 </>
               )}
             </nav>
