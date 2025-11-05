@@ -956,14 +956,24 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                 <span>Kunden</span>
               </Button>
               {currentUser?.role === 'admin' && (
-                <Button
-                  variant={currentSection === 'users' ? 'default' : 'ghost'}
-                  className="sidebar-btn"
-                  onClick={() => setCurrentSection('users')}
-                >
-                  <UsersIcon size={20} />
-                  <span>Benutzer</span>
-                </Button>
+                <>
+                  <Button
+                    variant={currentSection === 'users' ? 'default' : 'ghost'}
+                    className="sidebar-btn"
+                    onClick={() => setCurrentSection('users')}
+                  >
+                    <UsersIcon size={20} />
+                    <span>Benutzer</span>
+                  </Button>
+                  <Button
+                    variant={currentSection === 'audit' ? 'default' : 'ghost'}
+                    className="sidebar-btn"
+                    onClick={() => setCurrentSection('audit')}
+                  >
+                    <FileText size={20} />
+                    <span>Audit-Log</span>
+                  </Button>
+                </>
               )}
             </nav>
           </aside>
