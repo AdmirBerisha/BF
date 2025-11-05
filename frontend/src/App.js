@@ -1737,15 +1737,17 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                                       >
                                         ← Terminiert
                                       </Button>
-                                      <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => updateOrderStatus(order.id, 'erledigt')}
-                                        className="status-action-btn"
-                                        title="Als erledigt markieren"
-                                      >
-                                        → Erledigt
-                                      </Button>
+                                      {currentUser?.role !== 'handwerker' && (
+                                        <Button
+                                          variant="ghost"
+                                          size="sm"
+                                          onClick={() => updateOrderStatus(order.id, 'erledigt')}
+                                          className="status-action-btn"
+                                          title="Als erledigt markieren"
+                                        >
+                                          → Erledigt
+                                        </Button>
+                                      )}
                                     </>
                                   )}
                                   {order.status === 'erledigt' && (
