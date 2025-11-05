@@ -49,6 +49,55 @@ export function UserManagement({ currentUser }) {
     }
   };
 
+  const generatePassword = () => {
+    const length = 12;
+    const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%";
+    let password = "";
+    for (let i = 0; i < length; i++) {
+      password += charset.charAt(Math.floor(Math.random() * charset.length));
+    }
+    return password;
+  };
+
+  const handleGeneratePassword = () => {
+    const pwd = generatePassword();
+    setNewPassword(pwd);
+    setGeneratedPassword(pwd);
+  };
+
+  const handleResetPassword = async (e) => {
+    e.preventDefault();
+    
+    if (newPassword.length < 6) {
+      toast.error('Passwort muss mindestens 6 Zeichen lang sein');
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem('token');
+      await axios.post(
+        `${API}/users/${selectedUser.id}/reset-password`,
+        { new_password: newPassword },
+        { headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } }
+      );
+      
+      toast.success(`Passwort für ${selectedUser.username} zurückgesetzt`);
+      setShowPasswordResetDialog(false);
+      setNewPassword('');
+      setGeneratedPassword('');
+      setSelectedUser(null);
+    } catch (error) {
+      console.error('Error resetting password:', error);
+      const errorMsg = error.response?.data?.detail || 'Fehler beim Zurücksetzen des Passworts';
+      toast.error(errorMsg);
+    }
+  };
+
+  const handleCopyPassword = () => {
+    navigator.clipboard.writeText(generatedPassword);
+    toast.success('Passwort in Zwischenablage kopiert');
+  };
+
   const handleCreateUser = async (e) => {
     e.preventDefault();
     
