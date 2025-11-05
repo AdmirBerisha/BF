@@ -2486,11 +2486,54 @@ input[type="time"].input-simple::-webkit-calendar-picker-indicator {
   max-width: 500px;
 }
 
+.edit-user-dialog {
+  max-width: 650px;
+}
+
 .user-form {
   display: flex;
   flex-direction: column;
   gap: 1rem;
   margin-top: 1rem;
+}
+
+.disabled-input {
+  background-color: #f8fafc;
+  color: #64748b;
+  cursor: not-allowed;
+}
+
+.field-hint {
+  display: block;
+  font-size: 0.75rem;
+  color: #64748b;
+  margin-top: 0.25rem;
+  font-style: italic;
+}
+
+.info-section {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.375rem;
+  padding: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.info-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.25rem 0;
+  font-size: 0.875rem;
+}
+
+.info-label {
+  font-weight: 500;
+  color: #475569;
+}
+
+.info-value {
+  color: #64748b;
+  font-family: monospace;
 }
 
 /* Responsive Design */
