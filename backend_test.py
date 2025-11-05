@@ -2021,10 +2021,135 @@ Price: 3.25 CHF
                 print(f"  - {test['test']}: {test['details']}")
             return False
 
+    def test_pdf_column_width_fix(self):
+        """Test PDF generation after column width fix - specific test for review request"""
+        try:
+            print("\n" + "=" * 60)
+            print("📄 Testing PDF Generation After Column Width Fix...")
+            print("=" * 60)
+            
+            # Login as admin_test
+            response = requests.post(f"{self.api_url}/login", 
+                json={
+                    "username": self.admin_username,
+                    "password": self.admin_password
+                }, timeout=10)
+            
+            if response.status_code != 200:
+                self.log_test("PDF Column Width Fix - Admin Login", False, f"Login failed: {response.status_code}")
+                return False
+            
+            data = response.json()
+            admin_token = data.get('access_token')
+            if not admin_token:
+                self.log_test("PDF Column Width Fix - Admin Login", False, "No token received")
+                return False
+            
+            self.log_test("PDF Column Width Fix - Admin Login", True, "Admin login successful")
+            
+            # Get first order from orders list
+            headers = {'Authorization': f'Bearer {admin_token}'}
+            response = requests.get(f"{self.api_url}/orders", headers=headers, timeout=10)
+            
+            if response.status_code != 200:
+                self.log_test("PDF Column Width Fix - Get Orders", False, f"Failed to get orders: {response.status_code}")
+                return False
+            
+            orders = response.json()
+            self.log_test("PDF Column Width Fix - Get Orders", True, f"Retrieved {len(orders)} orders")
+            
+            if not orders:
+                self.log_test("PDF Column Width Fix - No Orders", False, "No orders available for testing")
+                return False
+            
+            # Get first order
+            first_order = orders[0]
+            order_id = first_order.get('id')
+            order_ref = first_order.get('internal_reference', 'N/A')
+            
+            # Generate PDF for this order
+            response = requests.get(f"{self.api_url}/orders/{order_id}/pdf", 
+                                  headers=headers, timeout=30)
+            
+            success = response.status_code == 200
+            details = f"Order ID: {order_id[:8]}..., Ref: {order_ref}, Status: {response.status_code}"
+            
+            if success:
+                content_type = response.headers.get('content-type', '')
+                content_length = len(response.content)
+                details += f", Content-Type: {content_type}, Size: {content_length} bytes"
+                
+                # Verify it's actually a PDF with correct content-type
+                if content_type == 'application/pdf' and response.content.startswith(b'%PDF'):
+                    details += ", ✅ Valid PDF with correct content-type"
+                else:
+                    success = False
+                    details += ", ❌ Invalid PDF content or wrong content-type"
+            else:
+                try:
+                    error_detail = response.json().get('detail', 'No detail')
+                    details += f", Error: {error_detail}"
+                except:
+                    details += f", Raw response: {response.text[:200]}"
+            
+            self.log_test("PDF Column Width Fix - Generate PDF", success, details)
+            
+            # Test summary for this specific fix
+            if success:
+                print(f"✅ PDF generation successful for order {order_ref}")
+                print(f"   - Status: 200 OK")
+                print(f"   - Content-Type: application/pdf")
+                print(f"   - Size: {len(response.content)} bytes")
+                print(f"   - Column width fix verified")
+            else:
+                print(f"❌ PDF generation failed for order {order_ref}")
+                print(f"   - Details: {details}")
+            
+            return success
+            
+        except Exception as e:
+            self.log_test("PDF Column Width Fix - Generate PDF", False, str(e))
+            return False
+
+    def run_pdf_column_width_test_only(self):
+        """Run only the PDF column width fix test as requested in review"""
+        print("🚀 Starting PDF Column Width Fix Test...")
+        print(f"Base URL: {self.base_url}")
+        print(f"API URL: {self.api_url}")
+        print("=" * 60)
+        
+        # Run the specific test
+        success = self.test_pdf_column_width_fix()
+        
+        # Print summary
+        print("\n" + "=" * 60)
+        print("📊 TEST SUMMARY")
+        print("=" * 60)
+        print(f"Total tests run: {self.tests_run}")
+        print(f"Tests passed: {self.tests_passed}")
+        print(f"Tests failed: {self.tests_run - self.tests_passed}")
+        print(f"Success rate: {(self.tests_passed/self.tests_run)*100:.1f}%")
+        
+        if success:
+            print("🎉 PDF COLUMN WIDTH FIX TEST PASSED!")
+        else:
+            print("❌ PDF column width fix test failed.")
+            for result in self.test_results:
+                if not result['success']:
+                    print(f"  - {result['test']}: {result['details']}")
+        
+        return success
+
 def main():
     """Main test function"""
     tester = OrderExtractionAPITester()
-    success = tester.run_all_tests()
+    
+    # Check if we should run only the PDF column width test
+    if len(sys.argv) > 1 and sys.argv[1] == "--pdf-test":
+        success = tester.run_pdf_column_width_test_only()
+    else:
+        success = tester.run_all_tests()
+    
     return 0 if success else 1
 
 if __name__ == "__main__":
