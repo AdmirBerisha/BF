@@ -2000,7 +2000,11 @@ Price: 3.25 CHF
         else:
             print("⚠️ No test order available - skipping order-specific tests")
         
-        # Test 8: Unauthorized access protection
+        # Test 8: PDF Totals Integration (NEW TEST)
+        print("\n📊 Testing PDF Totals Integration...")
+        self.test_pdf_totals_integration()
+        
+        # Test 9: Unauthorized access protection
         self.test_unauthorized_access()
         
         return self.get_summary()
