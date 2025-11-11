@@ -240,7 +240,23 @@ function App() {
     e.stopPropagation();
     setDragActive(false);
 
+    // Handle both files and items (for Outlook drag & drop)
+    const items = e.dataTransfer.items;
     const files = e.dataTransfer.files;
+    
+    if (items && items.length > 0) {
+      // Try to get file from items first (better for Outlook)
+      const item = items[0];
+      if (item.kind === 'file') {
+        const file = item.getAsFile();
+        if (file) {
+          await uploadFile(file);
+          return;
+        }
+      }
+    }
+    
+    // Fallback to files
     if (files && files[0]) {
       await uploadFile(files[0]);
     }
@@ -255,8 +271,8 @@ function App() {
 
   const uploadFile = async (file) => {
     const fileName = file.name.toLowerCase();
-    if (!fileName.endsWith('.pdf') && !fileName.endsWith('.eml')) {
-      toast.error('Bitte laden Sie eine PDF- oder EML-Datei hoch');
+    if (!fileName.endsWith('.pdf') && !fileName.endsWith('.eml') && !fileName.endsWith('.msg')) {
+      toast.error('Bitte laden Sie eine PDF-, EML- oder MSG-Datei hoch');
       return;
     }
 
