@@ -1838,36 +1838,42 @@ async def extract_materials_from_file(
                 # Create BytesIO object from file content
                 msg_file = io.BytesIO(file_content)
                 msg = extract_msg.Message(msg_file)
-                body = msg.body or ""
                 
-                # Check for attachments
-                attachments_to_process = []
-                for attachment in msg.attachments:
-                    if hasattr(attachment, 'data'):
-                        # Determine type from filename
-                        att_name = attachment.longFilename or attachment.shortFilename or ''
-                        if att_name.lower().endswith(('.jpg', '.jpeg', '.png')):
-                            attachments_to_process.append({
-                                'data': attachment.data,
-                                'type': 'image/jpeg'
-                            })
-                        elif att_name.lower().endswith('.pdf'):
-                            attachments_to_process.append({
-                                'data': attachment.data,
-                                'type': 'application/pdf'
-                            })
-                
-                # Process first attachment if available
-                if attachments_to_process:
-                    import base64
-                    base64_content = base64.b64encode(attachments_to_process[0]['data']).decode('utf-8')
-                    media_type = attachments_to_process[0]['type']
-                    logging.info(f"Using MSG attachment: {att_name}, type: {media_type}")
-                else:
-                    import base64
-                    base64_content = base64.b64encode(body.encode('utf-8')).decode('utf-8')
-                    media_type = 'text/plain'
-                    logging.info("Using MSG body text")
+                try:
+                    body = msg.body or ""
+                    
+                    # Check for attachments
+                    attachments_to_process = []
+                    for attachment in msg.attachments:
+                        if hasattr(attachment, 'data'):
+                            # Determine type from filename
+                            att_name = attachment.longFilename or attachment.shortFilename or ''
+                            if att_name.lower().endswith(('.jpg', '.jpeg', '.png')):
+                                attachments_to_process.append({
+                                    'data': attachment.data,
+                                    'type': 'image/jpeg'
+                                })
+                            elif att_name.lower().endswith('.pdf'):
+                                attachments_to_process.append({
+                                    'data': attachment.data,
+                                    'type': 'application/pdf'
+                                })
+                    
+                    # Process first attachment if available
+                    if attachments_to_process:
+                        import base64
+                        base64_content = base64.b64encode(attachments_to_process[0]['data']).decode('utf-8')
+                        media_type = attachments_to_process[0]['type']
+                        logging.info(f"Using MSG attachment: {att_name}, type: {media_type}")
+                    else:
+                        import base64
+                        base64_content = base64.b64encode(body.encode('utf-8')).decode('utf-8')
+                        media_type = 'text/plain'
+                        logging.info("Using MSG body text")
+                finally:
+                    # Always close the MSG file to avoid OLE file issues
+                    msg.close()
+                    
             except Exception as e:
                 logging.error(f"Error parsing .msg file: {e}")
                 # Fallback: try to extract text content
