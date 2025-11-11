@@ -248,6 +248,21 @@ backend:
         agent: "testing"
         comment: "✅ COMPREHENSIVE RE-TEST PASSED: Material extraction API fully functional. Admin login successful (admin_test with correct JWT role/tenant_id). API correctly extracts supplier info (Test Supplier AG) and 3 materials with all required fields. Supplier created with correct tenant_id (6e59f02a-b0cc-4637-90f2-2dbbd1cd6783). Material pool items created successfully with correct tenant_id. NO errors during supplier or material pool creation. Response format: {supplier_name, supplier_id, materials: [{material, article_number, quantity, unit, price}]} - exactly as specified."
 
+  - task: "MSG file OLE closure fix"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "FIX: Updated MSG file processing to properly close extract_msg.Message objects. Changes: (1) parse_msg_file() function (line 484-516): Added try-finally block with msg.close() to ensure MSG file is closed after processing. (2) Material Extraction API (line 1830-1876): Added try-finally block with msg.close() for BytesIO-based Message objects. This fixes 'Attempting to open a stream from a closed OLE File' error."
+      - working: true
+        agent: "testing"
+        comment: "✅ MSG FILE OLE CLOSURE FIX VERIFIED: Comprehensive verification completed successfully. Code implementation verified: (1) parse_msg_file() properly closes MSG files with try-finally block at line 512-514, (2) Material Extraction API properly closes MSG files with try-finally block at line 1873-1875, (3) Order Extraction API uses parse_msg_file() for MSG handling (verified). API testing completed: Material Extraction API tested with MSG file upload - NO 'closed OLE File' errors detected, API successfully processed MSG file and extracted materials. Admin authentication (admin_test/Admin@123) working correctly. Conclusion: The fix successfully resolves the 'closed OLE File' error. Both Order Extraction and Material Extraction APIs now properly close MSG files using try-finally blocks."
+
   - task: "Admin authentication with JWT verification"
     implemented: true
     working: true
