@@ -1025,20 +1025,31 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
             <p className="subtitle">Verwalten Sie Ihre Aufträge, Rapporte und Abrechnungen effizient</p>
           </div>
           <div className="header-actions">
-            <div className="user-info">
-              <UserIcon size={16} />
-              <span>{currentUser?.username || currentUser}</span>
+            {/* Mobile Navigation */}
+            <div className="mobile-nav-wrapper">
+              <MobileNavigation 
+                currentUser={currentUser}
+                currentSection={currentSection}
+                setCurrentSection={setCurrentSection}
+              />
             </div>
-            <Button 
-              data-testid="toggle-active-button" 
-              variant={currentView === 'active' ? "default" : "outline"} 
-              size="sm" 
-              onClick={() => setCurrentView('active')} 
-              className="action-btn"
-            >
-              <FileText size={16} />
-              Aktiv
-            </Button>
+            
+            {/* Desktop Header Actions */}
+            <div className="desktop-header-actions">
+              <div className="user-info">
+                <UserIcon size={16} />
+                <span>{currentUser?.username || currentUser}</span>
+              </div>
+              <Button 
+                data-testid="toggle-active-button" 
+                variant={currentView === 'active' ? "default" : "outline"} 
+                size="sm" 
+                onClick={() => setCurrentView('active')} 
+                className="action-btn"
+              >
+                <FileText size={16} />
+                Aktiv
+              </Button>
             {currentUser?.role !== 'handwerker' && (
               <>
                 <Button 
