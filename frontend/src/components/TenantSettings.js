@@ -53,6 +53,106 @@ export function TenantSettings() {
     }
   };
 
+  const fetchLogo = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API}/settings/logo`, {
+        headers: { Authorization: `Bearer ${token}` },
+        responseType: 'blob'
+      });
+      const url = URL.createObjectURL(response.data);
+      setLogoUrl(url);
+    } catch (error) {
+      // No logo uploaded yet, that's fine
+      if (error.response?.status !== 404) {
+        console.error('Error fetching logo:', error);
+      }
+    }
+  };
+
+  const handleLogoDrag = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === 'dragenter' || e.type === 'dragover') {
+      setDragActive(true);
+    } else if (e.type === 'dragleave') {
+      setDragActive(false);
+    }
+  };
+
+  const handleLogoDrop = async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    
+    const files = e.dataTransfer.files;
+    if (files && files[0]) {
+      await uploadLogo(files[0]);
+    }
+  };
+
+  const handleLogoFileSelect = async (e) => {
+    const files = e.target.files;
+    if (files && files[0]) {
+      await uploadLogo(files[0]);
+    }
+  };
+
+  const uploadLogo = async (file) => {
+    const fileName = file.name.toLowerCase();
+    if (!fileName.endsWith('.png') && !fileName.endsWith('.jpg') && 
+        !fileName.endsWith('.jpeg') && !fileName.endsWith('.svg')) {
+      toast.error('Bitte laden Sie eine PNG, JPG, JPEG oder SVG Datei hoch');
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error('Datei ist zu groß. Maximal 2MB erlaubt');
+      return;
+    }
+
+    setLogoUploading(true);
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const token = localStorage.getItem('token');
+      await axios.post(`${API}/settings/logo`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+          'Authorization': `Bearer ${token}`
+        },
+      });
+      toast.success('Logo erfolgreich hochgeladen');
+      await fetchLogo();
+    } catch (error) {
+      console.error('Error uploading logo:', error);
+      toast.error(error.response?.data?.detail || 'Fehler beim Hochladen des Logos');
+    } finally {
+      setLogoUploading(false);
+    }
+  };
+
+  const handleDeleteLogo = async () => {
+    if (!window.confirm('Möchten Sie das Logo wirklich löschen?')) {
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem('token');
+      await axios.delete(`${API}/settings/logo`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      toast.success('Logo erfolgreich gelöscht');
+      setLogoUrl(null);
+      // Notify App.js to refresh logo
+      window.dispatchEvent(new Event('logoUpdated'));
+    } catch (error) {
+      console.error('Error deleting logo:', error);
+      toast.error(error.response?.data?.detail || 'Fehler beim Löschen des Logos');
+    }
+  };
+
   const handleSaveSettings = async (e) => {
     e.preventDefault();
     try {
