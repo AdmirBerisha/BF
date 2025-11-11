@@ -367,7 +367,7 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
     }
   };
 
-  // Calendar function - try desktop Outlook first, fallback to web
+  // Calendar function - create ICS and open with system default
   const handleAddToOutlook = async (reportIndex) => {
     try {
       const report = reports[reportIndex];
@@ -377,48 +377,83 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
         return;
       }
 
-      // Get Outlook URLs and data
-      const token = localStorage.getItem('token');
-      const response = await axios.get(`${API}/orders/${order.id}/outlook-event?duration_hours=${appointmentDuration}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      // Generate ICS content directly in frontend
+      const createICSContent = () => {
+        const formatDate = (dateStr, timeStr, duration) => {
+          const date = new Date(dateStr + 'T' + timeStr);
+          const endDate = new Date(date.getTime() + duration * 60 * 60 * 1000);
+          
+          const formatICS = (d) => {
+            return d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+          };
+          
+          return {
+            start: formatICS(date),
+            end: formatICS(endDate)
+          };
+        };
 
-      const { outlook_desktop_url, outlook_web_url, pdf_url } = response.data;
-      
-      // Try desktop Outlook protocol first
-      let desktopOpened = false;
-      try {
-        const desktopLink = document.createElement('a');
-        desktopLink.href = outlook_desktop_url;
-        desktopLink.style.display = 'none';
-        document.body.appendChild(desktopLink);
-        desktopLink.click();
-        document.body.removeChild(desktopLink);
-        desktopOpened = true;
+        const { start, end } = formatDate(report.date, report.time, appointmentDuration);
         
-        toast.success('Outlook Desktop geöffnet mit Termindetails!');
-      } catch (err) {
-        console.log('Desktop Outlook nicht verfügbar, verwende Web-Version');
-      }
+        // Create summary
+        const jobSummary = order.job_description?.substring(0, 50) || 'Auftrag';
+        const subject = jobSummary + (order.job_description?.length > 50 ? '...' : '') + ` - ${order.property_name || ''}`;
+        
+        const pdfLink = `${BACKEND_URL}/api/orders/${order.id}/combined-pdf`;
+        
+        const description = `📋 AUFTRAGSDETAILS
+
+🏢 Auftraggeber: ${order.client || ''}
+📍 Liegenschaft: ${order.property_name || ''}
+🗺️ Ort: ${order.location || ''}
+👤 Ansprechperson: ${order.contact_person || ''}
+📄 Referenz: ${order.internal_reference || ''}
+
+📝 BESCHREIBUNG:
+${order.job_description || ''}
+
+🔧 ARBEITEN:
+${report.work_performed || ''}
+
+📎 DOKUMENTE:
+🔗 Auftragsdetails (PDF): ${pdfLink}
+
+---
+Erstellt mit Craftman Portal`;
+
+        return `BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Craftman//Order Management//DE
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:${Date.now()}@craftman-portal.com
+DTSTART:${start}
+DTEND:${end}
+SUMMARY:${subject}
+DESCRIPTION:${description.replace(/\n/g, '\\n')}
+LOCATION:${order.location || ''} - ${order.property_name || ''}
+STATUS:CONFIRMED
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Erinnerung: ${subject}
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR`;
+      };
+
+      // Create ICS blob and download
+      const icsContent = createICSContent();
+      const blob = new Blob([icsContent], { type: 'text/calendar' });
+      const url = URL.createObjectURL(blob);
       
-      // Fallback to web if desktop failed
-      if (!desktopOpened) {
-        setTimeout(() => {
-          window.open(outlook_web_url, '_blank');
-          toast.success('Outlook Web geöffnet mit Termindetails!');
-        }, 500);
-      }
-      
-      // Show PDF link in notification
-      setTimeout(() => {
-        toast.info('PDF kann manuell als Anhang hinzugefügt werden', {
-          duration: 7000,
-          action: {
-            label: 'PDF öffnen',
-            onClick: () => window.open(`${BACKEND_URL}${pdf_url}`, '_blank')
-          }
-        });
-      }, 2000);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `auftrag_${order.internal_reference}_${report.date}_${report.time.replace(':', '')}.ics`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
 
       // Mark as sent to calendar for this specific report
       setCalendarStatus({
@@ -426,9 +461,24 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
         [`${order.id}_${reportIndex}`]: { addedToCalendar: true }
       });
 
+      toast.success('Kalenderdatei heruntergeladen! Doppelklick öffnet in Outlook.', {
+        duration: 6000
+      });
+
+      // Show PDF info after a moment
+      setTimeout(() => {
+        toast.info('PDF als Anhang hinzufügen:', {
+          duration: 8000,
+          action: {
+            label: 'PDF öffnen',
+            onClick: () => window.open(`${BACKEND_URL}/api/orders/${order.id}/combined-pdf`, '_blank')
+          }
+        });
+      }, 2000);
+
     } catch (error) {
-      console.error('Error opening Outlook:', error);
-      toast.error(error.response?.data?.detail || 'Fehler beim Öffnen von Outlook');
+      console.error('Error creating calendar event:', error);
+      toast.error('Fehler beim Erstellen des Kalendereintrags');
     }
   };
 
