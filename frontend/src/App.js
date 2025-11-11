@@ -1129,7 +1129,6 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
               <LogOut size={16} />
               Abmelden
             </Button>
-            </div>
           </div>
         </header>
 
