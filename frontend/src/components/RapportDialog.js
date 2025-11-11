@@ -367,7 +367,7 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
     }
   };
 
-  // Calendar function - open Outlook with event details
+  // Calendar function - open Outlook desktop with event details
   const handleAddToOutlook = async (reportIndex) => {
     try {
       const report = reports[reportIndex];
@@ -377,31 +377,46 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
         return;
       }
 
-      // Get Outlook URL and PDF URL
+      // Get Outlook URLs and data
       const token = localStorage.getItem('token');
       const response = await axios.get(`${API}/orders/${order.id}/outlook-event?duration_hours=${appointmentDuration}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
 
-      const { outlook_url, pdf_url } = response.data;
+      const { outlook_desktop_protocol, outlook_web_url, pdf_url, subject, body } = response.data;
       
-      // Open Outlook with pre-filled event
-      window.open(outlook_url, '_blank');
+      // Try to open Outlook desktop first
+      try {
+        // Create a temporary link to try outlook: protocol
+        const outlookLink = document.createElement('a');
+        outlookLink.href = `outlook:calendar/new?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        outlookLink.style.display = 'none';
+        document.body.appendChild(outlookLink);
+        outlookLink.click();
+        document.body.removeChild(outlookLink);
+        
+        // Wait a bit and fallback to web if needed
+        setTimeout(() => {
+          // If desktop didn't work, open web version
+          window.open(outlook_web_url, '_blank');
+        }, 1000);
+      } catch (err) {
+        // Fallback to web Outlook
+        window.open(outlook_web_url, '_blank');
+      }
       
-      // Note: PDF attachment would need to be manually added by user
-      // We'll show them the PDF URL in a notification
-      toast.success('Outlook geöffnet mit Termindetails! PDF-Anhang kann manuell hinzugefügt werden.', {
+      // Mark as sent to calendar for this specific report
+      setCalendarStatus({
+        ...calendarStatus,
+        [`${order.id}_${reportIndex}`]: { addedToCalendar: true }
+      });
+
+      toast.success('Outlook geöffnet mit Termindetails!', {
         duration: 5000,
         action: {
           label: 'PDF öffnen',
           onClick: () => window.open(`${BACKEND_URL}${pdf_url}`, '_blank')
         }
-      });
-
-      // Mark as sent to calendar
-      setCalendarStatus({
-        ...calendarStatus,
-        [reportIndex]: { addedToCalendar: true }
       });
 
     } catch (error) {
