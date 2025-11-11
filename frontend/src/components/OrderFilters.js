@@ -10,7 +10,8 @@ export function OrderFilters({
   onReset,
   currentView,
   availableClients = [],
-  availableProperties = []
+  availableProperties = [],
+  totalCount = 0
 }) {
   const handleInputChange = (field, value) => {
     onFiltersChange({ ...filters, [field]: value });
@@ -38,25 +39,21 @@ export function OrderFilters({
   };
 
   const statusOptions = getStatusOptions();
-  const hasActiveFilters = filters.searchText || filters.status || filters.client || 
-                          filters.property || filters.dateFrom || filters.dateTo;
 
   return (
-    <div className="order-filters-inline">
+    <div className="order-filters-bar">
       {/* Search Field */}
-      <div className="filter-field-inline search-field">
-        <Search size={16} className="field-icon" />
-        <Input
-          placeholder="Suchen..."
-          value={filters.searchText || ''}
-          onChange={(e) => handleInputChange('searchText', e.target.value)}
-          onKeyPress={(e) => e.key === 'Enter' && onSearch()}
-        />
-      </div>
+      <select
+        className="filter-dropdown"
+        value={filters.searchText || ''}
+        onChange={(e) => handleInputChange('searchText', e.target.value)}
+      >
+        <option value="">Suchen...</option>
+      </select>
 
       {/* Status Filter */}
       <select
-        className="filter-field-inline"
+        className="filter-dropdown"
         value={filters.status || ''}
         onChange={(e) => handleInputChange('status', e.target.value)}
       >
@@ -69,7 +66,7 @@ export function OrderFilters({
 
       {/* Client Filter */}
       <select
-        className="filter-field-inline"
+        className="filter-dropdown"
         value={filters.client || ''}
         onChange={(e) => handleInputChange('client', e.target.value)}
       >
@@ -81,7 +78,7 @@ export function OrderFilters({
 
       {/* Property Filter */}
       <select
-        className="filter-field-inline"
+        className="filter-dropdown"
         value={filters.property || ''}
         onChange={(e) => handleInputChange('property', e.target.value)}
       >
@@ -92,31 +89,27 @@ export function OrderFilters({
       </select>
 
       {/* Date From */}
-      <Input
+      <input
         type="date"
         value={filters.dateFrom || ''}
         onChange={(e) => handleInputChange('dateFrom', e.target.value)}
-        className="filter-field-inline date-field"
+        className="filter-dropdown date-filter"
+        placeholder="Von"
       />
 
       {/* Date To */}
-      <Input
+      <input
         type="date"
         value={filters.dateTo || ''}
         onChange={(e) => handleInputChange('dateTo', e.target.value)}
-        className="filter-field-inline date-field"
+        className="filter-dropdown date-filter"
+        placeholder="Bis"
       />
 
-      {/* Action Buttons */}
-      <Button onClick={onSearch} size="sm" variant="default">
-        <Search size={16} />
-      </Button>
-      
-      {hasActiveFilters && (
-        <Button onClick={onReset} size="sm" variant="ghost">
-          <X size={16} />
-        </Button>
-      )}
+      {/* Results Count */}
+      <div className="filter-results-count">
+        {totalCount} Treffer
+      </div>
     </div>
   );
 }
