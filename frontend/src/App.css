@@ -802,6 +802,8 @@ body {
   border-top: 2px solid #e2e8f0;
   display: flex;
   justify-content: center;
+  gap: 1rem;
+  align-items: center;
 }
 
 .rapport-button {
@@ -816,6 +818,26 @@ body {
   display: flex;
   align-items: center;
   gap: 0.625rem;
+}
+
+.erledigt-button {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: white;
+  font-weight: 600;
+  font-size: 1rem;
+  padding: 0.875rem 2rem;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.erledigt-button:hover {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+  transform: translateY(-2px);
 }
 
 .rapport-button:hover {
