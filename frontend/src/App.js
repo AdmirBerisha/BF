@@ -57,6 +57,16 @@ function App() {
   const [materialPool, setMaterialPool] = useState([]);
   const [editingField, setEditingField] = useState(null); // {orderId: '', field: '', value: ''}
   const [logoUrl, setLogoUrl] = useState(null);
+  const [orderFilters, setOrderFilters] = useState({
+    searchText: '',
+    status: '',
+    client: '',
+    property: '',
+    dateFrom: '',
+    dateTo: ''
+  });
+  const [filteredOrders, setFilteredOrders] = useState([]);
+  const [allOrders, setAllOrders] = useState([]);
 
   useEffect(() => {
     const token = localStorage.getItem('token');
