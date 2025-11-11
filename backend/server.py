@@ -481,6 +481,33 @@ async def get_next_reference_number():
     next_num = max(numbers) + 1
     return f"{next_num:05d}"
 
+def parse_msg_file(file_path):
+    """Parse .msg file and extract email data"""
+    import extract_msg
+    
+    with open(file_path, 'rb') as f:
+        msg = extract_msg.Message(f)
+        
+    email_from = msg.sender or 'Unknown'
+    email_subject = msg.subject or 'No Subject'
+    email_date = msg.date or ''
+    email_body = msg.body or ''
+    
+    pdf_attachments = []
+    
+    # Extract PDF attachments
+    for attachment in msg.attachments:
+        att_name = attachment.longFilename or attachment.shortFilename or 'attachment'
+        if att_name.lower().endswith('.pdf'):
+            pdf_attachments.append((att_name, attachment.data))
+    
+    return {
+        'from': email_from,
+        'subject': email_subject,
+        'date': str(email_date),
+        'body': email_body,
+        'pdf_attachments': pdf_attachments
+    }
 def parse_eml_file(file_path: str):
     """Parse .eml file and extract email content and attachments"""
     with open(file_path, 'rb') as f:
