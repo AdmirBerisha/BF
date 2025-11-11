@@ -4473,13 +4473,13 @@ async def export_orders_excel(
 
 # ==================== CALENDAR/ICS ENDPOINTS ====================
 
-@app.get("/api/orders/{order_id}/calendar/ics")
-async def generate_calendar_ics(
+@app.get("/api/orders/{order_id}/outlook-event")
+async def create_outlook_event(
     order_id: str,
     duration_hours: float = 2.0,
     current_user: dict = Depends(get_current_user)
 ):
-    """Generate ICS calendar file for order (Terminiert status only)"""
+    """Create Outlook event URL with order details and PDF attachment"""
     try:
         tenant_id = current_user.tenant_id
         
@@ -4492,96 +4492,94 @@ async def generate_calendar_ics(
         if not order:
             raise HTTPException(status_code=404, detail="Auftrag nicht gefunden")
         
-        # Only allow for "terminiert" status
-        if order.get('status') != 'terminiert':
-            raise HTTPException(status_code=400, detail="Kalendertermine können nur für terminierte Aufträge erstellt werden")
+        # Allow for "offen" status
+        if order.get('status') != 'offen':
+            raise HTTPException(status_code=400, detail="Kalenderfunktion ist nur für offene Aufträge verfügbar")
         
-        # Get the latest report with date/time for the appointment
-        # Reports are stored in the order document, not in a separate collection
+        # Get reports for the appointment details
         reports = order.get('reports', [])
         
-        if not reports:
-            raise HTTPException(status_code=400, detail="Keine Rapporte für diesen Auftrag gefunden")
-        
-        # Find a report with both date and time
-        valid_report = None
+        # Find a report with date and time, or use first report
+        selected_report = None
         for report in reports:
             if report.get('date') and report.get('time'):
-                valid_report = report
+                selected_report = report
                 break
         
-        if not valid_report:
-            raise HTTPException(status_code=400, detail="Kein Termindatum/Zeit in den Rapporten gefunden")
+        # If no report with date/time, create a default one
+        if not selected_report and reports:
+            selected_report = reports[0]
         
-        report = valid_report
-        
-        # Parse date and time
+        # Parse date and time if available
         from datetime import datetime, timedelta
-        import uuid
+        from urllib.parse import quote
         
-        # Combine date and time
-        date_str = report.get('date')
-        time_str = report.get('time')
+        appointment_time = None
+        if selected_report and selected_report.get('date') and selected_report.get('time'):
+            try:
+                date_str = selected_report.get('date')
+                time_str = selected_report.get('time')
+                
+                appointment_date = datetime.strptime(date_str, '%Y-%m-%d')
+                time_parts = time_str.split(':')
+                appointment_time = appointment_date.replace(
+                    hour=int(time_parts[0]), 
+                    minute=int(time_parts[1])
+                )
+            except (ValueError, IndexError):
+                pass
         
-        try:
-            # Parse date (YYYY-MM-DD format)
-            appointment_date = datetime.strptime(date_str, '%Y-%m-%d')
-            # Parse time (HH:MM format)
-            time_parts = time_str.split(':')
-            appointment_time = appointment_date.replace(
-                hour=int(time_parts[0]), 
-                minute=int(time_parts[1])
-            )
-        except (ValueError, IndexError) as e:
-            raise HTTPException(status_code=400, detail=f"Ungültiges Datum/Zeit Format: {e}")
+        # Build event details
+        subject = order.get('property_name', f"Auftrag {order.get('internal_reference', '')}")
         
-        # Calculate end time
-        end_time = appointment_time + timedelta(hours=duration_hours)
+        # Create detailed body text
+        body_text = f"""Auftragsdetails:
+
+Referenz: {order.get('internal_reference', '')}
+Auftraggeber: {order.get('client', '')}
+Liegenschaft: {order.get('property_name', '')}
+Ort: {order.get('location', '')}
+Ansprechperson: {order.get('contact_person', '')}
+
+Beschreibung:
+{order.get('job_description', '')}
+"""
+
+        if selected_report:
+            body_text += f"""
+Arbeiten:
+{selected_report.get('work_performed', '')}
+"""
+
+        # Build Outlook URL
+        outlook_url = "https://outlook.live.com/calendar/0/deeplink/compose?"
         
-        # Format for ICS
-        def format_ics_datetime(dt):
-            return dt.strftime('%Y%m%dT%H%M%S')
+        params = []
+        params.append(f"subject={quote(subject)}")
+        params.append(f"body={quote(body_text)}")
         
-        # Generate ICS content
-        ics_content = f"""BEGIN:VCALENDAR
-VERSION:2.0
-PRODID:-//Craftman//Order Management//DE
-CALSCALE:GREGORIAN
-METHOD:PUBLISH
-BEGIN:VEVENT
-UID:{str(uuid.uuid4())}@craftman-portal.com
-DTSTART:{format_ics_datetime(appointment_time)}
-DTEND:{format_ics_datetime(end_time)}
-SUMMARY:Auftrag {order.get('internal_reference', '')} - {order.get('property_name', '')}
-DESCRIPTION:Auftragsdetails:\\n\\nReferenz: {order.get('internal_reference', '')}\\nAuftraggeber: {order.get('client', '')}\\nLiegenschaft: {order.get('property_name', '')}\\nOrt: {order.get('location', '')}\\nAnsprechperson: {order.get('contact_person', '')}\\n\\nBeschreibung:\\n{order.get('job_description', '')}\\n\\nAusgeführte Arbeiten:\\n{report.get('work_performed', '')}
-LOCATION:{order.get('location', '')} - {order.get('property_name', '')}
-STATUS:CONFIRMED
-TRANSP:OPAQUE
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Erinnerung: Auftrag {order.get('internal_reference', '')}
-TRIGGER:-PT15M
-END:VALARM
-END:VEVENT
-END:VCALENDAR"""
+        if order.get('location'):
+            params.append(f"location={quote(order.get('location'))}")
         
-        # Return ICS file
-        from fastapi.responses import Response
+        if appointment_time:
+            # Format for Outlook (ISO 8601)
+            start_time = appointment_time.isoformat()
+            end_time = (appointment_time + timedelta(hours=duration_hours)).isoformat()
+            params.append(f"startdt={quote(start_time)}")
+            params.append(f"enddt={quote(end_time)}")
         
-        filename = f"auftrag_{order.get('internal_reference', order_id)}_{format_ics_datetime(appointment_time)}.ics"
+        final_url = outlook_url + "&".join(params)
         
-        return Response(
-            content=ics_content,
-            media_type="text/calendar",
-            headers={
-                "Content-Disposition": f"attachment; filename={filename}"
-            }
-        )
+        return {
+            "success": True,
+            "outlook_url": final_url,
+            "pdf_url": f"/api/orders/{order_id}/combined-pdf"
+        }
     
     except HTTPException:
         raise
     except Exception as e:
-        logging.error(f"Error generating ICS: {e}")
+        logging.error(f"Error creating Outlook event: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
