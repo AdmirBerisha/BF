@@ -611,12 +611,12 @@ async def root():
 
 @api_router.post("/extract-order", response_model=Order)
 async def extract_order(file: UploadFile = File(...), current_user: User = Depends(get_current_user)):
-    """Extract order information from uploaded PDF or EML file"""
+    """Extract order information from uploaded PDF, EML or MSG file"""
     try:
         # Validate file type
         file_lower = file.filename.lower()
-        if not (file_lower.endswith('.pdf') or file_lower.endswith('.eml')):
-            raise HTTPException(status_code=400, detail="Only PDF and EML files are supported")
+        if not (file_lower.endswith('.pdf') or file_lower.endswith('.eml') or file_lower.endswith('.msg')):
+            raise HTTPException(status_code=400, detail="Only PDF, EML and MSG files are supported")
         
         # Read file content
         content = await file.read()
@@ -625,7 +625,13 @@ async def extract_order(file: UploadFile = File(...), current_user: User = Depen
         original_file_base64 = base64.b64encode(content).decode('utf-8')
         
         # Save uploaded file temporarily
-        suffix = '.pdf' if file_lower.endswith('.pdf') else '.eml'
+        if file_lower.endswith('.pdf'):
+            suffix = '.pdf'
+        elif file_lower.endswith('.msg'):
+            suffix = '.msg'
+        else:
+            suffix = '.eml'
+        
         with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as temp_file:
             temp_file.write(content)
             temp_file_path = temp_file.name
