@@ -193,6 +193,11 @@ body {
   gap: 2rem;
 }
 
+.main-content.no-sidebar {
+  margin-left: 0;
+  max-width: 100%;
+}
+
 .upload-card {
   background: white;
   border-radius: 16px;
