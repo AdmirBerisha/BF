@@ -455,9 +455,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Status badge display"
-    - "Rapport button integration"
-    - "Rapport dialog functionality"
+    - "MSG file OLE closure fix"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
