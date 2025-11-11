@@ -4176,6 +4176,301 @@ async def delete_logo(current_user: dict = Depends(get_current_user)):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# ==================== REPORTS EXPORT ENDPOINTS ====================
+
+@app.get("/api/reports/export/csv")
+async def export_orders_csv(
+    status_group: Optional[str] = None,  # 'active', 'billing', 'invoiced', 'archived', or None for all
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    client: Optional[str] = None,
+    current_user: dict = Depends(get_current_user)
+):
+    """Export orders to CSV (Admin only)"""
+    try:
+        if current_user.role not in ["admin", "owner"]:
+            raise HTTPException(status_code=403, detail="Nur Administratoren können Aufträge exportieren")
+        
+        tenant_id = current_user.tenant_id
+        
+        # Build query
+        query = {}
+        if tenant_id:
+            query["tenant_id"] = tenant_id
+        
+        # Status group filter
+        if status_group:
+            status_map = {
+                'active': ['offen', 'terminiert', 'in_bearbeitung'],
+                'billing': ['erledigt'],
+                'invoiced': ['verrechnet'],
+                'archived': ['archiv']
+            }
+            if status_group in status_map:
+                query["status"] = {"$in": status_map[status_group]}
+        
+        # Date filter
+        if date_from or date_to:
+            query["date"] = {}
+            if date_from:
+                query["date"]["$gte"] = date_from
+            if date_to:
+                query["date"]["$lte"] = date_to
+        
+        # Client filter
+        if client:
+            query["client"] = {"$regex": client, "$options": "i"}
+        
+        # Fetch orders with reports and materials
+        orders = await db.orders.find(query, {"_id": 0}).sort("date", -1).to_list(10000)
+        
+        # For each order, fetch reports and materials
+        for order in orders:
+            order_id = order.get('id')
+            
+            # Fetch reports
+            reports = await db.reports.find({"order_id": order_id}, {"_id": 0}).to_list(100)
+            order['reports'] = reports
+            
+            # Fetch materials
+            materials = await db.materials.find({"order_id": order_id}, {"_id": 0}).to_list(1000)
+            order['materials'] = materials
+            
+            # Fetch comments (internal notes)
+            comments = await db.comments.find({"order_id": order_id}, {"_id": 0}).to_list(1000)
+            order['comments'] = comments
+        
+        # Create CSV
+        import csv
+        from io import StringIO
+        
+        output = StringIO()
+        writer = csv.writer(output)
+        
+        # Header row
+        headers = [
+            'Referenz', 'Datum', 'Auftraggeber', 'Liegenschaft', 'Ort', 
+            'Status', 'Status-Kategorie', 'Ansprechperson', 'Beschreibung',
+            'Anzahl Rapporte', 'Gesamtstunden', 'Gesamtkosten (CHF)',
+            'Anzahl Materialien', 'Material-Gesamtkosten (CHF)',
+            'Interne Notizen'
+        ]
+        writer.writerow(headers)
+        
+        # Data rows
+        for order in orders:
+            # Determine status category
+            status = order.get('status', '').lower()
+            if status in ['offen', 'terminiert', 'in_bearbeitung']:
+                status_category = 'Aktiv'
+            elif status == 'erledigt':
+                status_category = 'Abrechnen'
+            elif status == 'verrechnet':
+                status_category = 'Verrechnet'
+            elif status == 'archiv':
+                status_category = 'Archiv'
+            else:
+                status_category = 'Unbekannt'
+            
+            # Calculate totals
+            reports = order.get('reports', [])
+            total_hours = sum(float(r.get('hours', 0) or 0) for r in reports)
+            total_cost = sum(float(r.get('cost', 0) or 0) for r in reports)
+            
+            materials = order.get('materials', [])
+            material_total = sum(
+                float(m.get('quantity', 0) or 0) * float(m.get('price', 0) or 0)
+                for m in materials
+            )
+            
+            # Combine internal notes
+            comments = order.get('comments', [])
+            internal_notes = '; '.join([c.get('text', '') for c in comments])
+            
+            row = [
+                order.get('internal_reference', ''),
+                order.get('date', ''),
+                order.get('client', ''),
+                order.get('property_name', ''),
+                order.get('location', ''),
+                order.get('status', ''),
+                status_category,
+                order.get('contact_person', ''),
+                order.get('job_description', ''),
+                len(reports),
+                f"{total_hours:.2f}",
+                f"{total_cost:.2f}",
+                len(materials),
+                f"{material_total:.2f}",
+                internal_notes[:500]  # Limit length
+            ]
+            writer.writerow(row)
+        
+        # Prepare response
+        output.seek(0)
+        from fastapi.responses import StreamingResponse
+        
+        return StreamingResponse(
+            iter([output.getvalue()]),
+            media_type="text/csv",
+            headers={
+                "Content-Disposition": f"attachment; filename=auftrage_export_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}.csv"
+            }
+        )
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error exporting CSV: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/reports/export/excel")
+async def export_orders_excel(
+    status_group: Optional[str] = None,
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    client: Optional[str] = None,
+    current_user: dict = Depends(get_current_user)
+):
+    """Export orders to Excel (Admin only)"""
+    try:
+        if current_user.role not in ["admin", "owner"]:
+            raise HTTPException(status_code=403, detail="Nur Administratoren können Aufträge exportieren")
+        
+        tenant_id = current_user.tenant_id
+        
+        # Build query (same as CSV)
+        query = {}
+        if tenant_id:
+            query["tenant_id"] = tenant_id
+        
+        if status_group:
+            status_map = {
+                'active': ['offen', 'terminiert', 'in_bearbeitung'],
+                'billing': ['erledigt'],
+                'invoiced': ['verrechnet'],
+                'archived': ['archiv']
+            }
+            if status_group in status_map:
+                query["status"] = {"$in": status_map[status_group]}
+        
+        if date_from or date_to:
+            query["date"] = {}
+            if date_from:
+                query["date"]["$gte"] = date_from
+            if date_to:
+                query["date"]["$lte"] = date_to
+        
+        if client:
+            query["client"] = {"$regex": client, "$options": "i"}
+        
+        # Fetch orders
+        orders = await db.orders.find(query, {"_id": 0}).sort("date", -1).to_list(10000)
+        
+        # Fetch related data
+        for order in orders:
+            order_id = order.get('id')
+            order['reports'] = await db.reports.find({"order_id": order_id}, {"_id": 0}).to_list(100)
+            order['materials'] = await db.materials.find({"order_id": order_id}, {"_id": 0}).to_list(1000)
+            order['comments'] = await db.comments.find({"order_id": order_id}, {"_id": 0}).to_list(1000)
+        
+        # Create Excel file
+        from openpyxl import Workbook
+        from openpyxl.styles import Font, PatternFill, Alignment
+        
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Aufträge Export"
+        
+        # Header row with styling
+        headers = [
+            'Referenz', 'Datum', 'Auftraggeber', 'Liegenschaft', 'Ort',
+            'Status', 'Status-Kategorie', 'Ansprechperson', 'Beschreibung',
+            'Anzahl Rapporte', 'Gesamtstunden', 'Gesamtkosten (CHF)',
+            'Anzahl Materialien', 'Material-Gesamtkosten (CHF)',
+            'Interne Notizen'
+        ]
+        
+        for col, header in enumerate(headers, start=1):
+            cell = ws.cell(row=1, column=col, value=header)
+            cell.font = Font(bold=True, color="FFFFFF")
+            cell.fill = PatternFill(start_color="0ea5e9", end_color="0ea5e9", fill_type="solid")
+            cell.alignment = Alignment(horizontal="center", vertical="center")
+        
+        # Data rows
+        for row_idx, order in enumerate(orders, start=2):
+            status = order.get('status', '').lower()
+            if status in ['offen', 'terminiert', 'in_bearbeitung']:
+                status_category = 'Aktiv'
+            elif status == 'erledigt':
+                status_category = 'Abrechnen'
+            elif status == 'verrechnet':
+                status_category = 'Verrechnet'
+            elif status == 'archiv':
+                status_category = 'Archiv'
+            else:
+                status_category = 'Unbekannt'
+            
+            reports = order.get('reports', [])
+            total_hours = sum(float(r.get('hours', 0) or 0) for r in reports)
+            total_cost = sum(float(r.get('cost', 0) or 0) for r in reports)
+            
+            materials = order.get('materials', [])
+            material_total = sum(
+                float(m.get('quantity', 0) or 0) * float(m.get('price', 0) or 0)
+                for m in materials
+            )
+            
+            comments = order.get('comments', [])
+            internal_notes = '; '.join([c.get('text', '') for c in comments])
+            
+            row_data = [
+                order.get('internal_reference', ''),
+                order.get('date', ''),
+                order.get('client', ''),
+                order.get('property_name', ''),
+                order.get('location', ''),
+                order.get('status', ''),
+                status_category,
+                order.get('contact_person', ''),
+                order.get('job_description', ''),
+                len(reports),
+                total_hours,
+                total_cost,
+                len(materials),
+                material_total,
+                internal_notes[:500]
+            ]
+            
+            for col, value in enumerate(row_data, start=1):
+                ws.cell(row=row_idx, column=col, value=value)
+        
+        # Adjust column widths
+        for col in range(1, len(headers) + 1):
+            ws.column_dimensions[chr(64 + col)].width = 15
+        
+        # Save to BytesIO
+        from io import BytesIO
+        output = BytesIO()
+        wb.save(output)
+        output.seek(0)
+        
+        return StreamingResponse(
+            output,
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={
+                "Content-Disposition": f"attachment; filename=auftrage_export_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}.xlsx"
+            }
+        )
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error exporting Excel: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 # Include the router in the main app (must be after all endpoints are defined)
 app.include_router(api_router)
 
