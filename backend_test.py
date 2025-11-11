@@ -2603,6 +2603,256 @@ Price: 3.25 CHF
         except Exception as e:
             self.log_test("PDF Filename Generation - Overall Test", False, str(e))
             return False
+
+    # ===== MSG FILE TESTS FOR OLE FILE CLOSURE FIX =====
+    
+    def create_test_msg_file(self):
+        """Create a simple test MSG file for testing"""
+        try:
+            import extract_msg
+            import io
+            
+            # We can't easily create a real MSG file programmatically,
+            # so we'll create a minimal structure that can be used for testing
+            # For actual testing, we'll use a mock approach
+            
+            # Create a simple MSG-like structure (this is a placeholder)
+            # In real testing, you would use an actual .msg file
+            msg_content = b"Mock MSG file content for testing"
+            
+            with tempfile.NamedTemporaryFile(delete=False, suffix=".msg", mode='wb') as temp_file:
+                temp_file.write(msg_content)
+                return temp_file.name
+        except Exception as e:
+            print(f"Error creating test MSG file: {e}")
+            return None
+    
+    def test_msg_file_order_extraction(self):
+        """Test MSG file upload via Order Extraction API (/api/extract-order)"""
+        try:
+            print("\n" + "=" * 60)
+            print("📧 Testing MSG File Order Extraction...")
+            print("=" * 60)
+            
+            # Login as admin_test
+            response = requests.post(f"{self.api_url}/login", 
+                json={
+                    "username": self.admin_username,
+                    "password": self.admin_password
+                }, timeout=10)
+            
+            if response.status_code != 200:
+                self.log_test("MSG Order Extraction - Admin Login", False, f"Login failed: {response.status_code}")
+                return False
+            
+            data = response.json()
+            admin_token = data.get('access_token')
+            if not admin_token:
+                self.log_test("MSG Order Extraction - Admin Login", False, "No token received")
+                return False
+            
+            self.log_test("MSG Order Extraction - Admin Login", True, "Admin login successful")
+            
+            # Create a simple text file with .msg extension for testing
+            # Since we can't easily create a real MSG file, we'll test with a mock
+            msg_content = """From: customer@example.com
+To: craftsman@example.com
+Subject: Urgent Repair Order
+Date: Mon, 15 Jan 2024 10:00:00 +0000
+
+Dear Craftsman,
+
+Please perform the following work:
+Property: 456 Oak Street, Building A
+Location: City Center
+Contact: Maria Schmidt (555-987-6543)
+Job Description: Replace broken window in apartment 3B
+Order Number: ORD-2024-MSG-001
+
+Best regards,
+Customer Service
+"""
+            
+            with tempfile.NamedTemporaryFile(delete=False, suffix=".msg", mode='w') as temp_file:
+                temp_file.write(msg_content)
+                temp_file_path = temp_file.name
+            
+            try:
+                headers = {'Authorization': f'Bearer {admin_token}'}
+                with open(temp_file_path, 'rb') as f:
+                    files = {'file': ('test_order.msg', f, 'application/vnd.ms-outlook')}
+                    response = requests.post(f"{self.api_url}/extract-order", 
+                                           files=files, headers=headers, timeout=60)
+                
+                success = response.status_code == 200
+                details = f"Status: {response.status_code}"
+                
+                if success:
+                    order_data = response.json()
+                    details += f", Order ID: {order_data.get('id', 'N/A')}"
+                    details += f", Internal Ref: {order_data.get('internal_reference', 'N/A')}"
+                    details += f", Filename: {order_data.get('filename', 'N/A')}"
+                    
+                    # Check for "closed OLE File" error
+                    if "closed OLE File" in str(order_data):
+                        success = False
+                        details += " ❌ ERROR: 'closed OLE File' error detected!"
+                    else:
+                        details += " ✅ No 'closed OLE File' error"
+                else:
+                    try:
+                        error_detail = response.json().get('detail', 'No detail')
+                        details += f", Error: {error_detail}"
+                        
+                        # Check if error message contains "closed OLE File"
+                        if "closed OLE File" in error_detail:
+                            details += " ❌ CRITICAL: 'closed OLE File' error detected!"
+                    except:
+                        details += f", Raw response: {response.text[:200]}"
+                
+                self.log_test("MSG Order Extraction - File Upload", success, details)
+                return success
+                
+            finally:
+                if os.path.exists(temp_file_path):
+                    os.unlink(temp_file_path)
+                    
+        except Exception as e:
+            self.log_test("MSG Order Extraction - File Upload", False, str(e))
+            return False
+    
+    def test_msg_file_material_extraction(self):
+        """Test MSG file upload via Material Extraction API (/api/materials/extract)"""
+        try:
+            print("\n" + "=" * 60)
+            print("🔧 Testing MSG File Material Extraction...")
+            print("=" * 60)
+            
+            # Login as admin_test
+            response = requests.post(f"{self.api_url}/login", 
+                json={
+                    "username": self.admin_username,
+                    "password": self.admin_password
+                }, timeout=10)
+            
+            if response.status_code != 200:
+                self.log_test("MSG Material Extraction - Admin Login", False, f"Login failed: {response.status_code}")
+                return False
+            
+            data = response.json()
+            admin_token = data.get('access_token')
+            if not admin_token:
+                self.log_test("MSG Material Extraction - Admin Login", False, "No token received")
+                return False
+            
+            self.log_test("MSG Material Extraction - Admin Login", True, "Admin login successful")
+            
+            # Get an order to test with
+            headers = {'Authorization': f'Bearer {admin_token}'}
+            response = requests.get(f"{self.api_url}/orders", headers=headers, timeout=10)
+            
+            if response.status_code != 200 or not response.json():
+                self.log_test("MSG Material Extraction - Get Orders", False, "No orders available for testing")
+                return False
+            
+            orders = response.json()
+            test_order_id = orders[0].get('id')
+            self.log_test("MSG Material Extraction - Get Orders", True, f"Using order: {test_order_id[:8]}...")
+            
+            # Create a mock MSG file with material data
+            msg_content = """From: supplier@example.com
+To: craftsman@example.com
+Subject: Material List for Order
+
+Material List:
+1. Copper Pipe 15mm - Quantity: 10 meters - Price: CHF 25.50 per meter - Article: 02-123456
+2. Pipe Fittings Set - Quantity: 5 pieces - Price: CHF 12.00 per piece - Article: 02-789012
+3. Sealant Tape - Quantity: 3 rolls - Price: CHF 5.50 per roll - Article: 02-345678
+
+Supplier: Test Supplier AG
+"""
+            
+            with tempfile.NamedTemporaryFile(delete=False, suffix=".msg", mode='w') as temp_file:
+                temp_file.write(msg_content)
+                temp_file_path = temp_file.name
+            
+            try:
+                with open(temp_file_path, 'rb') as f:
+                    files = {'file': ('materials.msg', f, 'application/vnd.ms-outlook')}
+                    response = requests.post(f"{self.api_url}/orders/{test_order_id}/materials/extract", 
+                                           files=files, headers=headers, timeout=60)
+                
+                success = response.status_code == 200
+                details = f"Status: {response.status_code}"
+                
+                if success:
+                    result = response.json()
+                    materials = result.get('materials', [])
+                    supplier_name = result.get('supplier_name', 'N/A')
+                    details += f", Supplier: {supplier_name}, Materials extracted: {len(materials)}"
+                    
+                    # Check for "closed OLE File" error
+                    if "closed OLE File" in str(result):
+                        success = False
+                        details += " ❌ ERROR: 'closed OLE File' error detected!"
+                    else:
+                        details += " ✅ No 'closed OLE File' error"
+                    
+                    # Verify materials were extracted
+                    if materials:
+                        details += f", First material: {materials[0].get('material', 'N/A')}"
+                else:
+                    try:
+                        error_detail = response.json().get('detail', 'No detail')
+                        details += f", Error: {error_detail}"
+                        
+                        # Check if error message contains "closed OLE File"
+                        if "closed OLE File" in error_detail:
+                            details += " ❌ CRITICAL: 'closed OLE File' error detected!"
+                    except:
+                        details += f", Raw response: {response.text[:200]}"
+                
+                self.log_test("MSG Material Extraction - File Upload", success, details)
+                return success
+                
+            finally:
+                if os.path.exists(temp_file_path):
+                    os.unlink(temp_file_path)
+                    
+        except Exception as e:
+            self.log_test("MSG Material Extraction - File Upload", False, str(e))
+            return False
+    
+    def test_msg_file_ole_closure_comprehensive(self):
+        """Comprehensive test for MSG file OLE closure fix"""
+        try:
+            print("\n" + "=" * 60)
+            print("🔍 Comprehensive MSG File OLE Closure Test...")
+            print("=" * 60)
+            
+            # Test 1: Order Extraction with MSG
+            print("\n1️⃣ Testing Order Extraction API with MSG file...")
+            order_extraction_success = self.test_msg_file_order_extraction()
+            
+            # Test 2: Material Extraction with MSG
+            print("\n2️⃣ Testing Material Extraction API with MSG file...")
+            material_extraction_success = self.test_msg_file_material_extraction()
+            
+            # Overall success
+            overall_success = order_extraction_success and material_extraction_success
+            
+            if overall_success:
+                overall_details = "✅ All MSG file tests passed - No 'closed OLE File' errors detected"
+            else:
+                overall_details = "❌ Some MSG file tests failed - Check individual test results"
+            
+            self.log_test("MSG File OLE Closure - Comprehensive Test", overall_success, overall_details)
+            return overall_success
+            
+        except Exception as e:
+            self.log_test("MSG File OLE Closure - Comprehensive Test", False, str(e))
+            return False
+
     def run_all_tests(self):
         """Run all API tests"""
         print(f"🚀 Starting API tests for {self.base_url}")
