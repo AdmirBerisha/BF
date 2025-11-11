@@ -3369,49 +3369,54 @@ input[type="time"].input-simple::-webkit-calendar-picker-indicator {
 }
 
 
-/* Order Filters Inline - Single Line */
+/* Order Filters - Beautiful Single Line */
 .order-filters-inline {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  padding: 0.25rem 0;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+  padding: 0.875rem 1.25rem;
+  background: white;
+  border-radius: 0.5rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  border: 1px solid #f1f5f9;
 }
 
 .filter-field-inline {
-  height: 40px;
-  padding: 0 0.75rem;
+  height: 42px;
+  padding: 0 1rem;
   border: 1px solid #e2e8f0;
-  border-radius: 0.375rem;
+  border-radius: 0.5rem;
   font-size: 0.875rem;
-  background: white;
+  background: #fafafa;
   color: #0f172a;
-  transition: all 0.2s;
+  transition: all 0.2s ease;
   flex-shrink: 0;
-  min-width: 120px;
+  white-space: nowrap;
 }
 
 .filter-field-inline:hover {
+  background: white;
   border-color: #cbd5e1;
 }
 
 .filter-field-inline:focus {
   outline: none;
+  background: white;
   border-color: #0ea5e9;
-  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1);
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.08);
 }
 
 .filter-field-inline.search-field {
   position: relative;
-  flex: 0 1 200px;
+  flex: 1;
+  max-width: 280px;
   min-width: 180px;
 }
 
 .filter-field-inline.search-field .field-icon {
   position: absolute;
-  left: 0.75rem;
+  left: 1rem;
   top: 50%;
   transform: translateY(-50%);
   color: #94a3b8;
@@ -3420,43 +3425,100 @@ input[type="time"].input-simple::-webkit-calendar-picker-indicator {
 }
 
 .filter-field-inline.search-field input {
-  padding-left: 2.5rem;
-  height: 40px;
+  padding-left: 2.75rem;
+  height: 42px;
+  background: #fafafa;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+}
+
+.filter-field-inline.search-field input:hover {
+  background: white;
+  border-color: #cbd5e1;
+}
+
+.filter-field-inline.search-field input:focus {
+  background: white;
+  border-color: #0ea5e9;
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.08);
 }
 
 .filter-field-inline.date-field {
-  min-width: 140px;
-  flex: 0 1 140px;
+  min-width: 150px;
+  max-width: 150px;
 }
 
-/* Make selects match Input styling */
+/* Beautiful select styling */
 select.filter-field-inline {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 0.75rem center;
-  padding-right: 2rem;
+  background-position: right 0.875rem center;
+  padding-right: 2.5rem;
+  min-width: 150px;
+  max-width: 200px;
+  cursor: pointer;
 }
 
 .order-filters-inline button {
-  height: 40px;
-  min-width: 40px;
+  height: 42px;
+  min-width: 42px;
+  padding: 0 1rem;
   flex-shrink: 0;
+  border-radius: 0.5rem;
+  font-weight: 500;
+  transition: all 0.2s ease;
 }
 
-@media (max-width: 1200px) {
+.order-filters-inline button[variant="default"],
+.order-filters-inline button:not([variant]) {
+  background: #0ea5e9;
+  color: white;
+  border: none;
+  box-shadow: 0 1px 2px rgba(14, 165, 233, 0.3);
+}
+
+.order-filters-inline button[variant="default"]:hover,
+.order-filters-inline button:not([variant]):hover {
+  background: #0284c7;
+  box-shadow: 0 2px 4px rgba(14, 165, 233, 0.4);
+}
+
+.order-filters-inline button[variant="ghost"] {
+  background: transparent;
+  color: #64748b;
+  border: 1px solid #e2e8f0;
+}
+
+.order-filters-inline button[variant="ghost"]:hover {
+  background: #f8fafc;
+  color: #475569;
+  border-color: #cbd5e1;
+}
+
+@media (max-width: 1400px) {
   .order-filters-inline {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
   }
   
   .order-filters-inline::-webkit-scrollbar {
-    height: 4px;
+    height: 6px;
+  }
+  
+  .order-filters-inline::-webkit-scrollbar-track {
+    background: transparent;
   }
   
   .order-filters-inline::-webkit-scrollbar-thumb {
     background: #cbd5e1;
-    border-radius: 2px;
+    border-radius: 3px;
+  }
+  
+  .order-filters-inline::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
   }
 }
 
