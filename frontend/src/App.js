@@ -2011,6 +2011,20 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                               <Edit size={20} />
                               <span>Rapport bearbeiten</span>
                             </Button>
+                            
+                            {/* Erledigt Button for "in_bearbeitung" status */}
+                            {order.status === 'in_bearbeitung' && (
+                              <Button
+                                size="lg"
+                                onClick={() => updateOrderStatus(order.id, 'erledigt')}
+                                className="erledigt-button"
+                                title="Als erledigt markieren - Auftrag geht zur Abrechnung"
+                              >
+                                <CheckCircle size={20} />
+                                <span>Erledigt</span>
+                              </Button>
+                            )}
+                            
                             {order.status === 'verrechnet' && (
                               <p className="rapport-disabled-hint">Verrechnete Aufträge können nicht bearbeitet werden</p>
                             )}
