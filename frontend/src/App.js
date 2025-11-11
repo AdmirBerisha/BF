@@ -1138,49 +1138,53 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
             {/* Orders Section */}
             {currentSection === 'orders' && (
               <>
-                <Card className="upload-card" data-testid="upload-card">
-            <CardHeader>
-              <CardTitle>Auftragsdokument hochladen</CardTitle>
-              <CardDescription>Ziehen Sie Ihre PDF-, EML- oder MSG-Datei per Drag & Drop oder klicken Sie zum Durchsuchen</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div
-                data-testid="dropzone"
-                className={`dropzone ${dragActive ? 'drag-active' : ''} ${uploading ? 'uploading' : ''}`}
-                onDragEnter={handleDrag}
-                onDragLeave={handleDrag}
-                onDragOver={handleDrag}
-                onDrop={handleDrop}
-                onClick={() => document.getElementById('fileInput').click()}
-              >
-                <input
-                  id="fileInput"
-                  data-testid="file-input"
-                  type="file"
-                  accept=".pdf,.eml,.msg"
-                  onChange={handleFileSelect}
-                  style={{ display: 'none' }}
-                />
-                <Upload className="upload-icon" size={48} />
-                <p className="dropzone-text">
-                  {uploading ? 'Auftragsinformationen werden extrahiert...' : 'PDF-, EML- oder MSG-Datei hier ablegen oder zum Durchsuchen klicken'}
-                </p>
-                <p className="dropzone-hint">PDF-, EML- und MSG-Dateien werden unterstützt</p>
-              </div>
-            </CardContent>
-          </Card>
+                {currentUser?.role !== 'handwerker' && (
+                  <>
+                    <Card className="upload-card" data-testid="upload-card">
+                      <CardHeader>
+                        <CardTitle>Auftragsdokument hochladen</CardTitle>
+                        <CardDescription>Ziehen Sie Ihre PDF-, EML- oder MSG-Datei per Drag & Drop oder klicken Sie zum Durchsuchen</CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                        <div
+                          data-testid="dropzone"
+                          className={`dropzone ${dragActive ? 'drag-active' : ''} ${uploading ? 'uploading' : ''}`}
+                          onDragEnter={handleDrag}
+                          onDragLeave={handleDrag}
+                          onDragOver={handleDrag}
+                          onDrop={handleDrop}
+                          onClick={() => document.getElementById('fileInput').click()}
+                        >
+                          <input
+                            id="fileInput"
+                            data-testid="file-input"
+                            type="file"
+                            accept=".pdf,.eml,.msg"
+                            onChange={handleFileSelect}
+                            style={{ display: 'none' }}
+                          />
+                          <Upload className="upload-icon" size={48} />
+                          <p className="dropzone-text">
+                            {uploading ? 'Auftragsinformationen werden extrahiert...' : 'PDF-, EML- oder MSG-Datei hier ablegen oder zum Durchsuchen klicken'}
+                          </p>
+                          <p className="dropzone-hint">PDF-, EML- und MSG-Dateien werden unterstützt</p>
+                        </div>
+                      </CardContent>
+                    </Card>
 
-          <div className="manual-order-section">
-            <Button
-              onClick={() => setShowManualOrderDialog(true)}
-              variant="outline"
-              size="lg"
-              className="manual-order-btn"
-            >
-              <FileText size={20} />
-              Auftrag manuell erstellen
-            </Button>
-          </div>
+                    <div className="manual-order-section">
+                      <Button
+                        onClick={() => setShowManualOrderDialog(true)}
+                        variant="outline"
+                        size="lg"
+                        className="manual-order-btn"
+                      >
+                        <FileText size={20} />
+                        Auftrag manuell erstellen
+                      </Button>
+                    </div>
+                  </>
+                )}
 
           <Card className="orders-card" data-testid="orders-card">
             <CardHeader>
