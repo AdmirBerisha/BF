@@ -4493,7 +4493,8 @@ async def create_outlook_event(
             raise HTTPException(status_code=404, detail="Auftrag nicht gefunden")
         
         # Allow for all active status (offen, terminiert, in_bearbeitung)
-        if order.get('status') not in ['offen', 'terminiert', 'in_bearbeitung']:
+        active_statuses = ['offen', 'terminiert', 'in_bearbeitung']
+        if order.get('status') not in active_statuses:
             raise HTTPException(status_code=400, detail="Kalenderfunktion ist nur für aktive Aufträge verfügbar")
         
         # Get reports for the appointment details
