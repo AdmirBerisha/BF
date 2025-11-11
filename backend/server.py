@@ -4500,7 +4500,7 @@ async def generate_calendar_ics(
         reports = await db.reports.find(
             {"order_id": order_id}, 
             {"_id": 0}
-        ).sort("date_time", -1).to_list(1)
+        ).sort("date", -1).to_list(1)
         
         if not reports or not reports[0].get('date') or not reports[0].get('time'):
             raise HTTPException(status_code=400, detail="Kein Termindatum/Zeit in den Rapporten gefunden")
