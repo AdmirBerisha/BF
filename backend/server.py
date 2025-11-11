@@ -4471,6 +4471,112 @@ async def export_orders_excel(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# ==================== CALENDAR/ICS ENDPOINTS ====================
+
+@app.get("/api/orders/{order_id}/calendar/ics")
+async def generate_calendar_ics(
+    order_id: str,
+    duration_hours: float = 2.0,
+    current_user: dict = Depends(get_current_user)
+):
+    """Generate ICS calendar file for order (Terminiert status only)"""
+    try:
+        tenant_id = current_user.tenant_id
+        
+        # Find order
+        order = await db.orders.find_one(
+            {"id": order_id, "tenant_id": tenant_id}, 
+            {"_id": 0}
+        )
+        
+        if not order:
+            raise HTTPException(status_code=404, detail="Auftrag nicht gefunden")
+        
+        # Only allow for "terminiert" status
+        if order.get('status') != 'terminiert':
+            raise HTTPException(status_code=400, detail="Kalendertermine können nur für terminierte Aufträge erstellt werden")
+        
+        # Get the latest report with date/time for the appointment
+        reports = await db.reports.find(
+            {"order_id": order_id}, 
+            {"_id": 0}
+        ).sort("date_time", -1).to_list(1)
+        
+        if not reports or not reports[0].get('date') or not reports[0].get('time'):
+            raise HTTPException(status_code=400, detail="Kein Termindatum/Zeit in den Rapporten gefunden")
+        
+        report = reports[0]
+        
+        # Parse date and time
+        from datetime import datetime, timedelta
+        import uuid
+        
+        # Combine date and time
+        date_str = report.get('date')
+        time_str = report.get('time')
+        
+        try:
+            # Parse date (YYYY-MM-DD format)
+            appointment_date = datetime.strptime(date_str, '%Y-%m-%d')
+            # Parse time (HH:MM format)
+            time_parts = time_str.split(':')
+            appointment_time = appointment_date.replace(
+                hour=int(time_parts[0]), 
+                minute=int(time_parts[1])
+            )
+        except (ValueError, IndexError) as e:
+            raise HTTPException(status_code=400, detail=f"Ungültiges Datum/Zeit Format: {e}")
+        
+        # Calculate end time
+        end_time = appointment_time + timedelta(hours=duration_hours)
+        
+        # Format for ICS
+        def format_ics_datetime(dt):
+            return dt.strftime('%Y%m%dT%H%M%S')
+        
+        # Generate ICS content
+        ics_content = f"""BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Craftman//Order Management//DE
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:{str(uuid.uuid4())}@craftman-portal.com
+DTSTART:{format_ics_datetime(appointment_time)}
+DTEND:{format_ics_datetime(end_time)}
+SUMMARY:Auftrag {order.get('internal_reference', '')} - {order.get('property_name', '')}
+DESCRIPTION:Auftragsdetails:\\n\\nReferenz: {order.get('internal_reference', '')}\\nAuftraggeber: {order.get('client', '')}\\nLiegenschaft: {order.get('property_name', '')}\\nOrt: {order.get('location', '')}\\nAnsprechperson: {order.get('contact_person', '')}\\n\\nBeschreibung:\\n{order.get('job_description', '')}\\n\\nAusgeführte Arbeiten:\\n{report.get('work_performed', '')}
+LOCATION:{order.get('location', '')} - {order.get('property_name', '')}
+STATUS:CONFIRMED
+TRANSP:OPAQUE
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Erinnerung: Auftrag {order.get('internal_reference', '')}
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR"""
+        
+        # Return ICS file
+        from fastapi.responses import Response
+        
+        filename = f"auftrag_{order.get('internal_reference', order_id)}_{format_ics_datetime(appointment_time)}.ics"
+        
+        return Response(
+            content=ics_content,
+            media_type="text/calendar",
+            headers={
+                "Content-Disposition": f"attachment; filename={filename}"
+            }
+        )
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error generating ICS: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 # Include the router in the main app (must be after all endpoints are defined)
 app.include_router(api_router)
 
