@@ -482,7 +482,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Erledigt button placement for in_bearbeitung orders"
+    - "Calendar integration in Rapport Dialog"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
