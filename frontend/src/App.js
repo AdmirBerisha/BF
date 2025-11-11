@@ -240,25 +240,68 @@ function App() {
     e.stopPropagation();
     setDragActive(false);
 
+    console.log('Drop event received');
+    
     // Handle both files and items (for Outlook drag & drop)
     const items = e.dataTransfer.items;
     const files = e.dataTransfer.files;
     
+    // Log for debugging
+    console.log('DataTransfer items:', items ? items.length : 0);
+    console.log('DataTransfer files:', files ? files.length : 0);
+    
     if (items && items.length > 0) {
-      // Try to get file from items first (better for Outlook)
-      const item = items[0];
-      if (item.kind === 'file') {
-        const file = item.getAsFile();
-        if (file) {
-          await uploadFile(file);
-          return;
+      // Iterate through all items to find a valid file
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        console.log(`Item ${i}: kind="${item.kind}", type="${item.type}"`);
+        
+        // Try different methods to get the file
+        if (item.kind === 'file') {
+          const file = item.getAsFile();
+          if (file) {
+            console.log('File obtained from item.getAsFile():', file.name);
+            await uploadFile(file);
+            return;
+          }
+        }
+        
+        // For Outlook, try getAsFileSystemHandle (modern API)
+        if (item.kind === 'file' && typeof item.getAsFileSystemHandle === 'function') {
+          try {
+            const handle = await item.getAsFileSystemHandle();
+            if (handle.kind === 'file') {
+              const file = await handle.getFile();
+              console.log('File obtained from FileSystemHandle:', file.name);
+              await uploadFile(file);
+              return;
+            }
+          } catch (err) {
+            console.log('FileSystemHandle failed:', err);
+          }
+        }
+        
+        // Try webkitGetAsEntry (older API for directories/files)
+        if (typeof item.webkitGetAsEntry === 'function') {
+          const entry = item.webkitGetAsEntry();
+          if (entry && entry.isFile) {
+            entry.file((file) => {
+              console.log('File obtained from webkitGetAsEntry:', file.name);
+              uploadFile(file);
+            });
+            return;
+          }
         }
       }
     }
     
     // Fallback to files
-    if (files && files[0]) {
+    if (files && files.length > 0) {
+      console.log('Using files fallback:', files[0].name);
       await uploadFile(files[0]);
+    } else {
+      console.warn('No files found in drop event');
+      toast.error('Keine Datei erkannt. Bitte versuchen Sie es erneut oder laden Sie die Datei über den Button hoch.');
     }
   };
 
