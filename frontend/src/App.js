@@ -1132,8 +1132,9 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
               )}
             </nav>
           </aside>
+          )}
 
-          <main className="main-content">
+          <main className={`main-content ${currentUser?.role === 'handwerker' ? 'no-sidebar' : ''}`}>
             {/* Orders Section */}
             {currentSection === 'orders' && (
               <>
