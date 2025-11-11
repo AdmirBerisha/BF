@@ -1134,8 +1134,8 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
         </header>
 
         <div className="main-layout">
-          {/* Sidebar Navigation - Desktop */}
-          <aside className="sidebar desktop-sidebar">
+          {/* Sidebar Navigation */}
+          <aside className="sidebar">
             <nav className="sidebar-nav">
               <Button
                 variant={currentSection === 'orders' ? 'default' : 'ghost'}
