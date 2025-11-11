@@ -1057,7 +1057,7 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                 <p className="dropzone-text">
                   {uploading ? 'Auftragsinformationen werden extrahiert...' : 'PDF- oder EML-Datei hier ablegen oder zum Durchsuchen klicken'}
                 </p>
-                <p className="dropzone-hint">PDF- und EML-Dateien werden unterstützt</p>
+                <p className="dropzone-hint">PDF-, EML- und MSG-Dateien werden unterstützt</p>
               </div>
             </CardContent>
           </Card>
