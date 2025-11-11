@@ -14,7 +14,10 @@ export function OrderFilters({
   totalCount = 0
 }) {
   const handleInputChange = (field, value) => {
-    onFiltersChange({ ...filters, [field]: value });
+    const newFilters = { ...filters, [field]: value };
+    onFiltersChange(newFilters);
+    // Auto-apply filters on change
+    setTimeout(() => onSearch(), 100);
   };
 
   // Get available statuses based on current view
