@@ -779,6 +779,62 @@ Email Body:
                     
                     user_message = UserMessage(text=enhanced_prompt)
                     response = await chat.send_message(user_message)
+            elif file_lower.endswith('.msg'):
+                # Handle .msg files
+                email_data = parse_msg_file(temp_file_path)
+                
+                # If there are PDF attachments, process them
+                if email_data['pdf_attachments']:
+                    # Save first PDF attachment
+                    pdf_filename, pdf_data = email_data['pdf_attachments'][0]
+                    with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as pdf_file:
+                        pdf_file.write(pdf_data)
+                        pdf_temp_path = pdf_file.name
+                    
+                    try:
+                        pdf_file_obj = FileContentWithMimeType(
+                            file_path=pdf_temp_path,
+                            mime_type="application/pdf"
+                        )
+                        
+                        # Create enhanced prompt with email context
+                        enhanced_prompt = f"""Email received:
+From: {email_data['from']}
+Subject: {email_data['subject']}
+Date: {email_data['date']}
+
+Email Body:
+{email_data['body'][:1000]}
+
+---
+
+{extraction_prompt}"""
+                        
+                        user_message = UserMessage(
+                            text=enhanced_prompt,
+                            file_contents=[pdf_file_obj]
+                        )
+                        
+                        response = await chat.send_message(user_message)
+                    finally:
+                        if os.path.exists(pdf_temp_path):
+                            os.unlink(pdf_temp_path)
+                else:
+                    # No PDF attachment, just analyze email body
+                    enhanced_prompt = f"""Email received:
+From: {email_data['from']}
+Subject: {email_data['subject']}
+Date: {email_data['date']}
+
+Email Body:
+{email_data['body']}
+
+---
+
+{extraction_prompt}"""
+                    
+                    user_message = UserMessage(text=enhanced_prompt)
+                    response = await chat.send_message(user_message)
             else:
                 # Handle PDF files
                 pdf_file = FileContentWithMimeType(
