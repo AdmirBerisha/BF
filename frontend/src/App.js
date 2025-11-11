@@ -1257,17 +1257,33 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                   </Button>
                 </div>
 
-          {/* Order Filters */}
-          <OrderFilters
-            filters={orderFilters}
-            onFiltersChange={setOrderFilters}
-            onSearch={applyFilters}
-            onReset={resetFilters}
-            currentView={currentView}
-            availableClients={getUniqueClients()}
-            availableProperties={getUniqueProperties()}
-            totalCount={orders.length}
-          />
+          {/* Order Filters - Desktop */}
+          <div className="desktop-filters">
+            <OrderFilters
+              filters={orderFilters}
+              onFiltersChange={setOrderFilters}
+              onSearch={applyFilters}
+              onReset={resetFilters}
+              currentView={currentView}
+              availableClients={getUniqueClients()}
+              availableProperties={getUniqueProperties()}
+              totalCount={orders.length}
+            />
+          </div>
+
+          {/* Order Filters - Mobile */}
+          <div className="mobile-filters-container">
+            <MobileFilters
+              filters={orderFilters}
+              onFiltersChange={setOrderFilters}
+              onSearch={applyFilters}
+              onReset={resetFilters}
+              currentView={currentView}
+              availableClients={getUniqueClients()}
+              availableProperties={getUniqueProperties()}
+              totalCount={orders.length}
+            />
+          </div>
 
           <Card className="orders-card" data-testid="orders-card">
             <CardHeader>
