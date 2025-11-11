@@ -1255,6 +1255,17 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                   </Button>
                 </div>
 
+          {/* Order Filters */}
+          <OrderFilters
+            filters={orderFilters}
+            onFiltersChange={setOrderFilters}
+            onSearch={applyFilters}
+            onReset={resetFilters}
+            currentView={currentView}
+            availableClients={getUniqueClients()}
+            availableProperties={getUniqueProperties()}
+          />
+
           <Card className="orders-card" data-testid="orders-card">
             <CardHeader>
               <CardTitle>Auftragsübersicht ({orders.length})</CardTitle>
