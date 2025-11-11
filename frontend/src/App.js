@@ -1076,7 +1076,7 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                 <Card className="upload-card" data-testid="upload-card">
             <CardHeader>
               <CardTitle>Auftragsdokument hochladen</CardTitle>
-              <CardDescription>Ziehen Sie Ihre PDF- oder EML-Datei per Drag & Drop oder klicken Sie zum Durchsuchen</CardDescription>
+              <CardDescription>Ziehen Sie Ihre PDF-, EML- oder MSG-Datei per Drag & Drop oder klicken Sie zum Durchsuchen</CardDescription>
             </CardHeader>
             <CardContent>
               <div
