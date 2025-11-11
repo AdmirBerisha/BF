@@ -55,6 +55,7 @@ function App() {
   const [customers, setCustomers] = useState([]);
   const [materialPool, setMaterialPool] = useState([]);
   const [editingField, setEditingField] = useState(null); // {orderId: '', field: '', value: ''}
+  const [logoUrl, setLogoUrl] = useState(null);
 
   useEffect(() => {
     const token = localStorage.getItem('token');
