@@ -367,8 +367,8 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
     }
   };
 
-  // Calendar functions
-  const handleAddToCalendar = async (reportIndex) => {
+  // Calendar function - open Outlook with event details
+  const handleAddToOutlook = async (reportIndex) => {
     try {
       const report = reports[reportIndex];
       
@@ -377,23 +377,26 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
         return;
       }
 
-      // Download ICS file
+      // Get Outlook URL and PDF URL
       const token = localStorage.getItem('token');
-      const response = await axios.get(`${API}/orders/${order.id}/calendar/ics?duration_hours=${appointmentDuration}`, {
-        headers: { Authorization: `Bearer ${token}` },
-        responseType: 'blob'
+      const response = await axios.get(`${API}/orders/${order.id}/outlook-event?duration_hours=${appointmentDuration}`, {
+        headers: { Authorization: `Bearer ${token}` }
       });
 
-      // Create download link
-      const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      const filename = response.headers['content-disposition']?.split('filename=')[1]?.replace(/"/g, '') || 
-                       `auftrag_${order.internal_reference}_termin.ics`;
-      link.setAttribute('download', filename);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
+      const { outlook_url, pdf_url } = response.data;
+      
+      // Open Outlook with pre-filled event
+      window.open(outlook_url, '_blank');
+      
+      // Note: PDF attachment would need to be manually added by user
+      // We'll show them the PDF URL in a notification
+      toast.success('Outlook geöffnet mit Termindetails! PDF-Anhang kann manuell hinzugefügt werden.', {
+        duration: 5000,
+        action: {
+          label: 'PDF öffnen',
+          onClick: () => window.open(`${BACKEND_URL}${pdf_url}`, '_blank')
+        }
+      });
 
       // Mark as sent to calendar
       setCalendarStatus({
@@ -401,73 +404,9 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
         [reportIndex]: { addedToCalendar: true }
       });
 
-      toast.success('Kalenderdatei heruntergeladen! In Outlook oder Ihrem Kalender öffnen.');
     } catch (error) {
-      console.error('Error downloading calendar file:', error);
-      toast.error(error.response?.data?.detail || 'Fehler beim Erstellen der Kalenderdatei');
-    }
-  };
-
-  const handleSendInvite = async (reportIndex) => {
-    try {
-      const report = reports[reportIndex];
-      
-      if (!report.date || !report.time) {
-        toast.error('Bitte zuerst Datum und Uhrzeit eingeben');
-        return;
-      }
-
-      if (!inviteEmail) {
-        toast.error('Bitte E-Mail-Adresse eingeben');
-        return;
-      }
-
-      // Download ICS file first
-      const token = localStorage.getItem('token');
-      const response = await axios.get(`${API}/orders/${order.id}/calendar/ics?duration_hours=${appointmentDuration}`, {
-        headers: { Authorization: `Bearer ${token}` },
-        responseType: 'blob'
-      });
-
-      // Create blob URL for ICS
-      const icsBlob = new Blob([response.data], { type: 'text/calendar' });
-      const icsUrl = window.URL.createObjectURL(icsBlob);
-
-      // Create mailto link with ICS as attachment (Note: this may not work in all email clients)
-      const subject = encodeURIComponent(`Termineinladung: Auftrag ${order.internal_reference} - ${order.property_name}`);
-      const body = encodeURIComponent(`Hallo,
-
-hiermit lade ich Sie zu einem Termin für den folgenden Auftrag ein:
-
-Auftrag: ${order.internal_reference}
-Liegenschaft: ${order.property_name}
-Ort: ${order.location}
-Datum: ${report.date}
-Uhrzeit: ${report.time}
-Dauer: ${appointmentDuration} Stunden
-
-Beschreibung:
-${order.job_description || 'Keine Beschreibung verfügbar'}
-
-Mit freundlichen Grüßen
-${localStorage.getItem('username') || 'Ihr Craftman Team'}`);
-
-      const mailtoLink = `mailto:${inviteEmail}?subject=${subject}&body=${body}`;
-      window.open(mailtoLink, '_blank');
-
-      // Mark as sent
-      setCalendarStatus({
-        ...calendarStatus,
-        [reportIndex]: { inviteSent: true }
-      });
-
-      setShowInviteForm(null);
-      setInviteEmail('');
-      
-      toast.success('E-Mail-Programm geöffnet mit Termineinladung');
-    } catch (error) {
-      console.error('Error creating invite:', error);
-      toast.error('Fehler beim Erstellen der Einladung');
+      console.error('Error opening Outlook:', error);
+      toast.error(error.response?.data?.detail || 'Fehler beim Öffnen von Outlook');
     }
   };
 
