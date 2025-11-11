@@ -1059,6 +1059,7 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
 
         <div className="main-layout">
           {/* Sidebar Navigation */}
+          {currentUser?.role !== 'handwerker' && (
           <aside className="sidebar">
             <nav className="sidebar-nav">
               <Button
