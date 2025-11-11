@@ -250,6 +250,11 @@ function App() {
     console.log('DataTransfer items:', items ? items.length : 0);
     console.log('DataTransfer files:', files ? files.length : 0);
     
+    // Log all types available for debugging
+    if (e.dataTransfer.types) {
+      console.log('DataTransfer types:', e.dataTransfer.types);
+    }
+    
     if (items && items.length > 0) {
       // Iterate through all items to find a valid file
       for (let i = 0; i < items.length; i++) {
@@ -292,6 +297,15 @@ function App() {
             return;
           }
         }
+        
+        // Handle special Outlook formats
+        if (item.type && item.type.includes('outlook')) {
+          console.log('Outlook specific type detected:', item.type);
+          // Try to get as string and process
+          item.getAsString((str) => {
+            console.log('Outlook string data:', str.substring(0, 100));
+          });
+        }
       }
     }
     
@@ -301,7 +315,8 @@ function App() {
       await uploadFile(files[0]);
     } else {
       console.warn('No files found in drop event');
-      toast.error('Keine Datei erkannt. Bitte versuchen Sie es erneut oder laden Sie die Datei über den Button hoch.');
+      console.log('Please check browser console for debugging information');
+      toast.error('Keine Datei erkannt. Bitte versuchen Sie, die E-Mail zuerst zu speichern und dann die gespeicherte Datei hochzuladen.');
     }
   };
 
