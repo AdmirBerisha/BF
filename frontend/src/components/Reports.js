@@ -230,6 +230,96 @@ export function Reports() {
         </CardContent>
       </Card>
 
+      {/* Export Section */}
+      <Card className="export-card">
+        <CardHeader>
+          <CardTitle>
+            <Download size={20} />
+            Aufträge Export
+          </CardTitle>
+          <CardDescription>
+            Exportieren Sie alle Aufträge mit vollständigen Rapport- und Materialdaten
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="export-form">
+            <div className="form-row">
+              <div className="form-group">
+                <Label htmlFor="export_status_group">Status-Kategorie</Label>
+                <select
+                  id="export_status_group"
+                  value={exportFilters.status_group}
+                  onChange={(e) => setExportFilters({ ...exportFilters, status_group: e.target.value })}
+                  className="form-select"
+                >
+                  <option value="">Alle</option>
+                  <option value="active">Aktiv (Offen, Terminiert, In Bearbeitung)</option>
+                  <option value="billing">Abrechnen (Erledigt)</option>
+                  <option value="invoiced">Verrechnet</option>
+                  <option value="archived">Archiv</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <Label htmlFor="export_date_from">Von Datum</Label>
+                <Input
+                  id="export_date_from"
+                  type="date"
+                  value={exportFilters.date_from}
+                  onChange={(e) => setExportFilters({ ...exportFilters, date_from: e.target.value })}
+                />
+              </div>
+              <div className="form-group">
+                <Label htmlFor="export_date_to">Bis Datum</Label>
+                <Input
+                  id="export_date_to"
+                  type="date"
+                  value={exportFilters.date_to}
+                  onChange={(e) => setExportFilters({ ...exportFilters, date_to: e.target.value })}
+                />
+              </div>
+              <div className="form-group">
+                <Label htmlFor="export_client">Auftraggeber (optional)</Label>
+                <Input
+                  id="export_client"
+                  placeholder="Auftraggeber suchen..."
+                  value={exportFilters.client}
+                  onChange={(e) => setExportFilters({ ...exportFilters, client: e.target.value })}
+                />
+              </div>
+            </div>
+            <div className="export-actions">
+              <Button 
+                onClick={handleExportCSV} 
+                disabled={exporting}
+                className="export-btn"
+              >
+                <FileText size={16} />
+                {exporting ? 'Exportiere...' : 'Als CSV exportieren'}
+              </Button>
+              <Button 
+                onClick={handleExportExcel} 
+                disabled={exporting}
+                variant="outline"
+                className="export-btn"
+              >
+                <FileSpreadsheet size={16} />
+                {exporting ? 'Exportiere...' : 'Als Excel exportieren'}
+              </Button>
+            </div>
+            <div className="export-info">
+              <p className="info-text">
+                <strong>Export enthält:</strong> Referenz, Datum, Auftraggeber, Liegenschaft, Ort, Status, 
+                Status-Kategorie, Ansprechperson, Beschreibung, Rapporte (Anzahl, Stunden, Kosten), 
+                Materialien (Anzahl, Gesamtkosten), Interne Notizen
+              </p>
+              <p className="info-text">
+                <strong>Sortierung:</strong> Datum (neueste zuerst)
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Orders Summary */}
       {ordersSummary && (
         <div className="report-section">
