@@ -447,6 +447,21 @@ frontend:
         agent: "main"
         comment: "Added updateOrderStatus() function (line 405), getStatusInfo() helper (line 419), openRapportDialog() and handleRapportUpdate() functions (lines 391-398)."
 
+  - task: "Erledigt button placement for in_bearbeitung orders"
+    implemented: true
+    working: true
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Implemented new button placement for orders with status 'in_bearbeitung'. When expanded: (1) Status section shows only '← Terminiert' button, NO 'Erledigt' button, (2) Rapport section shows both 'Rapport bearbeiten' (blue) and 'Erledigt' (green) buttons side by side, centered. Added 'erledigt-button' class with green gradient styling (lines 2015-2026 in App.js, lines 823-841 in App.css). Container uses 'rapport-button-container' class with flexbox center justification."
+      - working: true
+        agent: "testing"
+        comment: "✅ COMPREHENSIVE TESTING PASSED: All requirements verified successfully. (1) Login as admin_test/Admin@123 successful. (2) Order 00039 found with 'in_bearbeitung' status (yellow dot 🟡). (3) Order expanded successfully. (4) Status section verification: Shows only '← Terminiert' button, NO 'Erledigt' button present (correct). (5) Rapport section verification: Both 'Rapport bearbeiten' (blue, class 'rapport-button') and 'Erledigt' (green, class 'erledigt-button') buttons visible and in same container. (6) Container styling verified: Uses flexbox with center justification (display: flex, justify-content: center). (7) Button click test: Clicked 'Erledigt' button successfully. (8) Status change verification: Order 00039 moved to billing section with green dot 🟢 (erledigt status). Success notification 'Status aktualisiert!' displayed. All visual and functional requirements met."
+
 metadata:
   created_by: "main_agent"
   version: "1.0"
