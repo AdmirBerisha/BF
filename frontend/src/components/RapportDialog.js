@@ -545,8 +545,8 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
                       </div>
                     </div>
                     
-                    {/* Kalenderfunktion - nur für offene Aufträge */}
-                    {order?.status === 'offen' && report.date && report.time && (
+                    {/* Kalenderfunktion - für alle aktiven Aufträge */}
+                    {['offen', 'terminiert', 'in_bearbeitung'].includes(order?.status) && report.date && report.time && (
                       <div className="calendar-function-simple">
                         <div className="calendar-control-row">
                           <div className="duration-control-simple">
@@ -578,8 +578,8 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
                           </Button>
                         </div>
                         
-                        {/* Status-Anzeige */}
-                        {calendarStatus[index]?.addedToCalendar && (
+                        {/* Status-Anzeige - per Report gespeichert */}
+                        {calendarStatus[`${order.id}_${index}`]?.addedToCalendar && (
                           <div className="calendar-status-simple">
                             <CheckCircle size={12} />
                             <span>Termin an Kalender gesendet</span>
