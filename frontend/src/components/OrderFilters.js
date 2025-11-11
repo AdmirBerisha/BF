@@ -45,14 +45,14 @@ export function OrderFilters({
 
   return (
     <div className="order-filters-bar">
-      {/* Search Field */}
-      <select
-        className="filter-dropdown"
+      {/* Search Input */}
+      <input
+        type="text"
+        className="filter-dropdown search-dropdown"
+        placeholder="Suchen..."
         value={filters.searchText || ''}
         onChange={(e) => handleInputChange('searchText', e.target.value)}
-      >
-        <option value="">Suchen...</option>
-      </select>
+      />
 
       {/* Status Filter */}
       <select
