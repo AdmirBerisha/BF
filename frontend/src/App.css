@@ -2044,8 +2044,7 @@ input[type="time"].input-simple::-webkit-calendar-picker-indicator {
 
 .autocomplete-item:not(:last-child) {
   border-bottom: 1px solid #f1f5f9;
-
-
+}
 
 /* ============================================
    OWNER DASHBOARD STYLES
