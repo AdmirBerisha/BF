@@ -470,7 +470,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "MSG file OLE closure fix"
+    - "Erledigt button placement for in_bearbeitung orders"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
