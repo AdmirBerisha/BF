@@ -25,9 +25,7 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
   const [newCommentText, setNewCommentText] = useState('');
   const [savingComment, setSavingComment] = useState(false);
   const [calendarStatus, setCalendarStatus] = useState({});
-  const [inviteEmail, setInviteEmail] = useState('');
   const [appointmentDuration, setAppointmentDuration] = useState(2.0);
-  const [showInviteForm, setShowInviteForm] = useState(null);
   const contentRef = useRef(null);
 
   // Convert decimal hours to time format (HH:MM)
