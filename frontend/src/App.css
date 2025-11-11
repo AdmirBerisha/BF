@@ -3380,6 +3380,8 @@ input[type="time"].input-simple::-webkit-calendar-picker-indicator {
   border-radius: 0.5rem;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
   border: 1px solid #f1f5f9;
+  flex-wrap: nowrap;
+  overflow-x: auto;
 }
 
 .filter-field-inline {
@@ -3388,7 +3390,7 @@ input[type="time"].input-simple::-webkit-calendar-picker-indicator {
   border: 1px solid #e2e8f0;
   border-radius: 0.5rem;
   font-size: 0.875rem;
-  background: #fafafa;
+  background: white;
   color: #0f172a;
   transition: all 0.2s ease;
   flex-shrink: 0;
@@ -3396,15 +3398,13 @@ input[type="time"].input-simple::-webkit-calendar-picker-indicator {
 }
 
 .filter-field-inline:hover {
-  background: white;
-  border-color: #cbd5e1;
+  border-color: #0ea5e9;
 }
 
 .filter-field-inline:focus {
   outline: none;
-  background: white;
   border-color: #0ea5e9;
-  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.08);
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1);
 }
 
 .filter-field-inline.search-field {
@@ -3427,20 +3427,18 @@ input[type="time"].input-simple::-webkit-calendar-picker-indicator {
 .filter-field-inline.search-field input {
   padding-left: 2.75rem;
   height: 42px;
-  background: #fafafa;
+  background: white;
   border: 1px solid #e2e8f0;
   border-radius: 0.5rem;
 }
 
 .filter-field-inline.search-field input:hover {
-  background: white;
-  border-color: #cbd5e1;
+  border-color: #0ea5e9;
 }
 
 .filter-field-inline.search-field input:focus {
-  background: white;
   border-color: #0ea5e9;
-  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.08);
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1);
 }
 
 .filter-field-inline.date-field {
@@ -3454,6 +3452,7 @@ select.filter-field-inline {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.875rem center;
+  background-color: white;
   padding-right: 2.5rem;
   min-width: 150px;
   max-width: 200px;
@@ -3497,13 +3496,6 @@ select.filter-field-inline {
 }
 
 @media (max-width: 1400px) {
-  .order-filters-inline {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: thin;
-    scrollbar-color: #cbd5e1 transparent;
-  }
-  
   .order-filters-inline::-webkit-scrollbar {
     height: 6px;
   }
