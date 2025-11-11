@@ -4573,6 +4573,44 @@ Erstellt mit Craftman Portal"""
         # Web Outlook as fallback
         outlook_web_url = "https://outlook.live.com/calendar/0/deeplink/compose?"
         
+        # Build event details with better structure
+        # Create summary of job description (max 50 characters)
+        job_summary = order.get('job_description', '')[:50]
+        if len(order.get('job_description', '')) > 50:
+            job_summary += "..."
+            
+        subject = f"{job_summary} - {order.get('property_name', '')}"
+        
+        # Create well-structured body text with PDF link
+        pdf_link = f"{BACKEND_URL}/api/orders/{order_id}/combined-pdf"
+        
+        body_text = f"""📋 AUFTRAGSDETAILS
+
+🏢 Auftraggeber: {order.get('client', '')}
+📍 Liegenschaft: {order.get('property_name', '')}
+🗺️ Ort: {order.get('location', '')}
+👤 Ansprechperson: {order.get('contact_person', '')}
+📄 Referenz: {order.get('internal_reference', '')}
+
+📝 BESCHREIBUNG:
+{order.get('job_description', '')}
+"""
+
+        if selected_report and selected_report.get('work_performed'):
+            body_text += f"""
+🔧 ARBEITEN:
+{selected_report.get('work_performed', '')}
+"""
+
+        body_text += f"""
+
+📎 DOKUMENTE:
+🔗 Auftragsdetails (PDF): {pdf_link}
+
+---
+Erstellt mit Craftman Portal"""
+
+        # Build both Outlook URLs
         params = []
         params.append(f"subject={quote(subject)}")
         params.append(f"body={quote(body_text)}")
@@ -4581,7 +4619,6 @@ Erstellt mit Craftman Portal"""
             params.append(f"location={quote(order.get('location'))}")
         
         if appointment_time:
-            # Format for Outlook (ISO 8601)
             start_time = appointment_time.isoformat()
             end_time = (appointment_time + timedelta(hours=duration_hours)).isoformat()
             params.append(f"startdt={quote(start_time)}")
@@ -4589,9 +4626,14 @@ Erstellt mit Craftman Portal"""
         
         final_outlook_web_url = outlook_web_url + "&".join(params)
         
+        # Try to create Outlook desktop URL (ms-outlook protocol)
+        outlook_desktop_url = f"ms-outlook://calendar/new?subject={quote(subject)}&body={quote(body_text)}"
+        if order.get('location'):
+            outlook_desktop_url += f"&location={quote(order.get('location'))}"
+        
         return {
             "success": True,
-            "outlook_desktop_protocol": "outlook:",
+            "outlook_desktop_url": outlook_desktop_url,
             "outlook_web_url": final_outlook_web_url,
             "pdf_url": f"/api/orders/{order_id}/combined-pdf",
             "subject": subject,
