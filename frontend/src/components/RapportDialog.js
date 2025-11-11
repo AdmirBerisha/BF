@@ -367,7 +367,7 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
     }
   };
 
-  // Calendar function - open Outlook desktop with event details
+  // Calendar function - try desktop Outlook first, fallback to web
   const handleAddToOutlook = async (reportIndex) => {
     try {
       const report = reports[reportIndex];
@@ -383,40 +383,47 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
         headers: { Authorization: `Bearer ${token}` }
       });
 
-      const { outlook_desktop_protocol, outlook_web_url, pdf_url, subject, body } = response.data;
+      const { outlook_desktop_url, outlook_web_url, pdf_url } = response.data;
       
-      // Try to open Outlook desktop first
+      // Try desktop Outlook protocol first
+      let desktopOpened = false;
       try {
-        // Create a temporary link to try outlook: protocol
-        const outlookLink = document.createElement('a');
-        outlookLink.href = `outlook:calendar/new?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-        outlookLink.style.display = 'none';
-        document.body.appendChild(outlookLink);
-        outlookLink.click();
-        document.body.removeChild(outlookLink);
+        const desktopLink = document.createElement('a');
+        desktopLink.href = outlook_desktop_url;
+        desktopLink.style.display = 'none';
+        document.body.appendChild(desktopLink);
+        desktopLink.click();
+        document.body.removeChild(desktopLink);
+        desktopOpened = true;
         
-        // Wait a bit and fallback to web if needed
-        setTimeout(() => {
-          // If desktop didn't work, open web version
-          window.open(outlook_web_url, '_blank');
-        }, 1000);
+        toast.success('Outlook Desktop geöffnet mit Termindetails!');
       } catch (err) {
-        // Fallback to web Outlook
-        window.open(outlook_web_url, '_blank');
+        console.log('Desktop Outlook nicht verfügbar, verwende Web-Version');
       }
       
+      // Fallback to web if desktop failed
+      if (!desktopOpened) {
+        setTimeout(() => {
+          window.open(outlook_web_url, '_blank');
+          toast.success('Outlook Web geöffnet mit Termindetails!');
+        }, 500);
+      }
+      
+      // Show PDF link in notification
+      setTimeout(() => {
+        toast.info('PDF kann manuell als Anhang hinzugefügt werden', {
+          duration: 7000,
+          action: {
+            label: 'PDF öffnen',
+            onClick: () => window.open(`${BACKEND_URL}${pdf_url}`, '_blank')
+          }
+        });
+      }, 2000);
+
       // Mark as sent to calendar for this specific report
       setCalendarStatus({
         ...calendarStatus,
         [`${order.id}_${reportIndex}`]: { addedToCalendar: true }
-      });
-
-      toast.success('Outlook geöffnet mit Termindetails!', {
-        duration: 5000,
-        action: {
-          label: 'PDF öffnen',
-          onClick: () => window.open(`${BACKEND_URL}${pdf_url}`, '_blank')
-        }
       });
 
     } catch (error) {
