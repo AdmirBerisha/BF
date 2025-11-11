@@ -62,8 +62,17 @@ export function Reports() {
 
   const handleExportCSV = async () => {
     try {
+      setExporting(true);
       const token = localStorage.getItem('token');
-      const response = await axios.get(`${API}/export/orders-csv`, {
+      
+      // Build query params
+      const params = new URLSearchParams();
+      if (exportFilters.status_group) params.append('status_group', exportFilters.status_group);
+      if (exportFilters.date_from) params.append('date_from', exportFilters.date_from);
+      if (exportFilters.date_to) params.append('date_to', exportFilters.date_to);
+      if (exportFilters.client) params.append('client', exportFilters.client);
+      
+      const response = await axios.get(`${API}/reports/export/csv?${params.toString()}`, {
         headers: { Authorization: `Bearer ${token}` },
         responseType: 'blob'
       });
@@ -72,7 +81,9 @@ export function Reports() {
       const url = window.URL.createObjectURL(new Blob([response.data]));
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `orders_export_${new Date().toISOString().split('T')[0]}.csv`);
+      const filename = response.headers['content-disposition']?.split('filename=')[1] || 
+                       `auftrage_export_${new Date().toISOString().split('T')[0]}.csv`;
+      link.setAttribute('download', filename.replace(/"/g, ''));
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -80,7 +91,46 @@ export function Reports() {
       toast.success('CSV-Export erfolgreich heruntergeladen');
     } catch (error) {
       console.error('Error exporting CSV:', error);
-      toast.error('Fehler beim Exportieren');
+      toast.error(error.response?.data?.detail || 'Fehler beim Exportieren');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleExportExcel = async () => {
+    try {
+      setExporting(true);
+      const token = localStorage.getItem('token');
+      
+      // Build query params
+      const params = new URLSearchParams();
+      if (exportFilters.status_group) params.append('status_group', exportFilters.status_group);
+      if (exportFilters.date_from) params.append('date_from', exportFilters.date_from);
+      if (exportFilters.date_to) params.append('date_to', exportFilters.date_to);
+      if (exportFilters.client) params.append('client', exportFilters.client);
+      
+      const response = await axios.get(`${API}/reports/export/excel?${params.toString()}`, {
+        headers: { Authorization: `Bearer ${token}` },
+        responseType: 'blob'
+      });
+
+      // Create download link
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      const filename = response.headers['content-disposition']?.split('filename=')[1] || 
+                       `auftrage_export_${new Date().toISOString().split('T')[0]}.xlsx`;
+      link.setAttribute('download', filename.replace(/"/g, ''));
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      toast.success('Excel-Export erfolgreich heruntergeladen');
+    } catch (error) {
+      console.error('Error exporting Excel:', error);
+      toast.error(error.response?.data?.detail || 'Fehler beim Exportieren');
+    } finally {
+      setExporting(false);
     }
   };
 
