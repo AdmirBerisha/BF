@@ -4587,12 +4587,15 @@ Erstellt mit Craftman Portal"""
             params.append(f"startdt={quote(start_time)}")
             params.append(f"enddt={quote(end_time)}")
         
-        final_url = outlook_url + "&".join(params)
+        final_outlook_web_url = outlook_web_url + "&".join(params)
         
         return {
             "success": True,
-            "outlook_url": final_url,
-            "pdf_url": f"/api/orders/{order_id}/combined-pdf"
+            "outlook_desktop_protocol": "outlook:",
+            "outlook_web_url": final_outlook_web_url,
+            "pdf_url": f"/api/orders/{order_id}/combined-pdf",
+            "subject": subject,
+            "body": body_text
         }
     
     except HTTPException:
