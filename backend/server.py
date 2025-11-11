@@ -4529,30 +4529,49 @@ async def create_outlook_event(
             except (ValueError, IndexError):
                 pass
         
-        # Build event details
-        subject = order.get('property_name', f"Auftrag {order.get('internal_reference', '')}")
+        # Build event details with better structure
+        # Create summary of job description (max 50 characters)
+        job_summary = order.get('job_description', '')[:50]
+        if len(order.get('job_description', '')) > 50:
+            job_summary += "..."
+            
+        subject = f"{job_summary} - {order.get('property_name', '')}"
         
-        # Create detailed body text
-        body_text = f"""Auftragsdetails:
+        # Create well-structured body text with PDF link
+        pdf_link = f"{BACKEND_URL}/api/orders/{order_id}/combined-pdf"
+        
+        body_text = f"""📋 AUFTRAGSDETAILS
 
-Referenz: {order.get('internal_reference', '')}
-Auftraggeber: {order.get('client', '')}
-Liegenschaft: {order.get('property_name', '')}
-Ort: {order.get('location', '')}
-Ansprechperson: {order.get('contact_person', '')}
+🏢 Auftraggeber: {order.get('client', '')}
+📍 Liegenschaft: {order.get('property_name', '')}
+🗺️ Ort: {order.get('location', '')}
+👤 Ansprechperson: {order.get('contact_person', '')}
+📄 Referenz: {order.get('internal_reference', '')}
 
-Beschreibung:
+📝 BESCHREIBUNG:
 {order.get('job_description', '')}
 """
 
-        if selected_report:
+        if selected_report and selected_report.get('work_performed'):
             body_text += f"""
-Arbeiten:
+🔧 ARBEITEN:
 {selected_report.get('work_performed', '')}
 """
 
-        # Build Outlook URL
-        outlook_url = "https://outlook.live.com/calendar/0/deeplink/compose?"
+        body_text += f"""
+
+📎 DOKUMENTE:
+🔗 Auftragsdetails (PDF): {pdf_link}
+
+---
+Erstellt mit Craftman Portal"""
+
+        # Try Outlook desktop protocol first, fallback to web
+        # Desktop Outlook protocol
+        outlook_desktop_url = "outlook:"
+        
+        # Web Outlook as fallback
+        outlook_web_url = "https://outlook.live.com/calendar/0/deeplink/compose?"
         
         params = []
         params.append(f"subject={quote(subject)}")
