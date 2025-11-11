@@ -1264,6 +1264,7 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
             currentView={currentView}
             availableClients={getUniqueClients()}
             availableProperties={getUniqueProperties()}
+            totalCount={orders.length}
           />
 
           <Card className="orders-card" data-testid="orders-card">
