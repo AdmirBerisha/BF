@@ -462,6 +462,18 @@ frontend:
         agent: "testing"
         comment: "✅ COMPREHENSIVE TESTING PASSED: All requirements verified successfully. (1) Login as admin_test/Admin@123 successful. (2) Order 00039 found with 'in_bearbeitung' status (yellow dot 🟡). (3) Order expanded successfully. (4) Status section verification: Shows only '← Terminiert' button, NO 'Erledigt' button present (correct). (5) Rapport section verification: Both 'Rapport bearbeiten' (blue, class 'rapport-button') and 'Erledigt' (green, class 'erledigt-button') buttons visible and in same container. (6) Container styling verified: Uses flexbox with center justification (display: flex, justify-content: center). (7) Button click test: Clicked 'Erledigt' button successfully. (8) Status change verification: Order 00039 moved to billing section with green dot 🟢 (erledigt status). Success notification 'Status aktualisiert!' displayed. All visual and functional requirements met."
 
+  - task: "Calendar integration in Rapport Dialog"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/components/RapportDialog.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "NEW FEATURE: Calendar integration for terminiert orders. Implementation: (1) Calendar functions only visible for orders with status='terminiert' AND when report has date+time filled (lines 596-683), (2) Two small buttons (32px height): 'Zu Kalender' (blue, calendar icon) downloads ICS file, 'Einladung' (yellow, mail icon) opens email with invite, (3) Duration selector dropdown with options: 30min, 1h, 1.5h, 2h, 3h, 4h, 8h (default: 2h), (4) Email input field appears when 'Einladung' clicked, (5) Status indicators show after actions: 'Termin an Kalender gesendet' (green) and 'Einladung gesendet' (yellow), (6) Backend endpoint: GET /api/orders/{order_id}/calendar/ics?duration_hours=X (lines 4476-4577 in server.py), (7) CSS styling in App.css (lines 3603-3780) with gradient backgrounds and mobile-responsive design. Feature ready for testing."
+
 metadata:
   created_by: "main_agent"
   version: "1.0"
