@@ -83,8 +83,17 @@ function App() {
         headers: { Authorization: `Bearer ${token}` }
       });
       setCurrentUser(response.data);
+      
       // Fetch logo after user is authenticated
       fetchLogo();
+      
+      // For Handwerker, ensure they see active orders immediately
+      if (response.data.role === 'handwerker') {
+        setCurrentView('active');
+        setCurrentSection('orders');
+        // Fetch orders immediately for Handwerker
+        fetchOrders();
+      }
     } catch (error) {
       console.error('Error fetching current user:', error);
     }
