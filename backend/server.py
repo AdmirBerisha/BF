@@ -4035,6 +4035,146 @@ async def get_tenant_statistics(tenant_id: str, owner: User = Depends(get_curren
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# ==================== LOGO UPLOAD ENDPOINTS ====================
+
+@app.post("/api/settings/logo")
+async def upload_logo(
+    file: UploadFile = File(...),
+    current_user: dict = Depends(get_current_user)
+):
+    """Upload tenant logo (Admin only)"""
+    try:
+        # Check if user is admin
+        if current_user.role not in ["admin", "owner"]:
+            raise HTTPException(status_code=403, detail="Nur Administratoren können Logos hochladen")
+        
+        tenant_id = current_user.tenant_id
+        if not tenant_id:
+            raise HTTPException(status_code=400, detail="Kein Tenant zugeordnet")
+        
+        # Validate file type
+        file_ext = file.filename.split('.')[-1].lower()
+        if file_ext not in ['png', 'jpg', 'jpeg', 'svg']:
+            raise HTTPException(status_code=400, detail="Nur PNG, JPG, JPEG und SVG Dateien sind erlaubt")
+        
+        # Read file content
+        content = await file.read()
+        
+        # Check file size (max 2MB)
+        if len(content) > 2 * 1024 * 1024:
+            raise HTTPException(status_code=400, detail="Datei ist zu groß. Maximal 2MB erlaubt")
+        
+        # For non-SVG images, validate with Pillow
+        if file_ext != 'svg':
+            try:
+                from PIL import Image
+                import io
+                img = Image.open(io.BytesIO(content))
+                img.verify()
+            except Exception as e:
+                raise HTTPException(status_code=400, detail=f"Ungültiges Bildformat: {str(e)}")
+        
+        # Delete old logo if exists
+        logo_dir = "/app/backend/uploads/logos"
+        for ext in ['png', 'jpg', 'jpeg', 'svg']:
+            old_logo = os.path.join(logo_dir, f"{tenant_id}.{ext}")
+            if os.path.exists(old_logo):
+                os.remove(old_logo)
+        
+        # Save new logo
+        logo_path = os.path.join(logo_dir, f"{tenant_id}.{file_ext}")
+        with open(logo_path, 'wb') as f:
+            f.write(content)
+        
+        logging.info(f"Logo uploaded for tenant {tenant_id}")
+        
+        return {
+            "success": True,
+            "message": "Logo erfolgreich hochgeladen",
+            "logo_url": f"/api/settings/logo?t={int(time.time())}"
+        }
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error uploading logo: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/settings/logo")
+async def get_logo(current_user: dict = Depends(get_current_user)):
+    """Get tenant logo"""
+    try:
+        tenant_id = current_user.tenant_id
+        if not tenant_id:
+            raise HTTPException(status_code=404, detail="Logo nicht gefunden")
+        
+        logo_dir = "/app/backend/uploads/logos"
+        
+        # Check for logo with different extensions
+        for ext in ['png', 'jpg', 'jpeg', 'svg']:
+            logo_path = os.path.join(logo_dir, f"{tenant_id}.{ext}")
+            if os.path.exists(logo_path):
+                from fastapi.responses import FileResponse
+                
+                # Set correct content type
+                content_types = {
+                    'png': 'image/png',
+                    'jpg': 'image/jpeg',
+                    'jpeg': 'image/jpeg',
+                    'svg': 'image/svg+xml'
+                }
+                
+                return FileResponse(
+                    logo_path,
+                    media_type=content_types[ext],
+                    headers={"Cache-Control": "public, max-age=3600"}
+                )
+        
+        raise HTTPException(status_code=404, detail="Logo nicht gefunden")
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error getting logo: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.delete("/api/settings/logo")
+async def delete_logo(current_user: dict = Depends(get_current_user)):
+    """Delete tenant logo (Admin only)"""
+    try:
+        # Check if user is admin
+        if current_user.role not in ["admin", "owner"]:
+            raise HTTPException(status_code=403, detail="Nur Administratoren können Logos löschen")
+        
+        tenant_id = current_user.tenant_id
+        if not tenant_id:
+            raise HTTPException(status_code=400, detail="Kein Tenant zugeordnet")
+        
+        logo_dir = "/app/backend/uploads/logos"
+        deleted = False
+        
+        # Delete logo with any extension
+        for ext in ['png', 'jpg', 'jpeg', 'svg']:
+            logo_path = os.path.join(logo_dir, f"{tenant_id}.{ext}")
+            if os.path.exists(logo_path):
+                os.remove(logo_path)
+                deleted = True
+                logging.info(f"Logo deleted for tenant {tenant_id}")
+        
+        if not deleted:
+            raise HTTPException(status_code=404, detail="Kein Logo gefunden")
+        
+        return {"success": True, "message": "Logo erfolgreich gelöscht"}
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error deleting logo: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 # Include the router in the main app (must be after all endpoints are defined)
 app.include_router(api_router)
 
