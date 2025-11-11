@@ -1092,13 +1092,13 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                   id="fileInput"
                   data-testid="file-input"
                   type="file"
-                  accept=".pdf,.eml"
+                  accept=".pdf,.eml,.msg"
                   onChange={handleFileSelect}
                   style={{ display: 'none' }}
                 />
                 <Upload className="upload-icon" size={48} />
                 <p className="dropzone-text">
-                  {uploading ? 'Auftragsinformationen werden extrahiert...' : 'PDF- oder EML-Datei hier ablegen oder zum Durchsuchen klicken'}
+                  {uploading ? 'Auftragsinformationen werden extrahiert...' : 'PDF-, EML- oder MSG-Datei hier ablegen oder zum Durchsuchen klicken'}
                 </p>
                 <p className="dropzone-hint">PDF-, EML- und MSG-Dateien werden unterstützt</p>
               </div>
