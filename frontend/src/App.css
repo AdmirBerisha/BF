@@ -3369,97 +3369,86 @@ input[type="time"].input-simple::-webkit-calendar-picker-indicator {
 }
 
 
-/* Order Filters Styles */
-.order-filters-card {
-  margin-bottom: 1.5rem;
+/* Order Filters Compact Styles */
+.order-filters-compact {
   background: white;
-  border-radius: 12px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-  border: 1px solid #e2e8f0;
-}
-
-.order-filters-content {
-  padding: 1.5rem;
-}
-
-.filter-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 1.25rem;
-}
-
-.filter-title {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: #0c4a6e;
-}
-
-.filter-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 1rem;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
   margin-bottom: 1rem;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
-.filter-item {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.filter-item.filter-search {
-  grid-column: span 2;
-}
-
-.search-input-wrapper {
-  position: relative;
+.filter-row {
   display: flex;
   align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
-.search-icon {
+.filter-search-compact {
+  position: relative;
+  flex: 1 1 250px;
+  min-width: 200px;
+}
+
+.search-icon-compact {
   position: absolute;
-  left: 0.75rem;
+  left: 0.625rem;
+  top: 50%;
+  transform: translateY(-50%);
   color: #94a3b8;
+  pointer-events: none;
 }
 
-.search-input-wrapper input {
-  padding-left: 2.5rem;
+.search-input-compact {
+  padding-left: 2.25rem !important;
+  height: 36px;
+  font-size: 0.875rem;
 }
 
-.filter-select {
-  padding: 0.5rem;
+.filter-select-compact {
+  height: 36px;
+  padding: 0 0.75rem;
   border: 1px solid #cbd5e1;
   border-radius: 0.375rem;
   font-size: 0.875rem;
   background: white;
   color: #0f172a;
+  min-width: 140px;
   transition: border-color 0.2s;
 }
 
-.filter-select:focus {
+.filter-select-compact:focus {
   outline: none;
   border-color: #0ea5e9;
   box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1);
 }
 
-.filter-actions {
-  display: flex;
-  gap: 0.75rem;
-  padding-top: 1rem;
-  border-top: 1px solid #e2e8f0;
+.date-input-compact {
+  height: 36px;
+  min-width: 130px;
+  font-size: 0.875rem;
 }
 
-.search-btn {
-  gap: 0.5rem;
+.filter-btn-compact {
+  height: 36px;
+  gap: 0.375rem;
+  font-size: 0.875rem;
 }
 
-.reset-btn {
-  gap: 0.5rem;
+@media (max-width: 768px) {
+  .filter-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filter-search-compact,
+  .filter-select-compact,
+  .date-input-compact {
+    width: 100%;
+    min-width: auto;
+  }
 }
 
 /* Export Card Styles */
