@@ -14,11 +14,18 @@ export function Reports() {
   const [ordersSummary, setOrdersSummary] = useState(null);
   const [monthlyBreakdown, setMonthlyBreakdown] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [exporting, setExporting] = useState(false);
   const [filters, setFilters] = useState({
     start_date: '',
     end_date: '',
     status: '',
     year: new Date().getFullYear()
+  });
+  const [exportFilters, setExportFilters] = useState({
+    status_group: '',
+    date_from: '',
+    date_to: '',
+    client: ''
   });
 
   useEffect(() => {
