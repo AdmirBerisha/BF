@@ -925,7 +925,11 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
         <header className="header">
           <div className="header-content">
             <div className="logo-section">
-              <FileText className="logo-icon" size={32} />
+              {logoUrl ? (
+                <img src={logoUrl} alt="Firmen-Logo" className="tenant-logo" />
+              ) : (
+                <FileText className="logo-icon" size={32} />
+              )}
               <h1 className="title">Craftman</h1>
             </div>
             <p className="subtitle">Verwalten Sie Ihre Aufträge, Rapporte und Abrechnungen effizient</p>
