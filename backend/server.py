@@ -4497,15 +4497,23 @@ async def generate_calendar_ics(
             raise HTTPException(status_code=400, detail="Kalendertermine können nur für terminierte Aufträge erstellt werden")
         
         # Get the latest report with date/time for the appointment
-        reports = await db.reports.find(
-            {"order_id": order_id}, 
-            {"_id": 0}
-        ).sort("date", -1).to_list(1)
+        # Reports are stored in the order document, not in a separate collection
+        reports = order.get('reports', [])
         
-        if not reports or not reports[0].get('date') or not reports[0].get('time'):
+        if not reports:
+            raise HTTPException(status_code=400, detail="Keine Rapporte für diesen Auftrag gefunden")
+        
+        # Find a report with both date and time
+        valid_report = None
+        for report in reports:
+            if report.get('date') and report.get('time'):
+                valid_report = report
+                break
+        
+        if not valid_report:
             raise HTTPException(status_code=400, detail="Kein Termindatum/Zeit in den Rapporten gefunden")
         
-        report = reports[0]
+        report = valid_report
         
         # Parse date and time
         from datetime import datetime, timedelta
