@@ -20,7 +20,7 @@ def main():
     print("=" * 60)
     
     # Get backend URL from environment
-    backend_url = "https://invoice-craft-14.preview.emergentagent.com"
+    backend_url = "https://craftman-portal.preview.emergentagent.com"
     
     # Initialize tester
     tester = OrderExtractionAPITester(base_url=backend_url)

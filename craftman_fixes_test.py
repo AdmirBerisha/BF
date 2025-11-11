@@ -5,7 +5,7 @@ from datetime import datetime
 class CraftmanFixesTester:
     def __init__(self):
         # Use the backend URL from frontend .env
-        self.base_url = "https://invoice-craft-14.preview.emergentagent.com"
+        self.base_url = "https://craftman-portal.preview.emergentagent.com"
         self.api_url = f"{self.base_url}/api"
         self.admin_username = "admin_test"
         self.admin_password = "Admin@123"

@@ -46,7 +46,7 @@ def main():
     print("🔧 Comprehensive PDF Generation Fix Test")
     print("=" * 70)
     
-    backend_url = "https://invoice-craft-14.preview.emergentagent.com"
+    backend_url = "https://craftman-portal.preview.emergentagent.com"
     api_url = f"{backend_url}/api"
     
     # Login as admin_test
