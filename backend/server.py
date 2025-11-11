@@ -485,29 +485,35 @@ def parse_msg_file(file_path):
     """Parse .msg file and extract email data"""
     import extract_msg
     
-    with open(file_path, 'rb') as f:
-        msg = extract_msg.Message(f)
+    # Open and process MSG file properly to avoid OLE file closure issues
+    msg = extract_msg.Message(file_path)
+    
+    try:
+        email_from = msg.sender or 'Unknown'
+        email_subject = msg.subject or 'No Subject'
+        email_date = msg.date or ''
+        email_body = msg.body or ''
         
-    email_from = msg.sender or 'Unknown'
-    email_subject = msg.subject or 'No Subject'
-    email_date = msg.date or ''
-    email_body = msg.body or ''
+        pdf_attachments = []
+        
+        # Extract PDF attachments
+        for attachment in msg.attachments:
+            att_name = attachment.longFilename or attachment.shortFilename or 'attachment'
+            if att_name.lower().endswith('.pdf'):
+                pdf_attachments.append((att_name, attachment.data))
+        
+        result = {
+            'from': email_from,
+            'subject': email_subject,
+            'date': str(email_date),
+            'body': email_body,
+            'pdf_attachments': pdf_attachments
+        }
+    finally:
+        # Properly close the MSG file
+        msg.close()
     
-    pdf_attachments = []
-    
-    # Extract PDF attachments
-    for attachment in msg.attachments:
-        att_name = attachment.longFilename or attachment.shortFilename or 'attachment'
-        if att_name.lower().endswith('.pdf'):
-            pdf_attachments.append((att_name, attachment.data))
-    
-    return {
-        'from': email_from,
-        'subject': email_subject,
-        'date': str(email_date),
-        'body': email_body,
-        'pdf_attachments': pdf_attachments
-    }
+    return result
 def parse_eml_file(file_path: str):
     """Parse .eml file and extract email content and attachments"""
     with open(file_path, 'rb') as f:
