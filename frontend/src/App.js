@@ -160,7 +160,9 @@ function App() {
       }
       // archived view returns already filtered data from backend
       
+      setAllOrders(filteredOrders);
       setOrders(filteredOrders);
+      setFilteredOrders(filteredOrders);
     } catch (error) {
       console.error('Error fetching orders:', error);
       if (error.response?.status === 401) {
@@ -168,6 +170,68 @@ function App() {
       }
       toast.error('Failed to load orders');
     }
+  };
+
+  // Apply filters to orders
+  const applyFilters = () => {
+    let filtered = [...allOrders];
+
+    // Text search
+    if (orderFilters.searchText) {
+      const searchLower = orderFilters.searchText.toLowerCase();
+      filtered = filtered.filter(order =>
+        order.internal_reference?.toLowerCase().includes(searchLower) ||
+        order.client?.toLowerCase().includes(searchLower) ||
+        order.property_name?.toLowerCase().includes(searchLower) ||
+        order.location?.toLowerCase().includes(searchLower)
+      );
+    }
+
+    // Status filter
+    if (orderFilters.status) {
+      filtered = filtered.filter(order => order.status === orderFilters.status);
+    }
+
+    // Client filter
+    if (orderFilters.client) {
+      filtered = filtered.filter(order => order.client === orderFilters.client);
+    }
+
+    // Property filter
+    if (orderFilters.property) {
+      filtered = filtered.filter(order => order.property_name === orderFilters.property);
+    }
+
+    // Date range filter
+    if (orderFilters.dateFrom) {
+      filtered = filtered.filter(order => order.date >= orderFilters.dateFrom);
+    }
+    if (orderFilters.dateTo) {
+      filtered = filtered.filter(order => order.date <= orderFilters.dateTo);
+    }
+
+    setOrders(filtered);
+  };
+
+  const resetFilters = () => {
+    setOrderFilters({
+      searchText: '',
+      status: '',
+      client: '',
+      property: '',
+      dateFrom: '',
+      dateTo: ''
+    });
+    setOrders(allOrders);
+  };
+
+  // Get unique clients and properties for filter dropdowns
+  const getUniqueClients = () => {
+    return [...new Set(allOrders.map(o => o.client).filter(Boolean))].sort();
+  };
+
+  const getUniqueProperties = () => {
+    return [...new Set(allOrders.map(o => o.property_name).filter(Boolean))].sort();
   };
 
   const fetchSuppliers = async () => {
