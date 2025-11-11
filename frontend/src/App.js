@@ -15,8 +15,6 @@ import { AuditLog } from '@/components/AuditLog';
 import { TenantSettings } from '@/components/TenantSettings';
 import { Reports } from '@/components/Reports';
 import { OrderFilters } from '@/components/OrderFilters';
-import { MobileNavigation } from '@/components/MobileNavigation';
-import { MobileFilters } from '@/components/MobileFilters';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
