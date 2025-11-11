@@ -122,6 +122,13 @@ body {
   color: #0ea5e9;
 }
 
+.tenant-logo {
+  height: 50px;
+  max-width: 200px;
+  object-fit: contain;
+  object-position: left center;
+}
+
 .title {
   font-family: 'Space Grotesk', sans-serif;
   font-size: 2.5rem;
