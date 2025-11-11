@@ -83,10 +83,40 @@ function App() {
         headers: { Authorization: `Bearer ${token}` }
       });
       setCurrentUser(response.data);
+      // Fetch logo after user is authenticated
+      fetchLogo();
     } catch (error) {
       console.error('Error fetching current user:', error);
     }
   };
+
+  const fetchLogo = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API}/settings/logo`, {
+        headers: { Authorization: `Bearer ${token}` },
+        responseType: 'blob'
+      });
+      const url = URL.createObjectURL(response.data);
+      setLogoUrl(url);
+    } catch (error) {
+      // No logo uploaded yet, that's fine
+      if (error.response?.status !== 404) {
+        console.error('Error fetching logo:', error);
+      }
+    }
+  };
+
+  // Listen for logo updates from settings page
+  useEffect(() => {
+    const handleLogoUpdate = () => {
+      fetchLogo();
+    };
+    window.addEventListener('logoUpdated', handleLogoUpdate);
+    return () => {
+      window.removeEventListener('logoUpdated', handleLogoUpdate);
+    };
+  }, []);
 
   const fetchOrders = async () => {
     try {
