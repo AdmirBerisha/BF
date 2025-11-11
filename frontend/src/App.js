@@ -1956,15 +1956,6 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                                       >
                                         ← Terminiert
                                       </Button>
-                                      <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => updateOrderStatus(order.id, 'erledigt')}
-                                        className="status-action-btn status-action-primary"
-                                        title="Als erledigt markieren - Auftrag geht zur Abrechnung"
-                                      >
-                                        ✓ Erledigt
-                                      </Button>
                                     </>
                                   )}
                                   {order.status === 'erledigt' && (
