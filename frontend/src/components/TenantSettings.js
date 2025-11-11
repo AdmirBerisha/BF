@@ -299,6 +299,61 @@ export function TenantSettings() {
         </div>
       )}
 
+      {/* Logo Upload Section */}
+      <Card className="logo-upload-card">
+        <CardHeader>
+          <CardTitle>
+            <ImageIcon size={20} />
+            Firmen-Logo
+          </CardTitle>
+          <CardDescription>
+            Laden Sie Ihr Firmen-Logo hoch. Es wird im Header der Anwendung angezeigt.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="logo-upload-section">
+            {logoUrl ? (
+              <div className="logo-preview-container">
+                <div className="logo-preview">
+                  <img src={logoUrl} alt="Firmen-Logo" />
+                </div>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={handleDeleteLogo}
+                  className="delete-logo-btn"
+                >
+                  <X size={16} />
+                  Logo löschen
+                </Button>
+              </div>
+            ) : (
+              <div
+                className={`logo-dropzone ${dragActive ? 'drag-active' : ''} ${logoUploading ? 'uploading' : ''}`}
+                onDragEnter={handleLogoDrag}
+                onDragLeave={handleLogoDrag}
+                onDragOver={handleLogoDrag}
+                onDrop={handleLogoDrop}
+                onClick={() => document.getElementById('logoFileInput').click()}
+              >
+                <input
+                  id="logoFileInput"
+                  type="file"
+                  accept=".png,.jpg,.jpeg,.svg"
+                  onChange={handleLogoFileSelect}
+                  style={{ display: 'none' }}
+                />
+                <Upload className="upload-icon" size={48} />
+                <p className="dropzone-text">
+                  {logoUploading ? 'Logo wird hochgeladen...' : 'Logo hier ablegen oder klicken zum Durchsuchen'}
+                </p>
+                <p className="dropzone-hint">PNG, JPG, JPEG oder SVG (max. 2MB)</p>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Settings Form */}
       {settings && (
         <Card className="settings-card">
