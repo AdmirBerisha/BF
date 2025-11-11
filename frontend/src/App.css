@@ -3396,6 +3396,14 @@ input[type="time"].input-simple::-webkit-calendar-picker-indicator {
   transition: border-color 0.15s ease;
 }
 
+.filter-dropdown.search-dropdown {
+  background-image: none;
+  padding-right: 0.875rem;
+  flex: 1;
+  max-width: 250px;
+  cursor: text;
+}
+
 .filter-dropdown:hover {
   border-color: #9ca3af;
 }
@@ -3428,6 +3436,7 @@ input[type="time"].input-simple::-webkit-calendar-picker-indicator {
   white-space: nowrap;
   min-width: 100px;
   margin-left: auto;
+  flex-shrink: 0;
 }
 
 @media (max-width: 1400px) {
