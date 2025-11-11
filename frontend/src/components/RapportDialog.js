@@ -593,6 +593,95 @@ ${localStorage.getItem('username') || 'Ihr Craftman Team'}`);
                       </div>
                     </div>
                     
+                    {/* Kalenderfunktionen - nur für terminierte Aufträge */}
+                    {order?.status === 'terminiert' && report.date && report.time && (
+                      <div className="calendar-functions">
+                        <div className="calendar-controls">
+                          <div className="duration-control">
+                            <Label htmlFor={`duration-${index}`} className="duration-label">Termindauer</Label>
+                            <select
+                              id={`duration-${index}`}
+                              value={appointmentDuration}
+                              onChange={(e) => setAppointmentDuration(parseFloat(e.target.value))}
+                              className="duration-select"
+                            >
+                              <option value="0.5">30 Min</option>
+                              <option value="1">1 Std</option>
+                              <option value="1.5">1.5 Std</option>
+                              <option value="2">2 Std</option>
+                              <option value="3">3 Std</option>
+                              <option value="4">4 Std</option>
+                              <option value="8">8 Std</option>
+                            </select>
+                          </div>
+                          
+                          <div className="calendar-buttons">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleAddToCalendar(index)}
+                              className="calendar-btn calendar-btn-own"
+                              title="Termin in eigenen Kalender hinzufügen"
+                            >
+                              <Calendar size={16} />
+                              <span>Zu Kalender</span>
+                            </Button>
+                            
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setShowInviteForm(showInviteForm === index ? null : index)}
+                              className="calendar-btn calendar-btn-invite"
+                              title="Termineinladung senden"
+                            >
+                              <Mail size={16} />
+                              <span>Einladung</span>
+                            </Button>
+                          </div>
+                        </div>
+                        
+                        {/* E-Mail Eingabe für Einladung */}
+                        {showInviteForm === index && (
+                          <div className="invite-form">
+                            <div className="invite-input-group">
+                              <Input
+                                type="email"
+                                placeholder="E-Mail-Adresse für Einladung..."
+                                value={inviteEmail}
+                                onChange={(e) => setInviteEmail(e.target.value)}
+                                className="invite-email-input"
+                              />
+                              <Button
+                                size="sm"
+                                onClick={() => handleSendInvite(index)}
+                                disabled={!inviteEmail}
+                                className="invite-send-btn"
+                              >
+                                <Mail size={14} />
+                                Senden
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                        
+                        {/* Status-Anzeigen */}
+                        <div className="calendar-status">
+                          {calendarStatus[index]?.addedToCalendar && (
+                            <div className="calendar-status-item calendar-added">
+                              <CheckCircle size={12} />
+                              <span>Termin an Kalender gesendet</span>
+                            </div>
+                          )}
+                          {calendarStatus[index]?.inviteSent && (
+                            <div className="calendar-status-item invite-sent">
+                              <CheckCircle size={12} />
+                              <span>Einladung gesendet</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                    
                     {/* Stundenaufwand - Separate Dropdowns */}
                     <div className="field-group">
                       <Label>Stundenaufwand</Label>
