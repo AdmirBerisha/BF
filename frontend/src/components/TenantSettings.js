@@ -22,6 +22,7 @@ export function TenantSettings() {
   useEffect(() => {
     fetchSettings();
     fetchStatistics();
+    fetchLogo();
   }, []);
 
   const fetchSettings = async () => {
