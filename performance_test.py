@@ -17,7 +17,7 @@ class PerformanceTestRunner:
         self.admin_username = "admin_test"
         self.admin_password = "Admin@123"
         self.owner_username = "craftman_owner_2025"
-        self.owner_password = "Owner@2025"
+        self.owner_password = "Cm@2025!Sys#Secure$789"
 
     def log_test(self, name, success, details=""):
         """Log test result"""
