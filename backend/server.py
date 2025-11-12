@@ -3080,7 +3080,7 @@ async def get_all_users(admin: User = Depends(get_current_admin)):
             users = await db.users.find(
                 {"tenant_id": admin.tenant_id},
                 {"_id": 0, "hashed_password": 0}
-            ).to_list(None)
+            ).to_list(5000)
         
         # Sort by created_at descending
         users.sort(key=lambda x: x.get('created_at', datetime.min), reverse=True)
@@ -4419,17 +4419,17 @@ async def export_orders_csv(
         reports_list = await db.reports.find(
             {"order_id": {"$in": order_ids}}, 
             {"_id": 0}
-        ).to_list(None)
+        ).to_list(5000)
         
         materials_list = await db.materials.find(
             {"order_id": {"$in": order_ids}}, 
             {"_id": 0}
-        ).to_list(None)
+        ).to_list(5000)
         
         comments_list = await db.comments.find(
             {"order_id": {"$in": order_ids}}, 
             {"_id": 0}
-        ).to_list(None)
+        ).to_list(5000)
         
         # Group by order_id for quick lookup
         reports_by_order = {}
@@ -4595,17 +4595,17 @@ async def export_orders_excel(
         reports_list = await db.reports.find(
             {"order_id": {"$in": order_ids}}, 
             {"_id": 0}
-        ).to_list(None)
+        ).to_list(5000)
         
         materials_list = await db.materials.find(
             {"order_id": {"$in": order_ids}}, 
             {"_id": 0}
-        ).to_list(None)
+        ).to_list(5000)
         
         comments_list = await db.comments.find(
             {"order_id": {"$in": order_ids}}, 
             {"_id": 0}
-        ).to_list(None)
+        ).to_list(5000)
         
         # Group by order_id for quick lookup
         reports_by_order = {}
