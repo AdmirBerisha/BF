@@ -513,6 +513,18 @@ frontend:
         agent: "testing"
         comment: "❌ CRITICAL BUG FOUND: Handwerker users cannot access settings. ADMIN USER TESTING (admin_test/Admin@123) - ALL PASSED ✅: (1) Login successful, (2) Header has NO password change button (correct), only 'Abmelden' button present, (3) Einstellungen button visible in sidebar, (4) UserSettings displays correctly: username (admin_test), full name (Test Administrator), role badge (Administrator with blue bg-blue-100), status badge (Aktiv with green), tenant-id displayed, (5) Password change form complete with 3 fields and submit button, (6) TenantSettings visible with logo upload and company info cards. HANDWERKER USER TESTING (Pascal Stettler/Handwerker@123) - CRITICAL BUG ❌: (1) Login successful, (2) Einstellungen button visible in sidebar, (3) Clicked Einstellungen button, (4) ❌ BUG: UserSettings NOT rendering - page still shows 'Aufträge' section, (5) User info and password form NOT displayed, (6) TenantSettings correctly NOT visible (expected). ROOT CAUSE: Bug in App.js lines 102-107 in fetchCurrentUser() - code forces Handwerker to 'orders' section on every fetchCurrentUser call. When Handwerker clicks Einstellungen, currentSection='settings' triggers useEffect (line 88), which calls fetchCurrentUser(), which resets currentSection to 'orders'. FIX REQUIRED: Modify lines 102-107 to only run on initial login, not on every fetchCurrentUser call. Suggested fix: Add a flag to track if it's initial login or use a separate useEffect for initial setup. Backend error also detected: /api/tenant/statistics returns 500 error 'can't compare offset-naive and offset-aware datetimes' (doesn't prevent admin settings from working but should be fixed)."
 
+  - task: "Mobile and tablet touch target optimization"
+    implemented: false
+    working: false
+    file: "/app/frontend/src/App.css"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: false
+        agent: "testing"
+        comment: "❌ MOBILE USABILITY ISSUES FOUND: Comprehensive mobile and tablet testing completed (390x844px mobile, 768x1024px tablet). CRITICAL ISSUES: (1) PDF action buttons TOO SMALL for mobile touch - All PDF buttons (Quelldatei ansehen, PDF anzeigen, Drucken) are 34x32px, which is BELOW the recommended 44x44px minimum touch target size for mobile devices. This makes them difficult to tap accurately on mobile phones and tablets. (2) Calendar button TOO SMALL - Calendar button in Rapport Dialog is 32x32px, also below the 44x44px minimum. FUNCTIONALITY STATUS: ✅ PDF buttons DO work functionally (open new windows/tabs successfully on both mobile and tablet), ✅ Calendar button DOES work (opens Outlook web successfully on both mobile and tablet), ⚠️ However, Outlook URL redirects to Microsoft marketing page (https://www.microsoft.com/en-us/microsoft-365/outlook/) instead of actual Outlook web calendar (outlook.live.com/calendar/compose). RECOMMENDATIONS: (1) Increase all PDF action button sizes to minimum 44x44px for mobile touch targets, (2) Increase calendar button size to minimum 44x44px, (3) Fix Outlook URL to open actual calendar compose page instead of marketing page. USER REPORTED: PDF actions and calendar not working on mobile - Testing shows buttons ARE functional but TOO SMALL to tap reliably on mobile devices."
+
 metadata:
   created_by: "main_agent"
   version: "1.0"
