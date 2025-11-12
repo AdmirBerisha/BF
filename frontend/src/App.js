@@ -617,6 +617,20 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
   const printOrderPDF = async (order) => {
     try {
       const token = localStorage.getItem('token');
+      
+      // For mobile devices, download instead of print
+      const isMobile = /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || 
+                      window.innerWidth <= 768;
+      
+      if (isMobile) {
+        // Mobile: Download PDF instead of print (printing not reliable on mobile)
+        const downloadUrl = `${API}/orders/${order.id}/pdf?token=${token}&download=true`;
+        window.location.href = downloadUrl;
+        toast.success('PDF wird heruntergeladen zum Drucken...');
+        return;
+      }
+      
+      // Desktop: Use blob method with print
       const response = await axios.get(`${API}/orders/${order.id}/pdf`, {
         headers: { Authorization: `Bearer ${token}` },
         responseType: 'blob',
