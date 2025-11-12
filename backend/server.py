@@ -3367,7 +3367,7 @@ async def get_tenant_statistics(admin: User = Depends(get_current_admin)):
         tenant_id = admin.tenant_id
         
         # User stats
-        users = await db.users.find({"tenant_id": tenant_id}, {"_id": 0}).to_list(None)
+        users = await db.users.find({"tenant_id": tenant_id}, {"_id": 0}).to_list(1000)
         user_stats = {
             "total": len(users),
             "active": len([u for u in users if u.get('is_active', True)]),
@@ -4095,7 +4095,7 @@ async def get_tenant_statistics(tenant_id: str, owner: User = Depends(get_curren
             raise HTTPException(status_code=404, detail="Tenant not found")
         
         # Get user statistics
-        users = await db.users.find({"tenant_id": tenant_id}, {"_id": 0}).to_list(None)
+        users = await db.users.find({"tenant_id": tenant_id}, {"_id": 0}).to_list(1000)
         user_stats = {
             "total": len(users),
             "active": len([u for u in users if u.get('is_active', True)]),
