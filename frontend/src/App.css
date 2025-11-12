@@ -3593,6 +3593,22 @@ select.filter-dropdown {
   min-width: 80px;
 }
 
+.search-button-compact {
+  height: 40px;
+  min-width: 40px;
+  padding: 0 0.75rem;
+  background: #0ea5e9;
+  border-color: #0ea5e9;
+  color: white;
+  border-radius: 0.5rem;
+  flex-shrink: 0;
+}
+
+.search-button-compact:hover {
+  background: #0284c7;
+  border-color: #0284c7;
+}
+
 @media (max-width: 1400px) {
   .order-filters-bar {
     overflow-x: auto;
