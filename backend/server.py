@@ -1006,19 +1006,22 @@ Email Body:
                 tenant_id=current_user.tenant_id  # Add tenant_id
             )
             
-            # Learning System: Save/update customer (Auftraggeber) automatically
+            # Intelligent Learning System: Save/update customer (Auftraggeber) with duplicate detection
             customer_id = None
             client_name = extracted_data.get('client')
             if client_name and client_name.lower() != 'null':
-                # Filter by tenant
-                query = {"name": {"$regex": f"^{client_name}$", "$options": "i"}}
-                if current_user.tenant_id:
-                    query["tenant_id"] = current_user.tenant_id
+                # Get existing customers for similarity check
+                existing_customers = await db.customers.find(
+                    {"tenant_id": current_user.tenant_id}, 
+                    {"_id": 0}
+                ).to_list(1000)
                 
-                existing_customer = await db.customers.find_one(query, {"_id": 0})
-                if existing_customer:
-                    customer_id = existing_customer['id']
-                    logging.info(f"Found existing customer: {client_name} with ID {customer_id}")
+                # Check for similar existing customer
+                similar_customer = find_existing_customer(client_name, existing_customers, threshold=0.85)
+                
+                if similar_customer:
+                    customer_id = similar_customer['id']
+                    logging.info(f"Found similar customer: '{client_name}' matched with existing '{similar_customer['name']}' (ID: {customer_id})")
                 else:
                     # Create new customer with tenant_id
                     new_customer = Customer(
