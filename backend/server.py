@@ -2205,16 +2205,21 @@ WICHTIG:
             
             logging.info(f"Extracted {len(materials_data)} materials, supplier: {supplier_name}")
             
-            # Learning System: Save/update supplier if found
+            # Intelligent Learning System: Save/update supplier with duplicate detection
             supplier_id = None
             if supplier_name and supplier_name.lower() != 'null':
-                existing_supplier = await db.suppliers.find_one(
-                    {"name": {"$regex": f"^{supplier_name}$", "$options": "i"}, "tenant_id": current_user.tenant_id},
+                # Get existing suppliers for similarity check
+                existing_suppliers = await db.suppliers.find(
+                    {"tenant_id": current_user.tenant_id}, 
                     {"_id": 0}
-                )
-                if existing_supplier:
-                    supplier_id = existing_supplier['id']
-                    logging.info(f"Found existing supplier: {supplier_name} with ID {supplier_id}")
+                ).to_list(1000)
+                
+                # Check for similar existing supplier
+                similar_supplier = find_existing_supplier(supplier_name, existing_suppliers, threshold=0.8)
+                
+                if similar_supplier:
+                    supplier_id = similar_supplier['id']
+                    logging.info(f"Found similar supplier: '{supplier_name}' matched with existing '{similar_supplier['name']}' (ID: {supplier_id})")
                 else:
                     # Create new supplier
                     new_supplier = Supplier(
@@ -2228,7 +2233,7 @@ WICHTIG:
                     supplier_id = new_supplier.id
                     logging.info(f"Created new supplier: {supplier_name} with ID {supplier_id}")
             
-            # Learning System: Add materials to pool and update prices
+            # Intelligent Learning System: Add materials to pool with duplicate detection and price updates
             for material in materials_data:
                 article_number = material.get('article_number')
                 price = material.get('price')
