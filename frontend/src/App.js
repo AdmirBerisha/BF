@@ -696,6 +696,20 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
   const viewOriginalFile = async (order) => {
     try {
       const token = localStorage.getItem('token');
+      
+      // For mobile devices, use direct navigation
+      const isMobile = /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || 
+                      window.innerWidth <= 768;
+      
+      if (isMobile) {
+        // Mobile: Direct navigation to original file
+        const fileUrl = `${API}/orders/${order.id}/original-file?token=${token}`;
+        window.location.href = fileUrl;
+        toast.success('Ursprüngliche Datei wird geladen...');
+        return;
+      }
+      
+      // Desktop: Use blob method
       const response = await axios.get(`${API}/orders/${order.id}/original-file`, {
         headers: { Authorization: `Bearer ${token}` },
         responseType: 'blob',
