@@ -3950,6 +3950,7 @@ async def get_all_tenants(owner: User = Depends(get_current_owner)):
             },
             {
                 "$project": {
+                    "_id": 0,
                     "id": 1,
                     "name": 1,
                     "company_name": 1,
