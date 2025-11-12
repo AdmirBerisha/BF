@@ -527,6 +527,21 @@ frontend:
       - working: false
         agent: "testing"
         comment: "❌ MOBILE FIXES NOT IMPLEMENTED: Comprehensive re-testing completed on mobile (390x844px) and tablet (768x1024px) viewports. CRITICAL FINDING: Touch target optimization was NOT implemented despite review request claiming it was fixed. TEST RESULTS: (1) ❌ PDF action buttons still 34x32px (BELOW 44x44px minimum) - View PDF: 34x32px, Download PDF: 34x32px, Print: 34x32px, Source file: 34x32px. (2) ✅ Mobile PDF navigation WORKING - Uses window.location.href with token parameter correctly on mobile devices (window.innerWidth <= 768 detection working). (3) ✅ Backend token authentication WORKING - All PDF endpoints support ?token= query parameter for mobile authentication. (4) ⚠️ Calendar button NOT TESTED - Could not locate calendar button in Rapport Dialog during testing (may be status-dependent). ROOT CAUSE: CSS file /app/frontend/src/App.css line 376 (.action-button-compact) only has padding: 0.5rem with NO explicit width/height constraints. No mobile-specific media queries found for touch target optimization. FIX REQUIRED: Add min-width: 44px and min-height: 44px to .action-button-compact class, especially for mobile/tablet viewports (@media max-width: 768px). The review request claimed touch targets were increased to 44x44px but this was NOT implemented in the code."
+  
+  - task: "Quelldatei (Original File) button functionality"
+    implemented: true
+    working: true
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "FIXES APPLIED: (1) Fixed JWT token validation error in backend (JWTError → Exception), (2) Added token parameter support to original-file endpoint, (3) Mobile uses direct navigation (window.location.href) with token. Backend endpoint at /api/orders/{order_id}/original-file supports both Authorization header (desktop) and token query parameter (mobile). Frontend viewOriginalFile function (lines 696-741) handles both desktop (blob method) and mobile (direct navigation) scenarios."
+      - working: true
+        agent: "testing"
+        comment: "✅ QUELLDATEI FUNCTIONALITY FULLY WORKING: Comprehensive testing completed on both desktop (1920x1080) and mobile (390x844) viewports. DESKTOP TESTING (5/5 tests passed): (1) ✅ Login as admin_test/Admin@123 successful, (2) ✅ Found order with MSG original file (Fwd Aufträge Murtenstrasse 143D 3008 Bern .msg), (3) ✅ Quelldatei field clickable in expanded order details, (4) ✅ New tab opened when clicked, (5) ✅ Network request made to /api/orders/{id}/original-file with 200 OK response. MOBILE TESTING (5/5 tests passed): (1) ✅ Login successful, (2) ✅ Same order found with original file, (3) ✅ Quelldatei field clickable on mobile, (4) ✅ Network request made to /api/orders/{id}/original-file?token={jwt} with 200 OK response, (5) ✅ Token parameter correctly included in URL. BACKEND VERIFICATION: Backend logs show both requests returned 200 OK: Desktop (Authorization header) and Mobile (token parameter). NO JWT ERRORS detected in console logs. FILE TYPE TESTING: MSG file tested successfully (PDF and EML files not available in current orders). CONCLUSION: The fix is working correctly on both desktop and mobile. The 'net::ERR_ABORTED' error on mobile is EXPECTED behavior when using window.location.href for file navigation - it's not an actual error but the browser's way of handling file downloads/displays."
 
 metadata:
   created_by: "main_agent"
