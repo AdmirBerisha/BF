@@ -559,6 +559,20 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
   const viewOrderPDF = async (order) => {
     try {
       const token = localStorage.getItem('token');
+      
+      // For mobile devices, use direct navigation instead of window.open
+      const isMobile = /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || 
+                      window.innerWidth <= 768;
+      
+      if (isMobile) {
+        // Mobile: Direct navigation to PDF with token authentication
+        const pdfUrl = `${API}/orders/${order.id}/pdf?token=${token}`;
+        window.location.href = pdfUrl;
+        toast.success('PDF wird geladen...');
+        return;
+      }
+      
+      // Desktop: Use blob method
       const response = await axios.get(`${API}/orders/${order.id}/pdf`, {
         headers: { Authorization: `Bearer ${token}` },
         responseType: 'blob',
