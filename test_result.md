@@ -499,6 +499,8 @@ test_plan:
   test_priority: "high_first"
 
 agent_communication:
+  - agent: "testing"
+    message: "✅ ICS DOWNLOAD SOLUTION TESTING COMPLETE: Comprehensive testing of improved calendar functionality completed successfully. The new approach (frontend-generated ICS files) eliminates ms-outlook:// protocol errors and works with all Outlook versions. VERIFIED: (1) ICS file downloads automatically with correct filename format (auftrag_{ref}_{date}_{time}.ics), (2) Valid VCALENDAR format with all required fields (VEVENT, 15-min reminder, subject with job description + Liegenschaft, structured description with emojis, PDF link, location), (3) Calendar function available for all active statuses (offen/terminiert/in_bearbeitung), (4) Duration selector with 7 options (30m-8h), (5) Status indicator 'Termin an Kalender gesendet' displays correctly, (6) Toast notifications shown ('Kalenderdatei heruntergeladen! Doppelklick öffnet in Outlook.' and PDF notification with action button). User can now double-click downloaded ICS file to open in any Outlook version or calendar application. Feature working perfectly and ready for production."
   - agent: "main"
     message: "Completed implementation of Status and Rapport System. Backend: Updated PDF generation to include rapport data when available. Frontend: Integrated RapportDialog component, added status badges with colors/icons, implemented highlighted Rapport button in detail view, added CSS styling for all new elements. All existing API endpoints for reports/materials/status were already in place. Services restarted successfully. Ready for backend testing."
   - agent: "testing"
