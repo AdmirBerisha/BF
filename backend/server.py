@@ -477,7 +477,8 @@ async def get_user_from_token(token_str: str) -> User:
         return User(**user)
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Token has expired")
-    except jwt.JWTError:
+    except Exception as e:
+        logging.error(f"Token validation error: {e}")
         raise HTTPException(status_code=401, detail="Invalid token")
 
 async def get_next_reference_number():
