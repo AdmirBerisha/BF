@@ -3863,7 +3863,7 @@ async def get_owner_dashboard_overview(owner: User = Depends(get_current_owner))
     """Get system-wide overview for owner dashboard"""
     try:
         # Get all tenants
-        tenants = await db.tenants.find({}, {"_id": 0}).to_list(None)
+        tenants = await db.tenants.find({}, {"_id": 0}).to_list(1000)
         total_tenants = len(tenants)
         active_tenants = len([t for t in tenants if t.get('is_active', True)])
         
@@ -3913,7 +3913,7 @@ async def get_owner_dashboard_overview(owner: User = Depends(get_current_owner))
 async def get_all_tenants(owner: User = Depends(get_current_owner)):
     """Get list of all tenants with statistics"""
     try:
-        tenants = await db.tenants.find({}, {"_id": 0}).to_list(None)
+        tenants = await db.tenants.find({}, {"_id": 0}).to_list(1000)
         
         # Enrich each tenant with statistics
         enriched_tenants = []
