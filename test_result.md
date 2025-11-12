@@ -499,7 +499,8 @@ metadata:
   run_ui: false
 
 test_plan:
-  current_focus: []
+  current_focus:
+    - "User settings functionality for all roles"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
