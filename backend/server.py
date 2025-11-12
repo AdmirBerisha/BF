@@ -706,19 +706,27 @@ async def extract_order(file: UploadFile = File(...), current_user: User = Depen
             extraction_prompt = """Please extract the following information from this document/email and return it in JSON format:
 
 {
-  "client": "IMPORTANT: The company or person who SENT this order/email (the original sender/ordering party). This is typically the property management company, facility management, or private person who initiated this work order. Look at the email sender ('From' field) or who is placing the order. Do NOT use: contractors, service providers, or third parties mentioned in the document.",
+  "client": "CRITICAL: The company or person who ORIGINALLY SENT/ORDERED this work. This is the PAYING CUSTOMER who will be invoiced. Look carefully at: 1) Email sender ('From' field), 2) Who is placing/ordering the work, 3) Company letterhead, 4) Signature at bottom of email. Examples: 'Apleona Schweiz AG' (property management), 'Müller Immobilien GmbH', 'Herr Weber' (private property owner). DO NOT confuse with: service providers, contractors, tenants at property, or maintenance staff mentioned in the document.",
   "property_name": "property name or address (Liegenschaft)",
   "location": "location or city",
   "object_info": "building/unit information",
   "contact_person": "IMPORTANT: Contact person at the property/object location INCLUDING their contact details (phone, email if available). Format: Name, Phone, Email. This should be the person who is on-site at the property (e.g., tenant, resident, caretaker). Example: 'Max Müller, 079 123 45 67, max@example.com' or 'Frau Schmidt, 078 987 65 43'. Do NOT use the ordering company's contact person.",
   "job_description": "description of the work to be done",
-  "billing_address": "billing address",
+  "billing_address": "billing address", 
   "total_amount": "cost limit or maximum budget (Kostendach) - ONLY if explicitly mentioned in the document. If no cost limit/budget is stated, return null",
   "order_number": "IMPORTANT: The official external order/reference number that should be used for customer invoicing. This is typically labeled as 'Auftragsnummer', 'Referenznummer', 'Order Number', 'Ref-Nr', or similar. If multiple numbers exist in the document, choose the one that appears to be the main order/reference number (not internal codes, phone numbers, or building numbers). If NO clear order/reference number exists, return null - do NOT make up a number or use irrelevant numbers.",
   "remarks": "any additional important information, instructions or notes from the email/document (Bemerkungen)"
 }
 
-CRITICAL for client field (Auftraggeber):
+CRITICAL INSTRUCTIONS for 'client' (Auftraggeber):
+1. The client is WHO WILL PAY THE BILL - the ordering customer
+2. Look at email signature, letterhead, "From" field, sender information  
+3. Common patterns: "Apleona", "Immobilienverwaltung", "Verwaltung", "GmbH", "AG", private names
+4. The client is typically the property management company, real estate company, or private property owner
+5. IGNORE: handwerker firms, contractors, service providers, maintenance companies, tenants
+6. ASK YOURSELF: "Who ordered this work and will receive the invoice?"
+
+CRITICAL for contact_person field:
 - This must be the company or person who SENT the order/email (the ordering party)
 - Look at: email sender, who is requesting the work, who placed the order
 - Examples: "Apleona Schweiz AG", "XY Immobilienverwaltung", "Herr Privatbesitzer"
