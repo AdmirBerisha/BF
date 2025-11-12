@@ -4244,6 +4244,88 @@ async def delete_logo(current_user: dict = Depends(get_current_user)):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# ==================== TENANT CREDENTIALS MANAGEMENT ====================
+
+@app.put("/api/owner/tenants/{tenant_id}/credentials")
+async def update_tenant_credentials(
+    tenant_id: str,
+    credentials_data: dict,
+    current_user: dict = Depends(get_current_user)
+):
+    """Update tenant admin credentials (Owner only)"""
+    try:
+        # Check if user is owner
+        if not current_user.is_owner:
+            raise HTTPException(status_code=403, detail="Nur Eigentümer können Tenant-Anmeldedaten verwalten")
+        
+        admin_password = credentials_data.get('admin_password')
+        reset_existing = credentials_data.get('reset_existing', False)
+        
+        if not admin_password or len(admin_password) < 6:
+            raise HTTPException(status_code=400, detail="Passwort muss mindestens 6 Zeichen lang sein")
+        
+        # Find the tenant
+        tenant = await db.tenants.find_one({"id": tenant_id}, {"_id": 0})
+        if not tenant:
+            raise HTTPException(status_code=404, detail="Tenant nicht gefunden")
+        
+        # Hash the new password
+        hashed_password = pwd_context.hash(admin_password)
+        
+        # Find or create admin user for this tenant
+        admin_user = await db.users.find_one({"tenant_id": tenant_id, "role": "admin"}, {"_id": 0})
+        
+        if admin_user:
+            # Update existing admin user
+            await db.users.update_one(
+                {"id": admin_user['id']},
+                {
+                    "$set": {
+                        "hashed_password": hashed_password,
+                        "is_active": True,
+                        "updated_at": datetime.now(timezone.utc)
+                    }
+                }
+            )
+            logging.info(f"Owner {current_user.username} updated password for admin user in tenant {tenant_id}")
+            
+            return {
+                "success": True,
+                "message": f"Passwort für bestehenden Admin ({admin_user['username']}) aktualisiert",
+                "admin_username": admin_user['username']
+            }
+        else:
+            # Create new admin user for tenant
+            admin_username = f"{tenant['name'].lower().replace(' ', '_')}_admin"
+            
+            new_admin = {
+                "id": str(uuid4()),
+                "username": admin_username,
+                "hashed_password": hashed_password,
+                "full_name": f"{tenant['name']} Administrator",
+                "role": "admin",
+                "tenant_id": tenant_id,
+                "is_active": True,
+                "created_at": datetime.now(timezone.utc),
+                "updated_at": datetime.now(timezone.utc)
+            }
+            
+            await db.users.insert_one(new_admin)
+            logging.info(f"Owner {current_user.username} created admin user {admin_username} for tenant {tenant_id}")
+            
+            return {
+                "success": True,
+                "message": f"Neuer Admin-Benutzer erstellt: {admin_username}",
+                "admin_username": admin_username
+            }
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Error updating tenant credentials: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 # ==================== REPORTS EXPORT ENDPOINTS ====================
 
 @app.get("/api/reports/export/csv")
