@@ -531,16 +531,18 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
                             <select
                               id={`duration-${index}`}
                               value={appointmentDuration}
-                              onChange={(e) => setAppointmentDuration(parseFloat(e.target.value))}
+                              onChange={(e) => setAppointmentDuration(parseFloat(e.target.value) || 0)}
                               className="duration-select-simple"
                             >
-                              <option value="0.5">30m</option>
+                              <option value="0.5">0.5h</option>
                               <option value="1">1h</option>
                               <option value="1.5">1.5h</option>
                               <option value="2">2h</option>
+                              <option value="2.5">2.5h</option>
                               <option value="3">3h</option>
+                              <option value="3.5">3.5h</option>
                               <option value="4">4h</option>
-                              <option value="8">8h</option>
+                              <option value="0">Beliebig</option>
                             </select>
                           </div>
                           
