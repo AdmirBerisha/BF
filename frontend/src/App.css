@@ -3798,6 +3798,103 @@ select.filter-dropdown {
 }
 
 .password-submit-btn {
+/* ==================== MOBILE TOUCH OPTIMIZATION ==================== */
+
+/* Mobile touch targets - minimum 44x44px */
+@media (max-width: 1024px) {
+  /* PDF Action Buttons */
+  .order-actions button {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.75rem;
+    font-size: 0.875rem;
+  }
+
+  .order-actions button svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* Calendar Button in Rapport Dialog */
+  .calendar-btn-simple {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.75rem;
+  }
+
+  .calendar-btn-simple svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  /* Rapport Dialog Buttons */
+  .rapport-button,
+  .erledigt-button {
+    min-height: 48px;
+    padding: 0.875rem 1.5rem;
+    font-size: 1rem;
+    gap: 0.75rem;
+  }
+
+  /* Status Action Buttons */
+  .status-action-btn {
+    min-height: 40px;
+    padding: 0.5rem 0.875rem;
+    font-size: 0.875rem;
+  }
+
+  /* Filter Touch Targets */
+  .filter-dropdown {
+    min-height: 44px;
+    padding: 0.75rem;
+    font-size: 1rem;
+  }
+
+  .filter-results-count {
+    min-height: 44px;
+    padding: 0.75rem 1rem;
+    font-size: 1rem;
+  }
+
+  /* Sidebar Touch Optimization */
+  .sidebar-btn {
+    min-height: 48px;
+    padding: 0.875rem 1rem;
+    font-size: 0.95rem;
+  }
+
+  .sidebar-btn svg {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+/* Extra small mobile (iPhone SE size) */
+@media (max-width: 480px) {
+  /* Make buttons even more touch-friendly */
+  .order-actions button {
+    min-height: 48px;
+    min-width: 48px;
+    margin: 0.25rem;
+  }
+
+  .calendar-btn-simple {
+    min-height: 48px;
+    min-width: 48px;
+  }
+
+  /* Stack PDF action buttons vertically on very small screens */
+  .order-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+
+  .order-actions button {
+    width: 100%;
+    justify-content: center;
+  }
+}
   gap: 0.5rem;
   background: #0ea5e9;
   color: white;
