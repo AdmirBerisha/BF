@@ -1029,6 +1029,17 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                 <UserIcon size={20} />
                 <span>Kunden</span>
               </Button>
+              
+              {/* Settings for all users */}
+              <Button
+                variant={currentSection === 'settings' ? 'default' : 'ghost'}
+                className="sidebar-btn"
+                onClick={() => setCurrentSection('settings')}
+              >
+                <Settings size={20} />
+                <span>Einstellungen</span>
+              </Button>
+              
               {currentUser?.role === 'admin' && (
                 <>
                   <Button
@@ -1046,14 +1057,6 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                   >
                     <FileText size={20} />
                     <span>Audit-Log</span>
-                  </Button>
-                  <Button
-                    variant={currentSection === 'settings' ? 'default' : 'ghost'}
-                    className="sidebar-btn"
-                    onClick={() => setCurrentSection('settings')}
-                  >
-                    <Settings size={20} />
-                    <span>Einstellungen</span>
                   </Button>
                   <Button
                     variant={currentSection === 'reports' ? 'default' : 'ghost'}
