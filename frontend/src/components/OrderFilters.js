@@ -52,7 +52,22 @@ export function OrderFilters({
         placeholder="Suchen..."
         value={filters.searchText || ''}
         onChange={(e) => handleInputChange('searchText', e.target.value)}
+        onKeyPress={(e) => {
+          if (e.key === 'Enter') {
+            onSearch();
+          }
+        }}
       />
+
+      {/* Search Button */}
+      <Button
+        size="sm"
+        onClick={onSearch}
+        className="search-button-compact"
+        title="Suchen"
+      >
+        <Search size={16} />
+      </Button>
 
       {/* Status Filter */}
       <select
