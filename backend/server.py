@@ -4585,15 +4585,56 @@ async def export_orders_excel(
         if client:
             query["client"] = {"$regex": client, "$options": "i"}
         
-        # Fetch orders
+        # Fetch orders with limit
         orders = await db.orders.find(query, {"_id": 0}).sort("date", -1).to_list(10000)
         
-        # Fetch related data
+        # Batch fetch related data to avoid N+1 queries
+        order_ids = [order.get('id') for order in orders]
+        
+        # Fetch all related data in batch
+        reports_list = await db.reports.find(
+            {"order_id": {"$in": order_ids}}, 
+            {"_id": 0}
+        ).to_list(None)
+        
+        materials_list = await db.materials.find(
+            {"order_id": {"$in": order_ids}}, 
+            {"_id": 0}
+        ).to_list(None)
+        
+        comments_list = await db.comments.find(
+            {"order_id": {"$in": order_ids}}, 
+            {"_id": 0}
+        ).to_list(None)
+        
+        # Group by order_id for quick lookup
+        reports_by_order = {}
+        for report in reports_list:
+            order_id = report.get('order_id')
+            if order_id not in reports_by_order:
+                reports_by_order[order_id] = []
+            reports_by_order[order_id].append(report)
+        
+        materials_by_order = {}
+        for material in materials_list:
+            order_id = material.get('order_id')
+            if order_id not in materials_by_order:
+                materials_by_order[order_id] = []
+            materials_by_order[order_id].append(material)
+        
+        comments_by_order = {}
+        for comment in comments_list:
+            order_id = comment.get('order_id')
+            if order_id not in comments_by_order:
+                comments_by_order[order_id] = []
+            comments_by_order[order_id].append(comment)
+        
+        # Attach data to orders
         for order in orders:
             order_id = order.get('id')
-            order['reports'] = await db.reports.find({"order_id": order_id}, {"_id": 0}).to_list(100)
-            order['materials'] = await db.materials.find({"order_id": order_id}, {"_id": 0}).to_list(1000)
-            order['comments'] = await db.comments.find({"order_id": order_id}, {"_id": 0}).to_list(1000)
+            order['reports'] = reports_by_order.get(order_id, [])
+            order['materials'] = materials_by_order.get(order_id, [])
+            order['comments'] = comments_by_order.get(order_id, [])
         
         # Create Excel file
         from openpyxl import Workbook
