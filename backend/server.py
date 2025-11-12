@@ -3917,27 +3917,65 @@ async def get_all_tenants(owner: User = Depends(get_current_owner)):
         
         # Enrich each tenant with statistics
         enriched_tenants = []
-        for tenant in tenants:
-            tenant_id = tenant['id']
-            
-            # Count users
-            user_count = await db.users.count_documents({"tenant_id": tenant_id})
-            
-            # Count orders
-            order_count = await db.orders.count_documents({"tenant_id": tenant_id})
-            
-            # Get admin users
-            admins = await db.users.find(
-                {"tenant_id": tenant_id, "role": "admin"},
-                {"_id": 0, "username": 1, "email": 1}
-            ).to_list(None)
-            
-            enriched_tenants.append({
-                **tenant,
-                "user_count": user_count,
-                "order_count": order_count,
-                "admins": admins
-            })
+        # Use aggregation pipeline to avoid N+1 queries
+        pipeline = [
+            {
+                "$lookup": {
+                    "from": "users",
+                    "localField": "id",
+                    "foreignField": "tenant_id",
+                    "as": "users"
+                }
+            },
+            {
+                "$lookup": {
+                    "from": "orders", 
+                    "localField": "id",
+                    "foreignField": "tenant_id",
+                    "as": "orders"
+                }
+            },
+            {
+                "$addFields": {
+                    "user_count": {"$size": "$users"},
+                    "order_count": {"$size": "$orders"},
+                    "admins": {
+                        "$filter": {
+                            "input": "$users",
+                            "as": "user",
+                            "cond": {"$eq": ["$$user.role", "admin"]}
+                        }
+                    }
+                }
+            },
+            {
+                "$project": {
+                    "id": 1,
+                    "name": 1,
+                    "company_name": 1,
+                    "contact_email": 1,
+                    "contact_phone": 1,
+                    "subscription_plan": 1,
+                    "subscription_status": 1,
+                    "is_active": 1,
+                    "created_at": 1,
+                    "user_count": 1,
+                    "order_count": 1,
+                    "admins": {
+                        "$map": {
+                            "input": "$admins",
+                            "as": "admin",
+                            "in": {
+                                "username": "$$admin.username",
+                                "email": "$$admin.email"
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+        
+        enriched_tenants = await db.tenants.aggregate(pipeline).to_list(100)
         
         # Sort by created_at descending
         enriched_tenants.sort(key=lambda x: x.get('created_at', datetime.min), reverse=True)
