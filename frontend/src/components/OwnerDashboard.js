@@ -142,6 +142,46 @@ export function OwnerDashboard() {
     }
   };
 
+  const handleTenantCredentials = async (tenant) => {
+    setSelectedTenant(tenant);
+    setTenantCredentials({
+      admin_username: '',
+      admin_password: '',
+      reset_password: false
+    });
+    setShowCredentialsDialog(true);
+  };
+
+  const handleCredentialsUpdate = async (e) => {
+    e.preventDefault();
+    
+    if (!tenantCredentials.admin_password || tenantCredentials.admin_password.length < 6) {
+      toast.error('Passwort muss mindestens 6 Zeichen lang sein');
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem('token');
+      
+      await axios.put(`${API}/owner/tenants/${selectedTenant.id}/credentials`, {
+        admin_password: tenantCredentials.admin_password,
+        reset_existing: tenantCredentials.reset_password
+      }, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      toast.success('Tenant-Anmeldedaten erfolgreich aktualisiert');
+      setShowCredentialsDialog(false);
+      setTenantCredentials({ admin_username: '', admin_password: '', reset_password: false });
+      
+      // Refresh tenant list
+      fetchDashboardData();
+    } catch (error) {
+      console.error('Error updating credentials:', error);
+      toast.error(error.response?.data?.detail || 'Fehler beim Aktualisieren der Anmeldedaten');
+    }
+  };
+
   const getStatusBadge = (status) => {
     const badges = {
       active: 'status-active',
