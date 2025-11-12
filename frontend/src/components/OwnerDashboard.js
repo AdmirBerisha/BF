@@ -20,6 +20,12 @@ export function OwnerDashboard() {
   const [showStatsDialog, setShowStatsDialog] = useState(false);
   const [selectedTenant, setSelectedTenant] = useState(null);
   const [tenantStats, setTenantStats] = useState(null);
+  const [showCredentialsDialog, setShowCredentialsDialog] = useState(false);
+  const [tenantCredentials, setTenantCredentials] = useState({
+    admin_username: '',
+    admin_password: '',
+    reset_password: false
+  });
   
   const [newTenant, setNewTenant] = useState({
     name: '',
