@@ -1087,16 +1087,21 @@ async def create_manual_order(order_create: OrderCreate, current_user: User = De
         # Generate internal reference if not provided
         internal_ref = await get_next_reference_number()
         
-        # Learning System: Save/update customer if client name provided
+        # Intelligent Learning System: Save/update customer with duplicate detection
         customer_id = None
         if order_create.client:
-            existing_customer = await db.customers.find_one(
-                {"name": {"$regex": f"^{order_create.client}$", "$options": "i"}},
+            # Get existing customers for similarity check
+            existing_customers = await db.customers.find(
+                {"tenant_id": current_user.tenant_id}, 
                 {"_id": 0}
-            )
-            if existing_customer:
-                customer_id = existing_customer['id']
-                logging.info(f"Found existing customer: {order_create.client}")
+            ).to_list(1000)
+            
+            # Check for similar existing customer
+            similar_customer = find_existing_customer(order_create.client, existing_customers, threshold=0.85)
+            
+            if similar_customer:
+                customer_id = similar_customer['id']
+                logging.info(f"Found similar customer: '{order_create.client}' matched with existing '{similar_customer['name']}' (ID: {customer_id})")
             else:
                 # Create new customer with tenant_id
                 new_customer = Customer(
@@ -1108,7 +1113,7 @@ async def create_manual_order(order_create: OrderCreate, current_user: User = De
                 customer_dict['updated_at'] = customer_dict['updated_at'].isoformat()
                 await db.customers.insert_one(customer_dict)
                 customer_id = new_customer.id
-                logging.info(f"Created new customer: {order_create.client}")
+                logging.info(f"Created new customer: {order_create.client} with ID {customer_id}")
         
         # Create order object
         order_data = order_create.model_dump()
