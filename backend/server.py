@@ -2477,26 +2477,20 @@ async def get_original_file(order_id: str, current_user: User = Depends(get_curr
 async def generate_combined_pdf(
     order_id: str, 
     token: Optional[str] = None,
-    current_user: User = Depends(get_current_user)
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(HTTPBearer(auto_error=False))
 ):
     """Generate a combined PDF with order form and original document"""
     try:
-        # If token is provided in query params, validate it
+        # Authenticate user - either from token query param or Authorization header
+        current_user = None
         if token:
-            try:
-                payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-                username: str = payload.get("sub")
-                if username is None:
-                    raise HTTPException(status_code=401, detail="Invalid token")
-                
-                user = await db.users.find_one({"username": username}, {"_id": 0})
-                if user is None:
-                    raise HTTPException(status_code=401, detail="User not found")
-                current_user = User(**user)
-            except jwt.ExpiredSignatureError:
-                raise HTTPException(status_code=401, detail="Token has expired")
-            except jwt.JWTError:
-                raise HTTPException(status_code=401, detail="Invalid token")
+            # Use token from query parameter
+            current_user = await get_user_from_token(token)
+        elif credentials:
+            # Use Authorization header
+            current_user = await get_current_user(credentials)
+        else:
+            raise HTTPException(status_code=401, detail="Authentication required")
         
         # Fetch order from database
         order = await db.orders.find_one({"id": order_id}, {"_id": 0})
