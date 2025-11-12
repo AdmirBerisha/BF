@@ -2453,7 +2453,11 @@ async def update_order_status(order_id: str):
         logging.error(f"Error auto-updating status: {e}")
 
 @api_router.get("/orders/{order_id}/original-file")
-async def get_original_file(order_id: str, current_user: User = Depends(get_current_user)):
+async def get_original_file(
+    order_id: str, 
+    token: Optional[str] = None,
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(HTTPBearer(auto_error=False))
+):
     """Get the original uploaded file"""
     try:
         # Fetch order from database
