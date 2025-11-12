@@ -1260,6 +1260,17 @@ async def generate_order_pdf(
 ):
     """Generate a PDF for a specific order"""
     try:
+        # Authenticate user - either from token query param or Authorization header
+        current_user = None
+        if token:
+            # Use token from query parameter
+            current_user = await get_user_from_token(token)
+        elif credentials:
+            # Use Authorization header
+            current_user = await get_current_user(credentials)
+        else:
+            raise HTTPException(status_code=401, detail="Authentication required")
+        
         # Fetch order from database
         order = await db.orders.find_one({"id": order_id}, {"_id": 0})
         if not order:
