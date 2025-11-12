@@ -2250,9 +2250,14 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
         <AuditLog />
       )}
 
-      {/* Settings Section - Admin only */}
-      {currentSection === 'settings' && currentUser?.role === 'admin' && (
-        <TenantSettings />
+      {/* Settings Section - All users */}
+      {currentSection === 'settings' && (
+        <>
+          <UserSettings currentUser={currentUser} />
+          {currentUser?.role === 'admin' && (
+            <TenantSettings />
+          )}
+        </>
       )}
 
       {/* Reports Section - Admin only */}
