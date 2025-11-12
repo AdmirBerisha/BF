@@ -533,12 +533,15 @@ metadata:
 
 test_plan:
   current_focus:
+    - "Mobile and tablet touch target optimization"
     - "User settings functionality for all roles"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
 
 agent_communication:
+  - agent: "testing"
+    message: "❌ MOBILE TESTING COMPLETE - CRITICAL USABILITY ISSUES FOUND: Comprehensive mobile (390x844px) and tablet (768x1024px) testing completed for PDF actions and calendar functionality. ROOT CAUSE IDENTIFIED: User reported 'PDF actions and calendar not working on mobile' - Testing reveals buttons ARE functional but TOO SMALL to tap reliably. CRITICAL FINDINGS: (1) All PDF action buttons (Quelldatei ansehen, PDF anzeigen, Drucken) are 34x32px - BELOW 44x44px minimum touch target, (2) Calendar button is 32x32px - BELOW 44x44px minimum, (3) Outlook URL opens Microsoft marketing page instead of actual calendar. FUNCTIONALITY VERIFIED: ✅ PDF buttons work (open PDFs in new tabs), ✅ Calendar button works (opens Outlook web), ✅ Backend APIs return correct responses. REQUIRED FIXES: (1) Increase all PDF button sizes to minimum 44x44px, (2) Increase calendar button to minimum 44x44px, (3) Fix Outlook URL to open outlook.live.com/calendar/compose instead of marketing page. Main agent should prioritize mobile touch target optimization."
   - agent: "testing"
     message: "✅ VERTICAL BUTTON LAYOUT TESTING COMPLETE (10/10 tests passed - 100%): Comprehensive verification of updated vertical button layout for 'Rapport bearbeiten' and 'Erledigt' buttons completed successfully. TESTING SUMMARY: (1) ✅ Login as admin_test/Admin@123 successful. (2) ✅ Found order 00045 with 'in_bearbeitung' status (yellow dot 🟡). (3) ✅ Order expanded successfully. (4) ✅ CSS VERIFICATION: Container styles verified - display: flex, flex-direction: column (vertical layout), align-items: center (buttons centered), justify-content: center, gap: 12px (0.75rem). (5) ✅ BUTTON PRESENCE: Both 'Rapport bearbeiten' (blue) and 'Erledigt' (green) buttons found. (6) ✅ VERTICAL STACKING: 'Rapport bearbeiten' button positioned above 'Erledigt' button. (7) ✅ CENTERED ALIGNMENT: Both buttons perfectly centered (center X difference: 0.00px). (8) ✅ GAP VERIFICATION: Gap between buttons is exactly 12.00px (0.75rem as specified). (9) ✅ BUTTON COLORS: 'Rapport bearbeiten' has blue gradient background, 'Erledigt' has green gradient background. (10) ✅ VISUAL CONFIRMATION: Screenshot shows vertical layout with 'Rapport bearbeiten' on top, 'Erledigt' below, both centered, no horizontal arrangement. All requirements from review request satisfied. Vertical button layout working perfectly. Main agent can summarize and finish."
   - agent: "testing"
