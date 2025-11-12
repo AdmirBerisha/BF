@@ -3074,7 +3074,7 @@ async def get_all_users(admin: User = Depends(get_current_admin)):
     try:
         if admin.is_owner:
             # Owner can see all users across all tenants
-            users = await db.users.find({"is_owner": False}, {"_id": 0, "hashed_password": 0}).to_list(None)
+            users = await db.users.find({"is_owner": False}, {"_id": 0, "hashed_password": 0}).to_list(5000)
         else:
             # Admin can only see users in their tenant
             users = await db.users.find(
