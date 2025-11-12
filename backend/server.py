@@ -2239,13 +2239,35 @@ WICHTIG:
                 price = material.get('price')
                 
                 if article_number and price is not None:
-                    # Check if material exists in pool
-                    existing_material = await db.material_pool.find_one(
-                        {"article_number": article_number, "tenant_id": current_user.tenant_id},
+                    # Check if material exists in pool for this supplier (to avoid duplicates per supplier)
+                    existing_materials = await db.material_pool.find(
+                        {"tenant_id": current_user.tenant_id},
                         {"_id": 0}
+                    ).to_list(5000)
+                    
+                    existing_material = find_existing_material_by_article(
+                        article_number, supplier_name, existing_materials
                     )
                     
                     if existing_material:
+                        # Update price if different (newer price from uploaded document is preferred)
+                        old_price = existing_material.get('price')
+                        if old_price != price:
+                            logging.info(f"Updating price for {article_number} from {supplier_name}: {old_price} CHF -> {price} CHF")
+                            await db.material_pool.update_one(
+                                {"id": existing_material['id']},
+                                {"$set": {
+                                    "price": price,
+                                    "last_updated": datetime.now(timezone.utc).isoformat(),
+                                    "material_name": material.get('material', ''),
+                                    "unit": material.get('unit'),
+                                    "supplier_id": supplier_id,
+                                    "supplier_name": supplier_name
+                                }}
+                            )
+                        else:
+                            logging.info(f"Material {article_number} from {supplier_name} already exists with same price")
+                    else:
                         # Update price if different (newer price from uploaded document is always correct)
                         if existing_material.get('price') != price:
                             logging.info(f"Updating price for {article_number}: {existing_material.get('price')} CHF -> {price} CHF")
