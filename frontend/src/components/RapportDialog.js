@@ -367,7 +367,7 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
     }
   };
 
-  // Calendar function - open Outlook web with PDF link in body
+  // Calendar function - mobile-friendly Outlook opening
   const handleAddToOutlook = async (reportIndex) => {
     try {
       const report = reports[reportIndex];
@@ -377,16 +377,23 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
         return;
       }
 
-      // Get Outlook URL with integrated PDF
+      // Get Outlook URLs
       const token = localStorage.getItem('token');
-      const response = await axios.get(`${API}/orders/${order.id}/outlook-event?duration_hours=${appointmentDuration}`, {
+      const response = await axios.get(`${API}/orders/${order.id}/outlook-event?duration_hours=${appointmentDuration || 2}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
 
-      const { outlook_web_url } = response.data;
+      const { outlook_web_url, mobile_outlook_url } = response.data;
       
-      // Open Outlook web with all details including PDF link in body
-      window.open(outlook_web_url, '_blank');
+      // Detect mobile device
+      const isMobile = /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || 
+                      window.innerWidth <= 768;
+      
+      // Use mobile-optimized URL for mobile devices
+      const outlookUrl = isMobile ? mobile_outlook_url : outlook_web_url;
+      
+      // Open Outlook
+      window.open(outlookUrl, '_blank');
 
       // Mark as sent to calendar for this specific report
       setCalendarStatus({
@@ -394,7 +401,7 @@ export function RapportDialog({ open, onOpenChange, order, onUpdate }) {
         [`${order.id}_${reportIndex}`]: { addedToCalendar: true }
       });
 
-      toast.success('Outlook Termin geöffnet mit PDF-Link im Event!');
+      toast.success(`${isMobile ? 'Mobile ' : ''}Outlook Termin geöffnet mit PDF-Link!`);
 
     } catch (error) {
       console.error('Error opening Outlook:', error);
