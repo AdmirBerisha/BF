@@ -2456,9 +2456,30 @@ async def get_original_file(order_id: str, current_user: User = Depends(get_curr
         raise HTTPException(status_code=500, detail=f"Error retrieving original file: {str(e)}")
 
 @api_router.get("/orders/{order_id}/combined-pdf")
-async def generate_combined_pdf(order_id: str, current_user: User = Depends(get_current_user)):
+async def generate_combined_pdf(
+    order_id: str, 
+    token: Optional[str] = None,
+    current_user: User = Depends(get_current_user)
+):
     """Generate a combined PDF with order form and original document"""
     try:
+        # If token is provided in query params, validate it
+        if token:
+            try:
+                payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+                username: str = payload.get("sub")
+                if username is None:
+                    raise HTTPException(status_code=401, detail="Invalid token")
+                
+                user = await db.users.find_one({"username": username}, {"_id": 0})
+                if user is None:
+                    raise HTTPException(status_code=401, detail="User not found")
+                current_user = User(**user)
+            except jwt.ExpiredSignatureError:
+                raise HTTPException(status_code=401, detail="Token has expired")
+            except jwt.JWTError:
+                raise HTTPException(status_code=401, detail="Invalid token")
+        
         # Fetch order from database
         order = await db.orders.find_one({"id": order_id}, {"_id": 0})
         if not order:
