@@ -4299,7 +4299,7 @@ async def update_tenant_credentials(
             admin_username = f"{tenant['name'].lower().replace(' ', '_')}_admin"
             
             new_admin = {
-                "id": str(uuid4()),
+                "id": str(uuid.uuid4()),
                 "username": admin_username,
                 "hashed_password": hashed_password,
                 "full_name": f"{tenant['name']} Administrator",
