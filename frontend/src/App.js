@@ -95,14 +95,14 @@ function App() {
       });
       setCurrentUser(response.data);
       
+      
       // Fetch logo after user is authenticated
       fetchLogo();
       
-      // For Handwerker, ensure they see active orders immediately
-      if (response.data.role === 'handwerker') {
+      // For Handwerker, set default view but allow navigation
+      if (response.data.role === 'handwerker' && currentSection === 'orders') {
         setCurrentView('active');
-        setCurrentSection('orders');
-        // Fetch orders immediately for Handwerker
+        // Only fetch orders if we're in orders section
         fetchOrders();
       }
     } catch (error) {
