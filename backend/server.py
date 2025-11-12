@@ -4480,7 +4480,8 @@ async def export_orders_excel(
 async def create_outlook_event(
     order_id: str,
     duration_hours: float = 2.0,
-    current_user: dict = Depends(get_current_user)
+    current_user: User = Depends(get_current_user),
+    credentials: HTTPAuthorizationCredentials = Depends(security)
 ):
     """Create Outlook event URL with order details and PDF attachment"""
     try:
