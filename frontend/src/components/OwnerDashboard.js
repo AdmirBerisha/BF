@@ -634,6 +634,86 @@ export function OwnerDashboard() {
           </DialogContent>
         </Dialog>
       )}
+
+      {/* Tenant Credentials Management Dialog */}
+      {showCredentialsDialog && selectedTenant && (
+        <Dialog open={showCredentialsDialog} onOpenChange={setShowCredentialsDialog}>
+          <DialogContent className="credentials-dialog">
+            <DialogHeader>
+              <DialogTitle>
+                <Shield size={20} />
+                Anmeldedaten verwalten - {selectedTenant.name}
+              </DialogTitle>
+              <DialogDescription>
+                Setzen Sie ein neues Passwort für den Administrator-Account dieses Tenants
+              </DialogDescription>
+            </DialogHeader>
+            
+            <form onSubmit={handleCredentialsUpdate} className="credentials-form">
+              <div className="credentials-info">
+                <div className="info-row">
+                  <span className="info-label">Tenant:</span>
+                  <span className="info-value">{selectedTenant.name}</span>
+                </div>
+                <div className="info-row">
+                  <span className="info-label">Admin-Benutzer:</span>
+                  <span className="info-value">
+                    {selectedTenant.name.toLowerCase().replace(/\s+/g, '_')}_admin
+                  </span>
+                </div>
+              </div>
+
+              <div className="form-group">
+                <Label htmlFor="tenant-admin-password">Neues Admin-Passwort *</Label>
+                <Input
+                  id="tenant-admin-password"
+                  type="password"
+                  value={tenantCredentials.admin_password}
+                  onChange={(e) => setTenantCredentials({
+                    ...tenantCredentials,
+                    admin_password: e.target.value
+                  })}
+                  required
+                  placeholder="Mindestens 6 Zeichen"
+                  minLength="6"
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="checkbox-label">
+                  <input
+                    type="checkbox"
+                    checked={tenantCredentials.reset_password}
+                    onChange={(e) => setTenantCredentials({
+                      ...tenantCredentials,
+                      reset_password: e.target.checked
+                    })}
+                  />
+                  <span>Bestehende Anmeldung zurücksetzen (User wird ausgeloggt)</span>
+                </label>
+              </div>
+
+              <div className="credentials-actions">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setShowCredentialsDialog(false)}
+                >
+                  Abbrechen
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={!tenantCredentials.admin_password}
+                  className="credentials-submit"
+                >
+                  <Key size={16} />
+                  Passwort aktualisieren
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }
