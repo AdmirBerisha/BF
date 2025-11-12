@@ -407,6 +407,34 @@ body {
   color: #16a34a;
 }
 
+/* Mobile Touch Target Optimization */
+@media (max-width: 768px) {
+  .action-button-compact {
+    min-width: 44px !important;
+    min-height: 44px !important;
+    padding: 0.75rem !important;
+    border-radius: 8px;
+  }
+  
+  .action-button-compact svg {
+    width: 18px !important;
+    height: 18px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .action-button-compact {
+    min-width: 48px !important;
+    min-height: 48px !important;
+    padding: 0.875rem !important;
+  }
+  
+  .action-button-compact svg {
+    width: 20px !important;
+    height: 20px !important;
+  }
+}
+
 .order-summary-toggle {
   margin-left: auto;
   padding: 0.5rem;
