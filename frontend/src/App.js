@@ -906,58 +906,6 @@ Bemerkungen: ${order.remarks || 'N/A'}`;
                 <UserIcon size={16} />
                 <span>{currentUser?.username} (Owner)</span>
               </div>
-              <Dialog open={showPasswordDialog} onOpenChange={setShowPasswordDialog}>
-                <DialogTrigger asChild>
-                  <Button variant="outline" size="sm" className="action-btn">
-                    <Key size={16} />
-                    Passwort ändern
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Passwort ändern</DialogTitle>
-                    <DialogDescription>Ändern Sie Ihr Passwort</DialogDescription>
-                  </DialogHeader>
-                  <form onSubmit={handlePasswordChange} className="password-form">
-                    <div className="form-group">
-                      <Label htmlFor="old-password">Altes Passwort</Label>
-                      <Input
-                        id="old-password"
-                        data-testid="old-password-input"
-                        type="password"
-                        value={oldPassword}
-                        onChange={(e) => setOldPassword(e.target.value)}
-                        required
-                      />
-                    </div>
-                    <div className="form-group">
-                      <Label htmlFor="new-password">Neues Passwort</Label>
-                      <Input
-                        id="new-password"
-                        data-testid="new-password-input"
-                        type="password"
-                        value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
-                        required
-                      />
-                    </div>
-                    <div className="form-group">
-                      <Label htmlFor="confirm-password">Neues Passwort bestätigen</Label>
-                      <Input
-                        id="confirm-password"
-                        data-testid="confirm-password-input"
-                        type="password"
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        required
-                      />
-                    </div>
-                    <Button data-testid="submit-password-change" type="submit" className="submit-btn">
-                      Passwort ändern
-                    </Button>
-                  </form>
-                </DialogContent>
-              </Dialog>
               <Button data-testid="logout-button" variant="outline" size="sm" onClick={handleLogout} className="action-btn">
                 <LogOut size={16} />
                 Abmelden
