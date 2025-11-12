@@ -4651,6 +4651,7 @@ Erstellt mit Craftman Portal"""
 Erstellt mit Craftman Portal"""
 
         # Build both Outlook URLs
+        # Build both Outlook URLs
         params = []
         params.append(f"subject={quote(subject)}")
         params.append(f"body={quote(body_text)}")
@@ -4664,17 +4665,16 @@ Erstellt mit Craftman Portal"""
             params.append(f"startdt={quote(start_time)}")
             params.append(f"enddt={quote(end_time)}")
         
-        final_outlook_web_url = outlook_web_url + "&".join(params)
+        # Corrected Outlook Web URL - use the proper calendar compose endpoint
+        final_outlook_web_url = "https://outlook.live.com/calendar/0/compose?" + "&".join(params)
         
-        # Try to create Outlook desktop URL (ms-outlook protocol)
-        outlook_desktop_url = f"ms-outlook://calendar/new?subject={quote(subject)}&body={quote(body_text)}"
-        if order.get('location'):
-            outlook_desktop_url += f"&location={quote(order.get('location'))}"
+        # Alternative mobile-friendly URL
+        mobile_outlook_url = f"https://outlook.office.com/calendar/deeplink/compose?" + "&".join(params)
         
         return {
             "success": True,
-            "outlook_desktop_url": outlook_desktop_url,
             "outlook_web_url": final_outlook_web_url,
+            "mobile_outlook_url": mobile_outlook_url,
             "pdf_url": f"/api/orders/{order_id}/combined-pdf",
             "subject": subject,
             "body": body_text
