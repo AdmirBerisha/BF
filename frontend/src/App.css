@@ -3579,6 +3579,54 @@ select.filter-dropdown {
   }
 }
 
+/* Mobile Filter Optimization */
+@media (max-width: 768px) {
+  .order-filters-bar {
+    gap: 0.25rem;
+    padding: 0.75rem 1rem;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  
+  .filter-dropdown {
+    min-width: 100px;
+    flex: 1;
+    font-size: 0.875rem;
+    padding: 0.5rem;
+  }
+  
+  .filter-dropdown.search-dropdown {
+    flex: 2;
+    min-width: 120px;
+    max-width: none;
+  }
+  
+  .filter-dropdown.date-filter {
+    min-width: 100px;
+    max-width: 120px;
+  }
+  
+  .filter-results-count {
+    order: -1;
+    width: 100%;
+    margin-bottom: 0.5rem;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .order-filters-bar {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  
+  .filter-dropdown {
+    width: 100%;
+    min-width: auto;
+    max-width: none;
+  }
+}
+
 /* Export Card Styles */
 .export-card {
   margin-bottom: 1.5rem;
