@@ -345,6 +345,15 @@ export function OwnerDashboard() {
                         <Button
                           variant="ghost"
                           size="sm"
+                          onClick={() => handleTenantCredentials(tenant)}
+                          title="Anmeldedaten verwalten"
+                          className="credentials-button"
+                        >
+                          <Key size={16} />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
                           onClick={() => {
                             setSelectedTenant(tenant);
                             setShowEditDialog(true);
