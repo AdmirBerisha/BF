@@ -2244,12 +2244,13 @@ WICHTIG:
                 price = material.get('price')
                 
                 if article_number and price is not None:
-                    # Check if material exists in pool for this supplier (to avoid duplicates per supplier)
+                    # Get existing materials for this supplier to check duplicates
                     existing_materials = await db.material_pool.find(
                         {"tenant_id": current_user.tenant_id},
                         {"_id": 0}
                     ).to_list(5000)
                     
+                    # Check for existing material by article number and supplier
                     existing_material = find_existing_material_by_article(
                         article_number, supplier_name, existing_materials
                     )
@@ -2273,22 +2274,7 @@ WICHTIG:
                         else:
                             logging.info(f"Material {article_number} from {supplier_name} already exists with same price")
                     else:
-                        # Update price if different (newer price from uploaded document is always correct)
-                        if existing_material.get('price') != price:
-                            logging.info(f"Updating price for {article_number}: {existing_material.get('price')} CHF -> {price} CHF")
-                            await db.material_pool.update_one(
-                                {"article_number": article_number},
-                                {"$set": {
-                                    "price": price,
-                                    "last_updated": datetime.now(timezone.utc).isoformat(),
-                                    "material_name": material.get('material', ''),
-                                    "unit": material.get('unit'),
-                                    "supplier_id": supplier_id,
-                                    "supplier_name": supplier_name
-                                }}
-                            )
-                    else:
-                        # Add new material to pool
+                        # Add new material to pool (no duplicate found)
                         new_material = MaterialPoolItem(
                             material_name=material.get('material', ''),
                             article_number=article_number,
