@@ -3463,7 +3463,7 @@ async def get_orders_summary_report(
                 query["date_received"] = date_query
         
         # Get orders
-        orders = await db.orders.find(query, {"_id": 0}).to_list(None)
+        orders = await db.orders.find(query, {"_id": 0}).to_list(5000)
         
         # Calculate summary
         summary = {
