@@ -50,6 +50,88 @@ BACKEND_URL = os.environ.get('BACKEND_URL', 'http://localhost:8001')
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 security = HTTPBearer()
 
+
+# ==================== DUPLICATE DETECTION FUNCTIONS ====================
+
+def calculate_similarity(str1, str2):
+    """Calculate similarity between two strings (0.0 to 1.0)"""
+    if not str1 or not str2:
+        return 0.0
+    
+    # Normalize strings
+    s1 = re.sub(r'[^a-zA-ZäöüÄÖÜß0-9\s]', '', str1.lower().strip())
+    s2 = re.sub(r'[^a-zA-ZäöüÄÖÜß0-9\s]', '', str2.lower().strip())
+    
+    return SequenceMatcher(None, s1, s2).ratio()
+
+def is_similar_customer(name1, name2, threshold=0.85):
+    """Check if two customer names are similar, but handle GmbH/AG differences"""
+    if not name1 or not name2:
+        return False
+    
+    # Extract base name without legal forms
+    def extract_base_name(name):
+        # Remove common legal forms
+        legal_forms = ['gmbh', 'ag', 'sa', 'ltd', 'inc', 'kg', 'co', '&', 'und']
+        base = name.lower()
+        for form in legal_forms:
+            base = re.sub(rf'\b{form}\b', '', base)
+        return base.strip()
+    
+    base1 = extract_base_name(name1)
+    base2 = extract_base_name(name2)
+    
+    # If base names are very similar (>90%), check legal forms
+    base_similarity = calculate_similarity(base1, base2)
+    
+    if base_similarity > 0.9:
+        # Check if legal forms are different (GmbH vs AG = different entities)
+        legal_form_1 = set(re.findall(r'\b(gmbh|ag|sa|ltd|inc|kg)\b', name1.lower()))
+        legal_form_2 = set(re.findall(r'\b(gmbh|ag|sa|ltd|inc|kg)\b', name2.lower()))
+        
+        if legal_form_1 and legal_form_2 and legal_form_1 != legal_form_2:
+            return False  # Different legal forms = different entities
+    
+    # Use threshold for overall similarity
+    overall_similarity = calculate_similarity(name1, name2)
+    return overall_similarity >= threshold
+
+def is_similar_supplier(name1, name2, threshold=0.8):
+    """Check if two supplier names are similar"""
+    if not name1 or not name2:
+        return False
+    
+    return calculate_similarity(name1, name2) >= threshold
+
+def find_existing_customer(new_customer_name, existing_customers, threshold=0.85):
+    """Find existing customer by similarity"""
+    for customer in existing_customers:
+        if is_similar_customer(new_customer_name, customer.get('name', ''), threshold):
+            return customer
+    return None
+
+def find_existing_supplier(new_supplier_name, existing_suppliers, threshold=0.8):
+    """Find existing supplier by similarity"""
+    for supplier in existing_suppliers:
+        if is_similar_supplier(new_supplier_name, supplier.get('name', ''), threshold):
+            return supplier
+    return None
+
+def find_existing_material_by_article(article_number, supplier_name, existing_materials):
+    """Find existing material by article number and supplier"""
+    if not article_number:
+        return None
+    
+    for material in existing_materials:
+        if (material.get('article_number', '').strip().lower() == article_number.strip().lower() and
+            material.get('supplier_name', '').strip().lower() == supplier_name.strip().lower()):
+            return material
+    return None
+
+
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+security = HTTPBearer()
+
 # Create the main app without a prefix
 app = FastAPI()
 
