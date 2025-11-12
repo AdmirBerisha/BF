@@ -307,39 +307,6 @@ function App() {
     toast.success('Erfolgreich abgemeldet');
   };
 
-  const handlePasswordChange = async (e) => {
-    e.preventDefault();
-    
-    if (newPassword !== confirmPassword) {
-      toast.error('Neue Passwörter stimmen nicht überein');
-      return;
-    }
-    
-    if (newPassword.length < 6) {
-      toast.error('Neues Passwort muss mindestens 6 Zeichen lang sein');
-      return;
-    }
-    
-    try {
-      const token = localStorage.getItem('token');
-      await axios.post(`${API}/change-password`, {
-        old_password: oldPassword,
-        new_password: newPassword
-      }, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      
-      toast.success('Passwort erfolgreich geändert');
-      setShowPasswordDialog(false);
-      setOldPassword('');
-      setNewPassword('');
-      setConfirmPassword('');
-    } catch (error) {
-      console.error('Password change error:', error);
-      toast.error(error.response?.data?.detail || 'Fehler beim Ändern des Passworts');
-    }
-  };
-
   const handleDrag = (e) => {
     e.preventDefault();
     e.stopPropagation();
