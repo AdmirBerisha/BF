@@ -1252,7 +1252,12 @@ async def permanently_delete_order(order_id: str, current_user: User = Depends(g
         raise HTTPException(status_code=500, detail=f"Error deleting order permanently: {str(e)}")
 
 @api_router.get("/orders/{order_id}/pdf")
-async def generate_order_pdf(order_id: str, current_user: User = Depends(get_current_user)):
+async def generate_order_pdf(
+    order_id: str, 
+    token: Optional[str] = None,
+    download: Optional[bool] = False,
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(HTTPBearer(auto_error=False))
+):
     """Generate a PDF for a specific order"""
     try:
         # Fetch order from database
