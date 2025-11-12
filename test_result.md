@@ -517,13 +517,16 @@ frontend:
     implemented: false
     working: false
     file: "/app/frontend/src/App.css"
-    stuck_count: 0
+    stuck_count: 1
     priority: "high"
     needs_retesting: true
     status_history:
       - working: false
         agent: "testing"
         comment: "❌ MOBILE USABILITY ISSUES FOUND: Comprehensive mobile and tablet testing completed (390x844px mobile, 768x1024px tablet). CRITICAL ISSUES: (1) PDF action buttons TOO SMALL for mobile touch - All PDF buttons (Quelldatei ansehen, PDF anzeigen, Drucken) are 34x32px, which is BELOW the recommended 44x44px minimum touch target size for mobile devices. This makes them difficult to tap accurately on mobile phones and tablets. (2) Calendar button TOO SMALL - Calendar button in Rapport Dialog is 32x32px, also below the 44x44px minimum. FUNCTIONALITY STATUS: ✅ PDF buttons DO work functionally (open new windows/tabs successfully on both mobile and tablet), ✅ Calendar button DOES work (opens Outlook web successfully on both mobile and tablet), ⚠️ However, Outlook URL redirects to Microsoft marketing page (https://www.microsoft.com/en-us/microsoft-365/outlook/) instead of actual Outlook web calendar (outlook.live.com/calendar/compose). RECOMMENDATIONS: (1) Increase all PDF action button sizes to minimum 44x44px for mobile touch targets, (2) Increase calendar button size to minimum 44x44px, (3) Fix Outlook URL to open actual calendar compose page instead of marketing page. USER REPORTED: PDF actions and calendar not working on mobile - Testing shows buttons ARE functional but TOO SMALL to tap reliably on mobile devices."
+      - working: false
+        agent: "testing"
+        comment: "❌ MOBILE FIXES NOT IMPLEMENTED: Comprehensive re-testing completed on mobile (390x844px) and tablet (768x1024px) viewports. CRITICAL FINDING: Touch target optimization was NOT implemented despite review request claiming it was fixed. TEST RESULTS: (1) ❌ PDF action buttons still 34x32px (BELOW 44x44px minimum) - View PDF: 34x32px, Download PDF: 34x32px, Print: 34x32px, Source file: 34x32px. (2) ✅ Mobile PDF navigation WORKING - Uses window.location.href with token parameter correctly on mobile devices (window.innerWidth <= 768 detection working). (3) ✅ Backend token authentication WORKING - All PDF endpoints support ?token= query parameter for mobile authentication. (4) ⚠️ Calendar button NOT TESTED - Could not locate calendar button in Rapport Dialog during testing (may be status-dependent). ROOT CAUSE: CSS file /app/frontend/src/App.css line 376 (.action-button-compact) only has padding: 0.5rem with NO explicit width/height constraints. No mobile-specific media queries found for touch target optimization. FIX REQUIRED: Add min-width: 44px and min-height: 44px to .action-button-compact class, especially for mobile/tablet viewports (@media max-width: 768px). The review request claimed touch targets were increased to 44x44px but this was NOT implemented in the code."
 
 metadata:
   created_by: "main_agent"
