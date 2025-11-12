@@ -4542,8 +4542,9 @@ async def create_outlook_event(
             
         subject = f"{job_summary} - {order.get('property_name', '')}"
         
-        # Create well-structured body text with PDF link
-        pdf_link = f"{BACKEND_URL}/api/orders/{order_id}/combined-pdf"
+        # Create well-structured body text with authenticated PDF link
+        token = credentials.credentials
+        pdf_link = f"{BACKEND_URL}/api/orders/{order_id}/combined-pdf?token={token}"
         
         body_text = f"""📋 AUFTRAGSDETAILS
 
@@ -4586,8 +4587,9 @@ Erstellt mit Craftman Portal"""
             
         subject = f"{job_summary} - {order.get('property_name', '')}"
         
-        # Create well-structured body text with PDF link
-        pdf_link = f"{BACKEND_URL}/api/orders/{order_id}/combined-pdf"
+        # Create well-structured body text with authenticated PDF link
+        token = credentials.credentials
+        pdf_link = f"{BACKEND_URL}/api/orders/{order_id}/combined-pdf?token={token}"
         
         body_text = f"""📋 AUFTRAGSDETAILS
 
