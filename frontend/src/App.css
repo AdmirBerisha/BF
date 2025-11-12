@@ -3098,6 +3098,95 @@ input[type="time"].input-simple::-webkit-calendar-picker-indicator {
 .breakdown-card {
   margin-top: 1.5rem;
 }
+/* ==================== TENANT CREDENTIALS MANAGEMENT ==================== */
+
+.credentials-dialog {
+  max-width: 500px;
+}
+
+.credentials-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 1rem 0;
+}
+
+.credentials-info {
+  padding: 1rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.info-label {
+  font-weight: 500;
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
+.info-value {
+  font-weight: 600;
+  color: #0f172a;
+  font-size: 0.875rem;
+  font-family: 'Monaco', 'Menlo', monospace;
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  font-size: 0.875rem;
+  color: #475569;
+}
+
+.checkbox-label input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #0ea5e9;
+}
+
+.credentials-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e2e8f0;
+}
+
+.credentials-submit {
+  gap: 0.5rem;
+  background: #0ea5e9;
+  color: white;
+}
+
+.credentials-submit:hover {
+  background: #0284c7;
+}
+
+.credentials-submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.credentials-button {
+  color: #7c3aed;
+}
+
+.credentials-button:hover {
+  color: #5b21b6;
+  background: #f3e8ff;
+}
+
 
 .status-breakdown {
   display: flex;
